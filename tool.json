@@ -1,7 +1,7 @@
 {
   "id": "transitreceipt",
   "title": "Transit Receipt",
-  "description": "Save bus arrival predictions and compare them with later vehicle sightings at selected stops.",
+  "description": "Compare saved bus predictions with vehicle sightings and explore Canadian transit feed providers.",
   "category": "places",
   "tags": [
     "transit",
@@ -22,6 +22,6 @@
   "data_info": {
     "mode": "snapshot",
     "detail": "Saved Halifax bus predictions and vehicle sightings, plus a separately dated MobilityData directory of Canadian transit feeds.",
-    "cadence": "Hourly"
+    "cadence": "Hourly Halifax receipts; Canadian feed directory refreshed manually"
   }
 }
