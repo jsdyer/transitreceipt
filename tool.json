@@ -15,9 +15,13 @@
   "source": "https://github.com/jsdyer/transitreceipt",
   "hosting": "project",
   "access": "browser",
+  "result_directory": {
+    "path": "feeds/",
+    "title": "Canadian transit data feeds by provider"
+  },
   "data_info": {
     "mode": "snapshot",
-    "detail": "Saved Halifax bus arrival estimates are compared with later vehicle sightings; TransLink collection is optional.",
+    "detail": "Saved Halifax bus predictions and vehicle sightings, plus a separately dated MobilityData directory of Canadian transit feeds.",
     "cadence": "Hourly"
   }
 }

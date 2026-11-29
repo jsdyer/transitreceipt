@@ -8,7 +8,12 @@ Each build opens with a dated stop example from the recent dashboard. When a sav
 
 <!-- coolcode:guide -->
 Start with a Halifax stop, then choose a saved prediction receipt. A positive difference means the first retained vehicle sighting was later than the estimate. A missing sighting stays unmatched; it never becomes an on-time arrival.
+The separate Canadian transit-feed directory searches MobilityData catalogue entries by provider and community. The catalogue status is not a live availability check, and each agency sets the terms for its underlying feed.
 <!-- /coolcode:guide -->
+
+## Refresh the transit-feed directory
+
+Run `python3 scripts/refresh_feeds.py` to retrieve MobilityData's public CSV, review `web/data/feeds.json`, run the normal checks and publish. Catalogue metadata is CC0. Feed-level licence and authentication terms remain with the individual providers. This manual snapshot is separate from the hourly Halifax collector.
 
 ## Collection
 
