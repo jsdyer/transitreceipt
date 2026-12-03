@@ -27,6 +27,9 @@ def assemble(root,output):
     data={'schema':1,'last_capture':max(r['captured_at'] for r in receipts),'archive_began':min(r['captured_at'] for r in receipts),'archive_count':len(receipts),'receipts':sorted(predictions,key=lambda r:r['captured_at'],reverse=True),'observations':observations,'collection':json.loads((root/'collection-status.json').read_text())}
     (output/'data').mkdir(exist_ok=True)
     (output/'data/index.json').write_text(json.dumps(data,ensure_ascii=False,separators=(',',':'))+'\n')
+    # Keep operational checks independent of the growing receipt archive.
+    status = {key: data[key] for key in ('archive_count', 'last_capture', 'collection')}
+    (output/'data/status.json').write_text(json.dumps(status, ensure_ascii=False) + '\n', encoding='utf-8')
     (output/'data/archive.json').write_text(json.dumps(manifest,ensure_ascii=False,separators=(',',':'))+'\n')
     shutil.copytree(root/'archive',output/'archive')
     return data
