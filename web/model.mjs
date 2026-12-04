@@ -53,3 +53,27 @@ export function comparisons(history, selected, seen) {
   }
   return bars;
 }
+
+// Use the same one-visit and unambiguous schedule rules as daily_summary.
+export function observedVisits(receipts, observations) {
+  const visits=new Map();
+  for (const r of receipts) for (const p of r.items) {
+    if (!visits.has(p.target)) visits.set(p.target,{times:new Set()});
+    const visit=visits.get(p.target);
+    if (Number.isFinite(p.schedule?.value)) visit.times.add(p.schedule.value);
+    const seen=observations[r.entity+'|'+p.target]?.value;
+    if (Number.isFinite(seen) && seen>Date.parse(r.captured_at)/1000) {
+      visit.seen=seen;
+      if (!visit.receipt || (!visit.point.schedule && p.schedule)) Object.assign(visit,{receipt:r,point:p});
+    }
+  }
+  return [...visits.values()].filter(v=>v.receipt && v.times.size===1)
+    .map(v=>({...v,seconds:v.seen-[...v.times][0]})).sort((a,b)=>a.seen-b.seen);
+}
+
+export function timing(seconds) {
+  if (!Number.isFinite(seconds)) return 'Unknown';
+  if (seconds===0) return 'Exact match (0 min)';
+  const minutes=Math.floor(Math.abs(seconds)/60), remainder=Math.abs(seconds)%60;
+  return [minutes?minutes+' min':'',remainder?remainder+' sec':'',seconds<0?'early':'late'].filter(Boolean).join(' ');
+}

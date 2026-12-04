@@ -19,6 +19,11 @@ def main():
                 assert page.locator('#chart button[aria-pressed=true]').count()==1
                 assert page.locator('#minutes button[aria-pressed=true]').count()==1
                 assert 'sighting' in page.inner_text('#answer').lower()
+                assert not page.locator('#estimates').evaluate('el=>el.open')
+                assert 'Sighting' in page.inner_text('#timing')
+                assert page.locator('#visits button').count()>0
+                page.locator('#visits button').first.click()
+                assert 'First sighting' in page.inner_text('#answer')
                 assert page.locator('#stop-link').get_attribute('href').startswith('./stops/')
                 page.select_option('#filter','pending');page.select_option('#filter','all')
                 with page.expect_download() as info:page.click('#export')
@@ -52,9 +57,9 @@ def main():
                 assert example.bounding_box()['y'] < 844
                 page.locator('#receipt option').first.wait_for(state='attached')
                 example.click()
-                page.wait_for_function("document.activeElement.matches('#rows tr') && document.activeElement.dataset.target === document.querySelector('#open-example').dataset.target")
+                page.wait_for_function("document.activeElement.matches('#plot-title') && document.querySelector('#trip').value === document.querySelector('#open-example').dataset.target")
                 assert page.locator('#receipt').input_value() == example.get_attribute('data-receipt')
-                assert page.evaluate("document.activeElement.dataset.target") == example.get_attribute('data-target')
+                assert page.evaluate("document.querySelector('#trip').value") == example.get_attribute('data-target')
                 assert not errors,errors;browser.close()
         finally:server.shutdown()
 if __name__=='__main__':main()

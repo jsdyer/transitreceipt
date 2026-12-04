@@ -1,4 +1,4 @@
-import {matchRows, statistics, csv, comparisons} from './model.mjs';
+import {matchRows, statistics, csv, comparisons, observedVisits, timing} from './model.mjs';
 import config from './config.mjs';
 const $ = id => document.getElementById(id);
 const text = (id, value) => { $(id).textContent = value; };
@@ -70,19 +70,20 @@ function chooseAgency(key, preferred={}) {
   $('export').disabled=true;
   if (!total.length) return;
   $('jump').disabled=!matched;
-  options('entity',list.map(([k,s])=>[k,s.name]),preferred.entity);
+  options('entity',list.map(([k,s])=>[k,s.name+(s.days.some(d=>d.comparison)?' · timetable sightings available':' · no timetable sightings')]),preferred.entity);
   if (!Object.hasOwn(stops,preferred.entity)) return selectLatest(Boolean(matched));
   else return chooseDay(preferred);
 }
 function selectLatest(withMatch) {
   const candidates=Object.entries(stops).flatMap(([entity,s])=>s.days.map(d=>({...d,entity})))
     .filter(d=>!withMatch||d.matched).sort((a,b)=>withMatch ? b.latestMatch.localeCompare(a.latestMatch) : b.latest.localeCompare(a.latest));
-  const d=(!withMatch && candidates.find(d=>d.example)) || candidates[0];
+  const d=withMatch ? candidates.find(d=>d.comparison)||candidates[0] : candidates.find(d=>d.example)||candidates[0];
   $('entity').value=d.entity;
-  return chooseDay({day:d.day,withMatch,...(withMatch ? {} : d.example)});
+  return chooseDay({day:d.day,withMatch,...(withMatch ? d.comparison : d.example)});
 }
 function chooseDay(preferred={}) {
-  options('day',days().map(d=>[d.day,d.day+' · '+d.count+' saved'+(d.matched?' · '+d.matched+' matched':'')]),preferred.day);
+  const best=days().find(d=>d.comparison)||days().find(d=>d.matched);
+  options('day',days().map(d=>[d.day,d.day+' · '+(d.summary.compared?d.summary.compared+' timed visits':'timing unknown')]),preferred.day||best?.day);
   return loadDay(preferred);
 }
 async function loadDay(preferred={}) {
@@ -94,6 +95,9 @@ async function loadDay(preferred={}) {
   text('load','Loading this stop…');
   try {
     const day=days().find(d=>d.day===current('day'));
+    if (!preferred.receipt && !Object.hasOwn(preferred,'oldest')) {
+      preferred={withMatch:true,...preferred,...day.comparison};
+    }
     const result=await read(day.file);
     if (version!==request) return;
     data=result;
@@ -116,6 +120,7 @@ async function loadDay(preferred={}) {
 }
 function chooseHour(id) {
   const list=data.receipts.filter(r=>hour(r)===current('hour'));
+  id ||= list.find(r=>r.hits)?.id;
   options('receipt',list.map(r=>[r.id,time(r.captured_at)+' · '+r.items.length+' trip'+(r.items.length===1?'':'s')+(r.hits?' · '+r.hits+' matched':'')]),id);
   render();
 }
@@ -136,6 +141,25 @@ function step(delta) {
 function signed(seconds) {
   return (seconds>0?'+':seconds<0?'−':'')+fmt(Math.abs(seconds)/60)+' min';
 }
+function scale(parent,entries) {
+  parent.replaceChildren();
+  if (!entries.length) return;
+  const span=Math.max(1,...entries.map(x=>Math.ceil(Math.abs(x.seconds)/60)));
+  const axis=el('div');axis.className='minute-axis';
+  const ticks=span<=3 ? Array.from({length:span*2+1},(_,i)=>i-span) : [-span,0,span];
+  for (const tick of ticks) axis.append(el('span',tick>0?'+'+tick:String(tick)));
+  parent.append(el('strong','Minutes'),axis);
+  for (const entry of entries) {
+    const track=el('span'),bar=el('i'),seconds=entry.seconds;
+    track.className='scale';
+    bar.className=seconds<0?'early':seconds>0?'late':'exact';
+    bar.style.width=Math.abs(seconds)/(60*span)*50+'%';
+    track.append(bar);
+    const label=el(entry.open?'button':'strong',entry.name+' · '+timing(seconds));
+    if (entry.open) label.onclick=entry.open;
+    parent.append(label,track);
+  }
+}
 function compare(r,history,sighting) {
   const point=history.find(h=>h.s===r).p;
   const schedule=point.schedule;
@@ -144,34 +168,32 @@ function compare(r,history,sighting) {
   if (schedule) clocks.push((schedule.approximate?'Approximate timetable ':'Timetable ')+arrival(schedule.value));
   clocks.push('Estimate '+arrival(point.value),seen===null?'No matching sighting':'First sighting '+arrival(seen));
   text('clocks',clocks.join(' · '));
-  if (seen!==null && schedule) {
-    const delta=seen-schedule.value;
-    text('answer',delta?'First sighting '+diff(delta)+' than scheduled ('+signed(delta)+')':'First sighting matched the timetable (0 min)');
-  } else {
-    text('answer',seen===null?'Was it on time? No matching sighting.':'Was it on time? No verified timetable for this visit.');
-  }
-  let detail='Only the changing estimates are available for this visit.';
-  if (seen!==null) {
-    const delta=seen-point.value;
-    detail=delta?'The first sighting was '+diff(delta)+' than this prediction.':'This prediction matched the sighting to the second.';
-    detail+=' The bus may have arrived before the first recorded sighting.';
-  } else if (schedule) {
-    const delta=point.value-schedule.value;
-    detail=delta?'The estimate was '+diff(delta)+' than scheduled. The actual arrival is unknown.':'The estimate matched the timetable. The actual arrival is unknown.';
-  }
-  text('accuracy',detail);
-  const bars=comparisons(history,point,seen);
-  text('bar-title',seen!==null?'How early or late was the sighting?':bars.length?'How early or late was the bus predicted to be?':'');
-  text('bar-help',!bars.length?'':seen!==null?
-    'Read across from zero. Left means the sighting was earlier, right means later. Each clock marks when an estimate was saved. Select it to inspect that receipt.':
-    'Each bar compares an estimated arrival with the timetable. Select a saved time to inspect it. These are predictions only.');
+  const observed=seen!==null && schedule ? seen-schedule.value : null;
+  const predicted=schedule ? point.value-schedule.value : null;
+  text('answer',observed!==null?'First sighting · '+timing(observed)+' against the timetable':
+    seen===null?'Arrival unknown · no matching sighting':'Timing unknown · sighting saved, but no matching timetable');
+  text('accuracy',seen!==null?
+    'A sighting can come after the bus actually arrived. '+(seen===point.value?'This prediction matched the sighting exactly.':'The sighting was '+diff(seen-point.value)+' than the prediction.'):
+    'A saved estimate tells us what the feed expected. We cannot tell whether this bus arrived early, on time or late.');
+  const entries=[];
+  if (observed!==null) entries.push({name:'Sighting',seconds:observed});
+  if (predicted!==null) entries.push({name:'Prediction',seconds:predicted});
+  scale($('timing'),entries);
+  text('key',entries.length?'Compared with the timetable. Blue to the left means early. Orange to the right means late. The centre mark means an exact match. '+(observed===null?'Only the prediction is shown.':''):'No timetable comparison is available.');
+  const bars=comparisons(history,point,seen).filter(b=>b.receipt);
+  const identical=bars.length>1 && bars.every(b=>b.seconds===bars[0].seconds);
+  $('estimates').hidden=!bars.length;
+  text('estimate-label',bars.length+' saved prediction'+(bars.length===1?'':'s')+(identical?' · all gave the same difference':'')+' · inspect individual times');
+  text('bar-title',seen!==null?'Sighting compared with each prediction':'Predictions compared with the timetable');
+  text('bar-help',seen!==null?'Each row compares the sighting with one estimate. Zero means that prediction matched the sighting. Positive means the sighting came later than predicted.':
+    'These rows only show how far the estimates were from the timetable. A zero means the estimate matched the schedule. Orange means a later estimate. The arrival remains unknown.');
   const graph=$('minutes');
   graph.replaceChildren();
   if (bars.length) {
     const span=Math.max(1,...bars.map(b=>Math.ceil(Math.abs(b.seconds)/60)));
     const axis=el('div');axis.className='axis';
     axis.append(el('span','−'+span+' early'),el('strong','0'),el('span','+'+span+' late'));
-    graph.append(el('strong','Reference'),axis,el('strong','Minutes'));
+    graph.append(el('strong','Saved at'),axis,el('strong','Minutes'));
     for (const {receipt:s,seconds,label} of bars) {
       const name=el(s?'button':'strong',s?time(s.captured_at).slice(0,8):label);
       if (s) {
@@ -217,7 +239,29 @@ function compare(r,history,sighting) {
       $('day-counts').append(el('span',label),meter,el('strong',fmt(summary[key])));
     }
   }
+  const visits=observedVisits(data.receipts,data.observations);
+  const panel=$('visits');
+  panel.replaceChildren();
+  if (visits.length) {
+    const graph=el('div'); graph.className='visit-graph';
+    panel.append(el('h4','Sightings compared with the timetable'),el('p','Choose a visit to inspect its saved prediction. Times below are first sightings.'),graph);
+    scale(graph,visits.map(v=>({name:route(v.point)+' · '+arrival(v.seen),seconds:v.seconds,open:()=>{
+      $('hour').value=hour(v.receipt);
+      chooseHour(v.receipt.id);
+      $('trip').value=v.point.target;trend();
+      $('plot-title').focus();
+    }})));
+  }
+  panel.append(el('p',fmt(summary.visits-summary.compared)+' visits have unknown timing and are excluded from the graph.'));
+  const examples=$('observed-example');
+  examples.replaceChildren();
+  if (observed===null) {
+    const nearest=days().find(d=>d.comparison);
+    if (nearest) examples.append(link('See a sighting at this stop on '+nearest.day,url({agency,entity:r.entity,day:nearest.day,...nearest.comparison})),document.createTextNode(' · '));
+    if (example?.dataset.observed==='yes') examples.append(link('Open the featured timetable sighting',url({agency:example.dataset.entity.split(':')[0],entity:example.dataset.entity,day:example.dataset.day,receipt:example.dataset.receipt,target:example.dataset.target})));
+  }
   $('stop-link').href='./stops/'+r.entity.replace(':','-')+'/';
+  $('stop-link').nextElementSibling.href='https://coolcode.ca/connections/transit-weather/?'+new URLSearchParams({stop:r.entity});
 }
 
 function trend() {
@@ -227,7 +271,6 @@ function trend() {
   const first=history[0].p.value, last=history.at(-1).p.value;
   const sighting=data.observations[r.entity+'|'+target];
   compare(r,history,sighting);
-  $('history').open=!$('minutes').children.length;
   text('trend',history.length===1?'One estimate saved on this local date.':
     history.length+' estimates on this local date. First to last, the arrival estimate was '+diff(last-first)+'.');
   const early=Math.min(...history.map(h=>h.p.value)), late=Math.max(...history.map(h=>h.p.value));
@@ -263,7 +306,8 @@ function render() {
   $('newer').disabled=i===0 && current('day')===days()[0].day;
   text('load','Receipt '+(i+1)+' of '+data.receipts.length+' on '+current('day')+', newest first.');
   text('plot-title',stops[r.entity].name+' · '+time(r.captured_at));
-  options('trip',all.map(p=>[p.target,route(p)+' · '+arrival(p.value)+' · trip '+p.trip]),current('trip'));
+  const ranked=[...all].sort((a,b)=>Number(b.observed!==null && !!b.schedule)-Number(a.observed!==null && !!a.schedule)||Number(b.observed!==null)-Number(a.observed!==null));
+  options('trip',ranked.map(p=>[p.target,route(p)+' · '+arrival(p.value)+' · '+(p.observed!==null && p.schedule?'sighting '+timing(p.observed-p.schedule.value):'timing unknown')+' · trip '+p.trip]),current('trip'));
   trend();
   text('matched',stats.count+' / '+stats.total);
   text('mae',stats.count?fmt(stats.mae)+' min':'—');
@@ -285,8 +329,8 @@ function render() {
     const evidence=el('td');
     if (p.evidence) evidence.append(link(p.evidence.method,'./'+p.evidence.file));
     else evidence.textContent='No match';
-    const cells=[name,el('td',dated(p.value)),el('td',p.observed===null?'—':dated(p.observed)),
-      el('td',p.error===null?'—':p.error===0?'Same time':diff(p.observed-p.value)),el('td',fmt(p.lead*60)+' min'),evidence];
+    const cells=[name,el('td',dated(p.value)),el('td',p.observed===null?'No sighting':dated(p.observed)),
+      el('td',p.error===null?'Unknown':p.error===0?'Same time':diff(p.observed-p.value)),el('td',fmt(p.lead*60)+' min'),evidence];
     cells.forEach((td,i)=>{td.dataset.label=headings[i];tr.append(td);});
     $('rows').append(tr);
   }
@@ -332,7 +376,7 @@ async function init() {
     event.preventDefault();
     const {entity,day,receipt,target}=example.dataset;
     if (!await chooseAgency(entity.split(':')[0],{entity,day,receipt,target})) return;
-    const focus=[...$('rows').rows].find(row=>row.dataset.target===target)||$('plot-title');
+    const focus=$('plot-title');
     focus.tabIndex=-1;
     focus.focus({preventScroll:true});
     focus.scrollIntoView({block:'center',behavior:'instant'});

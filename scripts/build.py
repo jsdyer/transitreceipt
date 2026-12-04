@@ -43,6 +43,32 @@ def metadata(root=ROOT):
     return tool
 
 
+def timing_examples(data, agencies):
+    """Link a real early and late sighting when each exists in the recent edition."""
+    from urllib.parse import urlencode
+    links = {}
+    for receipt in data["receipts"]:
+        agency = receipt["entity"].split(":", 1)[0]
+        settings = agencies[agency]
+        zone = ZoneInfo(settings.get("display_timezone", settings["timezone"]))
+        captured = datetime.fromisoformat(receipt["captured_at"].replace("Z", "+00:00"))
+        for point in receipt["items"]:
+            observation = data["observations"].get(receipt["entity"]+"|"+point["target"])
+            if not point.get("schedule") or not observation or observation["value"] <= captured.timestamp():
+                continue
+            gap = observation["value"] - point["schedule"]["value"]
+            direction = "early" if gap < 0 else "late" if gap > 0 else "exact"
+            if direction in links:
+                continue
+            day = captured.astimezone(zone).date()
+            query = urlencode(dict(agency=agency, entity=receipt["entity"], day=day,
+                                   receipt=receipt["id"], target=point["target"]))
+            label = f'{abs(gap)//60} min {abs(gap)%60} sec {direction}' if gap else 'Exact timetable match'
+            links[direction] = f'<a href="?{escape(query)}#explorer">{escape(settings["name"])} · {label} · {day}</a>'
+    return '<p class="examples"><strong>Try a recorded sighting</strong> '+ ' · '.join(
+        links[k] for k in ("early","exact","late") if k in links) + '</p>' if links else ''
+
+
 def stop_example(data, agencies):
     fallback = matched = None
     for receipt in data["receipts"]:
@@ -98,10 +124,11 @@ def example_markup(receipt, point, observed, agencies):
     if observed:
         source += f' · <a href="./{escape(observed["file"], quote=True)}">Vehicle sighting</a>'
     action = "Inspect this stop comparison" if observed else "Inspect this saved prediction"
+    verified = "yes" if observed and point.get("schedule") else "no"
     return (
         f'<span class="ticket-label">SAVED STOP EXAMPLE · {day}</span>'
         f'<h2>{escape(receipt["label"])}</h2><p>{escape(text)}</p>'
-        f'<a id="open-example" href="#example-evidence" data-receipt="{escape(receipt["id"], quote=True)}" '
+        f'<a id="open-example" data-observed="{verified}" href="#example-evidence" data-receipt="{escape(receipt["id"], quote=True)}" '
         f'data-entity="{escape(receipt["entity"], quote=True)}" data-day="{datetime.fromisoformat(receipt["captured_at"].replace("Z","+00:00")).astimezone(zone).date()}" data-target="{escape(point["target"], quote=True)}">{action} ↓</a>'
         f'<details><summary>Source receipts</summary><p id="example-evidence">{source}</p></details>'
     )
@@ -144,6 +171,7 @@ def build(root=ROOT):
         data = assemble(root, stage)
         agencies = json.loads((root / "config.json").read_text(encoding="utf-8"))
         page = page.replace("<!-- stop-example -->", stop_example(data, agencies))
+        page = page.replace("<!-- timing-examples -->", timing_examples(data, agencies))
         index.write_text(page, encoding="utf-8")
         if tool['id'] == 'transitreceipt' and tool['source'] == 'https://github.com/jsdyer/transitreceipt':
             build_feeds(root, stage)

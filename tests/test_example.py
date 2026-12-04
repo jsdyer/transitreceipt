@@ -20,3 +20,16 @@ class StopExample(unittest.TestCase):
         self.assertIn('45 sec earlier', matched)
         self.assertIn('One &amp; Two', matched)
         self.assertIn('observation.json.gz', matched)
+
+    def test_timing_links_require_both_a_schedule_and_a_later_sighting(self):
+        from build import timing_examples
+        row = dict(id='r', entity='agency:1', captured_at='2026-01-01T00:00:00Z',
+                   items=[dict(target='x',schedule=dict(value=1767225660)),dict(target='missing')])
+        data = dict(receipts=[row], observations={'agency:1|x':dict(value=1767225620)})
+        agencies = {'agency':dict(name='Agency',timezone='UTC')}
+        html = timing_examples(data, agencies)
+        self.assertIn('40 sec early',html)
+        self.assertIn('target=x',html)
+        self.assertNotIn('target=missing',html)
+        data['observations'].clear()
+        self.assertEqual(timing_examples(data,agencies),'')

@@ -5,7 +5,7 @@
 <main><section class="hero"><div><p class="eyebrow" id="eyebrow">ARCHIVED BUS PREDICTIONS</p><h1>{{TITLE}}</h1><p class="intro">Was the bus early or late? Compare the first vehicle sighting with the timetable. Then see how close each live estimate came.</p><a href="?agency=halifax#explorer">Halifax stops</a> · <a href="?agency=translink#explorer">TransLink in Langley</a> · <a href="./stops/">All stops by date</a></div><aside class="ticket" aria-label="Example from the retained archive"><!-- stop-example --></aside></section>
 <section class="status-strip" aria-live="polite"><p id="status">Loading saved source data…</p><p id="coverage"></p></section>
 <section id="explorer" class="explorer"><div class="section-head"><div><p class="eyebrow">STOP ARCHIVE</p><h2>Choose a stop and saved time</h2></div><button disabled id="export" type="button">Download comparison CSV</button></div>
-<div id="agencies" role="group" aria-label="Transit agency"></div>
+<!-- timing-examples --><div id="agencies" role="group" aria-label="Transit agency"></div>
 <p id="scope"></p><p id="sample" class="caption"></p>
 <div id="browse" hidden>
 <div class="filters">
@@ -14,20 +14,20 @@
 <label>Hour<select id="hour"></select></label>
 <label>Saved time<select id="receipt"></select></label>
 </div>
-<div class="step"><button id="older">← Older</button><button id="newer">Newer →</button><button id="jump">Latest with a sighting</button><a id="permalink">Link to this receipt</a></div>
-<p id="load" role="status"></p>
+<div class="step"><button id="older">← Older</button><button id="newer">Newer →</button><button id="jump">Find a bus with a sighting</button><a id="permalink">Link to this receipt</a></div>
+<p id="observed-example"></p><p id="load" role="status"></p>
 <div id="result" hidden>
 <div class="plot-panel"><p class="eyebrow">FOLLOW ONE BUS</p><h3 id="plot-title" tabindex="-1"></h3>
 <label>Trip on this receipt<select id="trip"></select></label>
 <div class="verdict" aria-live="polite"><h4 id="answer"></h4><p id="clocks"></p><p id="accuracy"></p></div>
-<h4 id="bar-title"></h4><p class="caption" id="bar-help"></p>
-<div id="minutes"></div>
+<div id="timing"></div><p id="key" class="caption"></p><details id="estimates"><summary id="estimate-label">Inspect saved predictions</summary><h4 id="bar-title"></h4><p class="caption" id="bar-help"></p>
+<div id="minutes"></div></details>
 <div id="schedule-source" class="caption"></div>
 <details id="history"><summary>How the arrival estimate changed</summary>
 <p id="trend" aria-live="polite"></p><div id="chart"></div><p class="caption" id="chart-caption"></p></details></div>
-<section class="daily"><h3 id="day-title"></h3><p id="day-summary"></p><div id="day-counts"></div><p class="caption">Each visit counts once on this local capture date. Exact means the same second. The agency may use a wider on-time window. Missing sightings stay out of the comparison.</p><a id="stop-link">Other dates at this stop</a></section>
+<section class="daily"><h3 id="day-title"></h3><p id="day-summary"></p><div id="day-counts"></div><div id="visits"></div><p class="caption">Each visit counts once on this local capture date. Exact means the same second. The agency may use a wider on-time window. Missing sightings stay out of the comparison.</p><a id="stop-link">Other dates at this stop</a> · <a href="https://coolcode.ca/connections/transit-weather/">Compare bus timing with rain and snow</a></section>
 <div class="receipt-meta" id="receipt-meta"></div>
-<h3>How close were the predictions on this receipt?</h3>
+<h3>How close were the predictions at this saved time?</h3>
 <div class="metrics"><article><span>Trips with sightings</span><strong id="matched">—</strong><small id="matched-help">Saved predictions with later evidence</small></article><article><span id="mae-label">Mean absolute difference</span><strong id="mae">—</strong><small id="mae-help">Available after outcomes arrive</small></article><article><span id="bias-label">Mean signed difference</span><strong id="bias">—</strong><small id="bias-help"></small></article></div>
 <label>Show trips<select id="filter"><option value="all">All trips</option><option value="matched">With a sighting</option><option value="pending">Without a sighting</option></select></label>
 <p id="empty" class="notice" hidden></p><div class="table-wrap"><table><caption id="table-caption">First sighting compared with each estimate</caption><thead><tr><th id="target-heading">Route and trip</th><th>Predicted</th><th id="observed-heading">Observed</th><th id="difference-heading">Difference</th><th>Time ahead</th><th>Evidence</th></tr></thead><tbody id="rows"></tbody></table></div><p id="table-note" class="caption"></p></div></div></section>

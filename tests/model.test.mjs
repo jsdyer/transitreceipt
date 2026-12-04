@@ -23,3 +23,19 @@ test('a missing sighting leaves the timetable outcome empty in CSV',()=>{
   assert.ok(result.includes('sighting_minus_timetable_min'));
   assert.ok(result.includes('"1.5","","false"'));
 });
+
+import {timing,observedVisits} from '../web/model.mjs';
+test('zero is evidence of an exact match only when timing is known',()=>{
+  assert.equal(timing(null),'Unknown');
+  assert.equal(timing(0),'Exact match (0 min)');
+  assert.equal(timing(24),'24 sec late');
+  assert.equal(timing(-63),'1 min 3 sec early');
+});
+test('one observed visit per trip, excluding missing and conflicting schedules',()=>{
+  const t=Date.parse('2026-11-22T12:00:00Z')/1000;
+  const row={entity:'a',captured_at:'2026-11-22T11:58:00Z',items:[{target:'trip',schedule:{value:t}}]};
+  const evidence={'a|trip':{value:t}};
+  assert.deepEqual(observedVisits([row],{}),[]);
+  assert.deepEqual(observedVisits([row,row],evidence).map(v=>v.seconds),[0]);
+  assert.deepEqual(observedVisits([row,{...row,items:[{target:'trip',schedule:{value:t+30}}]}],evidence),[]);
+});

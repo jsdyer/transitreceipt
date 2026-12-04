@@ -4,10 +4,10 @@ Save bus arrival estimates and compare them with later, explicitly labelled vehi
 
 Open https://coolcode.ca/transitreceipt/.
 
-Each build opens with a dated stop example from the recent dashboard. When a saved prediction has a later vehicle sighting, the page links both archive receipts and opens the matching visit in the comparison table. The example uses the agency’s local time zone. The table and date picker use local stop time. Original timestamps remain available in UTC. The browser loads a compact catalogue and one stop-day at a time across the full archive. The older 14-day dashboard download remains available.
+Each build opens with a dated stop example from the recent dashboard. When a saved prediction has a later vehicle sighting, the page links both archive receipts and opens the matching visit in the timing graph. The example uses the agency’s local time zone. The table and date picker use local stop time. Original timestamps remain available in UTC. The browser loads a compact catalogue and one stop-day at a time across the full archive. The older 14-day dashboard download remains available.
 
 <!-- coolcode:guide -->
-Choose Halifax or TransLink at Carvolth Exchange in Langley. Negative minutes mean earlier and positive minutes mean later. Compare a sighting to the timetable and to each prediction separately. Without a sighting, the graph compares estimates to the timetable and leaves the outcome unknown. The stop directory groups comparisons by local date.
+Open a sampled Halifax or Carvolth Exchange stop. The graph separates the first sighting from the prediction. Blue means early, orange means late and zero means an exact timetable match for that row. Without a sighting the arrival stays unknown. Expand saved predictions for individual times or choose a sighting in the daily graph.
 The separate Canadian transit-feed directory searches MobilityData catalogue entries by provider and community. The catalogue status is not a live availability check, and each agency sets the terms for its underlying feed.
 <!-- /coolcode:guide -->
 
