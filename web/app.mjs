@@ -1,86 +1,251 @@
-import {matchRows,statistics,csv,valueLabel,groupReceipts} from './model.mjs';
+import {matchRows, statistics, csv} from './model.mjs';
 import config from './config.mjs';
-const $=id=>document.getElementById(id);
-const text=(id,value)=>{$(id).textContent=value;};
-const el=(tag,value,cls)=>{const node=document.createElement(tag);if(value!==undefined)node.textContent=value;if(cls)node.className=cls;return node;};
-const fmt=(value,digits=2)=>value===null?'—':new Intl.NumberFormat('en-CA',{maximumFractionDigits:digits}).format(value);
-const when=value=>value ? new Date(value).toISOString().replace('T',' ').slice(0,16)+' UTC':'Not supplied';
-let data,activeRows=[];
-document.documentElement.style.setProperty('--accent',config.accent);
-document.documentElement.style.setProperty('--accent-light',config.tint);
-for(const [id,value] of Object.entries(config.text))if($(id))text(id,value);
-for(const p of config.method)$('explanation').append(el('p',p));
-for(const source of config.sources){const a=el('a',source.label);a.href=source.url;const li=el('li');li.append(a);$('sources').append(li);}
-function link(label,href){const a=el('a',label);a.href=href;return a;}
-function options(node,values){node.replaceChildren();for(const [value,label] of values){const o=el('option',label);o.value=value;node.append(o);}}
-function receipts(){return data.receipts.filter(r=>r.entity===$('entity').value);}
-function setReceipts(preferred){const available=receipts();options($('receipt'),available.map(r=>[r.id,`${r.items[0]?.target_time?.slice(0,10)||r.items[0]?.target?.slice(0,10)} · ${r.provenance==='published_archive'?'issued':'saved'} ${when(r.provenance==='published_archive'?r.issued_at:r.captured_at)} · ${r.items.length} points${r.provenance==='published_archive'?' · archived issue':''}`]));const matched=available.find(r=>matchRows(r,data.observations,config.kind).some(p=>p.observed!==null));if(available.some(r=>r.id===preferred))$('receipt').value=preferred;else if(matched)$('receipt').value=matched.id;render();}
-function chart(rows){
-  const holder=$('chart');holder.replaceChildren();
-  if(!rows.length){holder.append(el('p','No points match this view.'));return;}
-  const points=rows.slice(0,120),transit=config.kind==='transit';
-  const values=points.flatMap(r=>[r.value,...(r.observed===null?[]:[r.observed])]);
-  let low=Math.min(...values),high=Math.max(...values);const pad=(high-low)*.13||1;low-=pad;high+=pad;
-  const NS='http://www.w3.org/2000/svg';const svg=document.createElementNS(NS,'svg');svg.setAttribute('viewBox','0 0 1000 300');svg.setAttribute('aria-hidden','true');
-  function s(tag,attrs,txt){const n=document.createElementNS(NS,tag);for(const [k,v]of Object.entries(attrs))n.setAttribute(k,v);if(txt)n.textContent=txt;svg.append(n);return n;}
-  const x=i=>65+(points.length===1?440:i/(points.length-1)*900),y=v=>252-(v-low)/(high-low)*220;
-  for(let i=0;i<5;i++){const v=low+(high-low)*i/4,yp=y(v);s('line',{x1:65,x2:965,y1:yp,y2:yp,stroke:'#dce5e9'});s('text',{x:54,y:yp+4,'text-anchor':'end'},transit?new Date(v*1000).toISOString().slice(11,16):fmt(v,config.kind==='tide'?2:0));}
-  s('polyline',{points:points.map((r,i)=>`${x(i)},${y(r.value)}`).join(' '),fill:'none',stroke:config.accent,'stroke-width':2.5});
-  // Observations remain isolated dots: do not draw lines across missing observations.
-  points.forEach((r,i)=>{if(r.observed!==null){const n=s('circle',{cx:x(i),cy:y(r.observed),r:4,fill:'#c14e32'});const title=document.createElementNS(NS,'title');title.textContent=`${r.target_time||r.target}: ${valueLabel(r.observed,config.kind)}`;n.append(title);}});
-  [...new Set([0,Math.floor(points.length/2),points.length-1])].forEach(i=>s('text',{x:x(i),y:281,'text-anchor':i===0?'start':i===points.length-1?'end':'middle'},new Date(points[i].target_time||points[i].target).toISOString().slice(5,16).replace('T',' ')+' UTC'));
-  holder.append(svg);
+const $ = id => document.getElementById(id);
+const text = (id, value) => { $(id).textContent = value; };
+function el(tag, value) {
+  const n = document.createElement(tag);
+  if (value != null) n.textContent = value;
+  return n;
 }
-function render(){
-  const receipt=receipts().find(r=>r.id===$('receipt').value);
-  const all=matchRows(receipt,data.observations,config.kind);const stats=statistics(all);
-  activeRows=all.filter(r=>$('filter').value==='all'||($('filter').value==='matched'?r.observed!==null:r.observed===null));
-  text('matched',`${stats.count} / ${stats.total}`);text('mae',stats.mae===null?'—':`${fmt(stats.mae)} ${config.unit}`);text('bias',stats.bias===null?'—':`${stats.bias>0?'+':''}${fmt(stats.bias)} ${config.unit}`);
-  text('mae-help',stats.count?`${stats.count} matched points in this receipt`:'This receipt has no matched outcomes yet');
-  $('export').disabled=!activeRows.length;
-  $('receipt-meta').replaceChildren();
-  if(receipt){$('receipt-meta').append(el('span',`Captured ${when(receipt.captured_at)}`),link('Saved receipt (.json.gz)','./'+receipt.file),link('Source',receipt.source_url));if(receipt.issued_at)$('receipt-meta').append(el('span',`Issued ${when(receipt.issued_at)}`));if(receipt.provenance==='published_archive')$('receipt-meta').append(el('strong','Published archive: retrieved after issue, not captured live.'));}
-  text('plot-title',receipt ? receipt.label + ' · ' + when(receipt.captured_at) : 'Saved predictions and sightings');
-  chart(activeRows);
-  text('chart-caption',config.chartCaption);
-  $('rows').replaceChildren();
-  for(const r of activeRows.slice(0,150)){
-    const tr=el('tr');tr.dataset.target=r.target;const target=el('td',when(r.target_time||r.target));if(r.label)target.append(el('small',r.label));tr.append(target);
-    tr.append(el('td',valueLabel(r.value,config.kind)),el('td',valueLabel(r.observed,config.kind),r.observed===null?'pending':''));
-    tr.append(el('td',r.error===null?'—':`${r.error>0?'+':''}${fmt(r.error)} ${config.unit}`,r.error===null?'pending':r.error>=0?'positive':'negative'));
-    tr.append(el('td',config.kind==='transit'?`${fmt(r.lead*60,1)} min`:`${fmt(r.lead,1)} h`));const evidence=el('td');if(r.evidence)evidence.append(link(config.kind==='transit'?r.evidence.method||'Vehicle sighting':'Source receipt','./'+r.evidence.file));else evidence.textContent='Pending';tr.append(evidence);$('rows').append(tr);
+function link(label, href) {
+  const a = el('a',label);
+  a.href = href;
+  return a;
+}
+function options(id, pairs, preferred) {
+  $(id).replaceChildren(...pairs.map(([value,label]) => new Option(label,value)));
+  if (pairs.some(([v]) => v === preferred)) $(id).value = preferred;
+}
+async function read(file) {
+  const response = await fetch('./data/'+file);
+  if (!response.ok) throw new Error('Archive unavailable');
+  return response.json();
+}
+const fmt = n => n.toLocaleString('en-CA',{maximumFractionDigits:2});
+const utc = s => s?.replace('T',' ').slice(0,19)+' UTC';
+const example = $('open-example');
+let catalog, agency, stops, zone, data, rows=[], version=0;
+const current = id => $(id).value;
+const days = () => stops[current('entity')].days;
+const sum = (list,key) => list.reduce((n,d)=>n+d[key],0);
+const time = stamp => zone.format(new Date(stamp));
+const hour = r => time(r.captured_at).slice(0,2);
+const arrival = n => time(n*1000);
+const route = p => p.public_route ? 'Route '+p.public_route :
+  (agency==='translink' ? 'Feed route ID ' : 'Route ')+(p.route||'unknown');
+const diff = seconds => {
+  if (!seconds) return 'unchanged';
+  const n = Math.abs(seconds);
+  return [Math.floor(n/60) ? Math.floor(n/60)+' min':'',n%60 ? n%60+' sec':'',seconds>0?'later':'earlier'].filter(Boolean).join(' ');
+};
+const receipt = () => data.receipts.find(r=>r.id===current('receipt'));
+function url(params) {
+  return '?'+new URLSearchParams(params)+'#explorer';
+}
+for (const [id,value] of Object.entries(config.text)) if ($(id)) text(id,value);
+for (const p of config.method) $('explanation').append(el('p',p));
+for (const source of config.sources) {
+  const li=el('li');
+  li.append(link(source.label,source.url));
+  $('sources').append(li);
+}
+
+function chooseAgency(key, preferred={}) {
+  version++;
+  agency=key;
+  const a=catalog.agencies[key];
+  stops=a.stops;
+  zone=new Intl.DateTimeFormat('en-GB',{timeZone:a.timezone,hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23',timeZoneName:'short'});
+  for (const b of $('agencies').children) b.setAttribute('aria-pressed',String(b.value===key));
+  const list=Object.entries(stops).sort((a,b)=>a[1].name.localeCompare(b[1].name,'en',{numeric:true}));
+  const total=list.flatMap(([,s])=>s.days);
+  const matched=sum(total,'matched');
+  const local=key==='translink'?'Langley, BC · Pacific time':'Halifax, NS · Atlantic time';
+  text('scope',local+' · '+list.length+' sampled stops. '+(!total.length?'No saved predictions yet.':
+    matched ? fmt(matched)+' receipts include a later sighting.' :
+    'Predictions only so far. Follow a trip below to see how the estimate moved. Missing sightings cannot tell us whether the bus arrived.'));
+  const sample=catalog.collection.providers.find(p=>p.name===a.name)?.sample;
+  text('sample',sample ? 'Latest window · '+fmt(sample.vehicle_reports)+' vehicle reports. '+fmt(sample.with_stop)+' named a stop, '+fmt(sample.monitored_stop)+' named a sampled stop and '+fmt(sample.identifiable_fresh)+' were fresh with matching fields. '+fmt(sample.encounters)+' met the sighting criteria.':'');
+  $('browse').hidden=!total.length;
+  $('export').disabled=true;
+  if (!total.length) return;
+  $('jump').disabled=!matched;
+  options('entity',list.map(([k,s])=>[k,s.name]),preferred.entity);
+  if (!Object.hasOwn(stops,preferred.entity)) return selectLatest(Boolean(matched));
+  else return chooseDay(preferred);
+}
+function selectLatest(withMatch) {
+  const candidates=Object.entries(stops).flatMap(([entity,s])=>s.days.map(d=>({...d,entity})))
+    .filter(d=>!withMatch||d.matched).sort((a,b)=>withMatch ? b.latestMatch.localeCompare(a.latestMatch) : b.latest.localeCompare(a.latest));
+  const d=(!withMatch && candidates.find(d=>d.example)) || candidates[0];
+  $('entity').value=d.entity;
+  return chooseDay({day:d.day,withMatch,...(withMatch ? {} : d.example)});
+}
+function chooseDay(preferred={}) {
+  options('day',days().map(d=>[d.day,d.day+' · '+d.count+' saved'+(d.matched?' · '+d.matched+' matched':'')]),preferred.day);
+  return loadDay(preferred);
+}
+async function loadDay(preferred={}) {
+  const request=++version;
+  $('result').hidden=true;
+  $('export').disabled=$('older').disabled=$('newer').disabled=true;
+  $('permalink').removeAttribute('href');
+  options('hour',[]); options('receipt',[]);
+  text('load','Loading this stop…');
+  try {
+    const day=days().find(d=>d.day===current('day'));
+    const result=await read(day.file);
+    if (version!==request) return;
+    data=result;
+    const selected=data.receipts.find(r=>r.id===preferred.receipt) ||
+      (preferred.withMatch && data.receipts.find(r=>r.hits)) || data.receipts.at(preferred.oldest ? -1 : 0);
+    const hours=[...new Set(data.receipts.map(hour))];
+    options('hour',hours.map(h=>[h,h+':00–'+h+':59']),hour(selected));
+    $('filter').value='all';
+    chooseHour(selected.id);
+    if (selected.items.some(p=>p.target===preferred.target)) {
+      $('trip').value=preferred.target;
+      trend();
+    }
+    if (preferred.receipt && preferred.receipt!==selected.id) text('load','That receipt was unavailable. Showing another saved time.');
+    return true;
+  } catch (e) {
+    if (version===request) text('load','Could not open this stop. Try another date or reload the page.');
+    return false;
   }
-  $('empty').hidden=Boolean(activeRows.length);text('empty',all.length?'No points match this filter. Try All points.':'No future predictions were available at this location during the saved collection window.');
-  text('table-note',`Showing ${Math.min(activeRows.length,150)} of ${activeRows.length} points. CSV includes every point in this view. Times are UTC. ${config.tableNote}`);
 }
-$('entity').addEventListener('change',()=>setReceipts());$('receipt').addEventListener('change',render);$('filter').addEventListener('change',render);
-$('export').addEventListener('click',()=>{const url=URL.createObjectURL(new Blob([csv(activeRows,config.kind)],{type:'text/csv;charset=utf-8'}));const a=link('Download',url);a.download=config.id+'-comparison.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
-try{
- const response=await fetch('./data/index.json');if(!response.ok)throw new Error('Data unavailable');data=await response.json();
- text('archive-date',data.archive_began.slice(0,10));text('archive-count',`${data.archive_count.toLocaleString()} permanent source receipts`);
- text('status',`Latest collection: ${when(data.collection.checked_at)}`);
- text('coverage',data.collection.providers.map(p=>`${p.name}: ${p.status}`).join(' · '));
- const age=(Date.now()-Date.parse(data.collection.checked_at))/3600000;if(age>config.staleHours)text('status',`Collection is overdue. Last checked ${when(data.collection.checked_at)}. Showing saved data.`);
- options($('entity'),groupReceipts(data.receipts));
- const example = $('open-example');
- const featured = data.receipts.find(receipt => receipt.id === example?.dataset.receipt);
- if (featured) {
-   $('entity').value = featured.entity;
-   setReceipts(featured.id);
-   example.addEventListener('click', event => {
-     event.preventDefault();
-     $('entity').value = featured.entity;
-     const target = example.dataset.target;
-     const point = matchRows(featured, data.observations, config.kind).find(row => row.target === target);
-     $('filter').value = point?.observed != null ? 'matched' : 'all';
-     setReceipts(featured.id);
-     const row = [...$('rows').rows].find(row => row.dataset.target === target);
-     const focus = row || $('plot-title');
-     focus.tabIndex = -1;
-     focus.focus({preventScroll: true});
-     focus.scrollIntoView({block: 'center', behavior: 'instant'});
-   });
- } else {
-   setReceipts();
- }
-}catch(error){text('status','The saved data could not be loaded. Reload the page or use the repository archive.');$('export').disabled=true;console.error(error);}
+function chooseHour(id) {
+  const list=data.receipts.filter(r=>hour(r)===current('hour'));
+  options('receipt',list.map(r=>[r.id,time(r.captured_at)+' · '+r.items.length+' trip'+(r.items.length===1?'':'s')+(r.hits?' · '+r.hits+' matched':'')]),id);
+  render();
+}
+function step(delta) {
+  const i=data.receipts.indexOf(receipt())+delta;
+  const r=data.receipts[i];
+  if (r) {
+    $('hour').value=hour(r);
+    chooseHour(r.id);
+  } else {
+    const d=days()[days().findIndex(d=>d.day===current('day'))+delta];
+    if (d) {
+      $('day').value=d.day;
+      loadDay({oldest:delta<0});
+    }
+  }
+}
+function trend() {
+  const r=receipt(), target=current('trip');
+  $('permalink').href=url({agency,entity:r.entity,day:current('day'),receipt:r.id,target});
+  const history=data.receipts.flatMap(s=>s.items.filter(p=>p.target===target).map(p=>({s,p}))).reverse();
+  const first=history[0].p.value, last=history.at(-1).p.value;
+  const sighting=data.observations[r.entity+'|'+target];
+  text('trend',history.length===1?'One estimate saved on this local date.':
+    history.length+' estimates on this local date. First to last, the arrival estimate was '+diff(last-first)+'.');
+  const early=Math.min(...history.map(h=>h.p.value)), late=Math.max(...history.map(h=>h.p.value));
+  const chart=$('chart');
+  chart.replaceChildren(el('strong','Saved at'),el('strong','Earlier → later'),el('strong','Estimated arrival'));
+  for (const {s,p} of history) {
+    const b=el('button',time(s.captured_at).slice(0,8));
+    b.setAttribute('aria-label','Open receipt saved '+time(s.captured_at));
+    b.setAttribute('aria-pressed',String(s===r));
+    b.onclick=()=>{
+      $('hour').value=hour(s);
+      chooseHour(s.id);
+      chart.querySelector('[aria-pressed=true]').focus({preventScroll:true});
+    };
+    const line=el('span'), dot=el('i');
+    line.className='track';
+    dot.style.left=(late===early?50:100*(p.value-early)/(late-early))+'%';
+    line.append(dot);
+    const clock=el('span',arrival(p.value).slice(0,8));
+    const dayFmt=new Intl.DateTimeFormat('en-CA',{timeZone:catalog.agencies[agency].timezone});
+    if (dayFmt.format(new Date(p.value*1000))!==dayFmt.format(new Date(s.captured_at))) clock.append(' (+1 day)');
+    chart.append(b,line,clock);
+  }
+  const note=sighting && sighting.value>Date.parse(r.captured_at)/1000 ?
+    'First retained sighting at '+arrival(sighting.value)+'.':'No matching later sighting for this receipt.';
+  text('chart-caption',note+' Select a saved time to inspect that receipt. Dots span the earliest to latest estimate for this trip. Identical estimates line up.');
+}
+function render() {
+  const r=receipt(), all=matchRows(r,data.observations,'transit'), stats=statistics(all);
+  const i=data.receipts.indexOf(r);
+  $('older').disabled=i===data.receipts.length-1 && current('day')===days().at(-1).day;
+  $('newer').disabled=i===0 && current('day')===days()[0].day;
+  text('load','Receipt '+(i+1)+' of '+data.receipts.length+' on '+current('day')+', newest first.');
+  text('plot-title',stops[r.entity].name+' · '+time(r.captured_at));
+  options('trip',all.map(p=>[p.target,route(p)+' · '+arrival(p.value)+' · trip '+p.trip]),current('trip'));
+  trend();
+  text('matched',stats.count+' / '+stats.total);
+  text('mae',stats.count?fmt(stats.mae)+' min':'—');
+  text('bias',stats.count?(stats.bias>0?'+':'')+fmt(stats.bias)+' min':'—');
+  text('mae-help','Average distance from the estimate, ignoring direction');
+  $('receipt-meta').replaceChildren(el('span','Saved '+utc(r.captured_at)),link('Original receipt (.json.gz)','./'+r.file),link('Feed endpoint',r.source_url));
+  if (r.issued_at) $('receipt-meta').append(el('span','Issued '+utc(r.issued_at)));
+  rows=all.filter(p=>current('filter')==='all'||(current('filter')==='matched')===(p.observed!==null));
+  $('export').disabled=!rows.length;
+  $('rows').replaceChildren();
+  const headings=[...document.querySelectorAll('#result th')].map(th=>th.textContent);
+  const dateFmt=new Intl.DateTimeFormat('en-CA',{timeZone:catalog.agencies[agency].timezone,month:'short',day:'numeric'});
+  const dated=n=>dateFmt.format(new Date(n*1000))+' · '+arrival(n);
+  for (const p of rows) {
+    const tr=el('tr');
+    tr.dataset.target=p.target;
+    const name=el('td',route(p));
+    name.append(el('small','Trip '+p.trip+(p.public_route?' · feed ID '+p.route:'')));
+    const evidence=el('td');
+    if (p.evidence) evidence.append(link(p.evidence.method,'./'+p.evidence.file));
+    else evidence.textContent='No match';
+    const cells=[name,el('td',dated(p.value)),el('td',p.observed===null?'—':dated(p.observed)),
+      el('td',p.error===null?'—':p.error===0?'Same time':diff(p.observed-p.value)),el('td',fmt(p.lead*60)+' min'),evidence];
+    cells.forEach((td,i)=>{td.dataset.label=headings[i];tr.append(td);});
+    $('rows').append(tr);
+  }
+  $('empty').hidden=Boolean(rows.length);
+  text('empty','No trips match this filter. Choose All trips.');
+  text('table-note','Times use the local stop clock. CSV keeps the original feed labels, UTC targets, Unix timestamps, differences in minutes and lead times in hours.');
+  $('result').hidden=false;
+}
+$('entity').onchange=()=>chooseDay();
+$('day').onchange=()=>loadDay();
+$('hour').onchange=()=>chooseHour();
+$('receipt').onchange=render;
+$('trip').onchange=trend;
+$('filter').onchange=render;
+$('older').onclick=()=>step(1);
+$('newer').onclick=()=>step(-1);
+$('jump').onclick=()=>selectLatest(true);
+$('export').onclick=()=>{
+  const href=URL.createObjectURL(new Blob([csv(rows,'transit')],{type:'text/csv;charset=utf-8'}));
+  const a=link('Download',href);
+  a.download='transitreceipt-'+receipt().id+'.csv';
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(href),1000);
+};
+async function init() {
+  catalog=await read('browse.json');
+  text('archive-date',catalog.archive_began.slice(0,10));
+  text('archive-count',fmt(catalog.archive_count)+' permanent prediction and sighting receipts');
+  const checked=catalog.collection.checked_at;
+  text('status',((Date.now()-Date.parse(checked))/3600000>config.staleHours?'Collection overdue. ':'')+'Last checked '+utc(checked));
+  text('coverage',catalog.collection.providers.map(p=>p.name+' · '+p.status).join(' / '));
+  for (const [key,a] of Object.entries(catalog.agencies)) {
+    const b=el('button',a.name);
+    b.value=key;
+    b.append(el('small',fmt(sum(Object.values(a.stops).flatMap(s=>s.days),'count'))+' saved prediction receipts'));
+    b.onclick=()=>chooseAgency(key);
+    $('agencies').append(b);
+  }
+  const query=Object.fromEntries(new URLSearchParams(location.search));
+  if (Object.hasOwn(catalog.agencies,query.agency)) chooseAgency(query.agency,query);
+  else chooseAgency(example?.dataset.entity.split(':')[0]||Object.keys(catalog.agencies)[0],example?.dataset);
+  example?.addEventListener('click',async event=>{
+    event.preventDefault();
+    const {entity,day,receipt,target}=example.dataset;
+    if (!await chooseAgency(entity.split(':')[0],{entity,day,receipt,target})) return;
+    const focus=[...$('rows').rows].find(row=>row.dataset.target===target)||$('plot-title');
+    focus.tabIndex=-1;
+    focus.focus({preventScroll:true});
+    focus.scrollIntoView({block:'center',behavior:'instant'});
+  });
+}
+init().catch(error=>{console.error(error);text('status','The archive could not load. Reload or use the repository archive.');});

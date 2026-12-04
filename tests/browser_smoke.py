@@ -16,12 +16,32 @@ def main():
             with sync_playwright() as p:
                 browser=p.chromium.launch();page=browser.new_page(viewport={'width':1280,'height':900});errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
                 page.goto(f'http://127.0.0.1:{server.server_port}/{slug}/');page.locator('#receipt option').first.wait_for(state='attached');page.locator('#rows tr').first.wait_for()
-                assert page.locator('#chart svg').count()==1
+                assert page.locator('#chart button[aria-pressed=true]').count()==1
                 page.select_option('#filter','pending');page.select_option('#filter','all')
                 with page.expect_download() as info:page.click('#export')
                 download=info.value;assert download.suggested_filename.endswith('.csv')
                 entities=page.locator('#entity option').count()
-                if entities>1:page.select_option('#entity',index=1);assert page.locator('#rows tr').count()>0
+                if entities>1:
+                    page.select_option('#entity',index=1)
+                    page.locator('#result').wait_for()
+                    assert page.locator('#rows tr').count()>0
+                page.click('#agencies button[value=translink]')
+                page.locator('#result').wait_for()
+                assert 'Pacific time' in page.inner_text('#scope')
+                assert 'Carvolth' in page.inner_text('#plot-title')
+                assert page.locator('#hour option').count()<=24
+                if page.is_enabled('#older'):
+                    old=page.input_value('#receipt')
+                    page.click('#older')
+                    page.locator('#result').wait_for()
+                    assert page.input_value('#receipt')!=old
+                saved=page.input_value('#receipt')
+                page.click('#permalink')
+                page.locator('#result').wait_for()
+                assert page.input_value('#receipt')==saved
+                page.set_viewport_size({'width':320,'height':720})
+                assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+                page.set_viewport_size({'width':1280,'height':900})
                 page.screenshot(path=str(shots/'desktop.png'),full_page=True)
                 page.set_viewport_size({'width':390,'height':844});assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth');page.screenshot(path=str(shots/'mobile.png'),full_page=True)
                 page.goto(f'http://127.0.0.1:{server.server_port}/{slug}/')
@@ -29,6 +49,7 @@ def main():
                 assert example.bounding_box()['y'] < 844
                 page.locator('#receipt option').first.wait_for(state='attached')
                 example.click()
+                page.wait_for_function("document.activeElement.matches('#rows tr') && document.activeElement.dataset.target === document.querySelector('#open-example').dataset.target")
                 assert page.locator('#receipt').input_value() == example.get_attribute('data-receipt')
                 assert page.evaluate("document.activeElement.dataset.target") == example.get_attribute('data-target')
                 assert not errors,errors;browser.close()

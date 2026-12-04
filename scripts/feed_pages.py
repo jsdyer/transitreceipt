@@ -28,7 +28,11 @@ def build_feeds(root, stage):
         folder.mkdir()
         details = ''.join(f'<li>{escape(row["type"])} · {escape(row["municipality"])} · {escape(row["province"])} · {escape(row["id"])}</li>' for row in records)
         body = f'''<p>MobilityData lists {len(records)} active feed entries for this provider in the snapshot retrieved {escape(data['retrieved'])}.</p><ul>{details}</ul><p>A catalogue status is not a live availability check. A provider may require registration or impose its own terms for an underlying feed. GTFS describes schedules, GTFS-Realtime describes live transit updates, and GBFS describes shared mobility feeds.</p><p><a href="{escape(data['source'], quote=True)}">MobilityData catalogue and licence</a> · <a href="../">Search Canadian feeds</a> · <a href="../../">Compare saved bus predictions</a></p>'''
-        url = BASE + 'feeds/' + slug + '/'
+        if provider == 'TransLink Vancouver':
+            body = '<p class="notice"><a href="../../?agency=translink#explorer">Follow saved bus estimates at Carvolth Exchange in Langley →</a></p>' + body
+        elif provider == 'Halifax Transit':
+            body = '<p class="notice"><a href="../../?agency=halifax#explorer">Compare Halifax bus estimates with vehicle sightings →</a></p>' + body
+        url = BASE + 'feeds/'  + slug + '/'
         (folder / 'index.html').write_text(page(provider + ' transit data', url, body, '../../'), encoding='utf-8')
         routes.append(url)
         links.append(f'<li><a href="./{slug}/">{escape(provider)}</a> · {len(records)} active entries</li>')

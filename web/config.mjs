@@ -8,23 +8,25 @@ export default {
     "eyebrow": "ARCHIVED BUS PREDICTIONS",
     "entity-label": "Agency / stop",
     "bias-help": "Positive = sighting later than the estimate",
-    "mae-label": "Mean absolute sighting difference",
-    "bias-label": "Mean sighting delay",
-    "cadence": "Hourly collection windows: ten samples, one minute apart. Halifax runs without a key. TransLink activates when TRANSLINK_API_KEY is set in GitHub Actions. This samples service; it does not monitor every arrival.",
+    "mae-label": "Average size of the gap",
+    "bias-label": "Average signed difference",
+    "cadence": "The collector aims for ten one-minute samples each hour. It misses many arrivals between samples.",
     "observed-heading": "First stop sighting",
-    "target-heading": "Predicted arrival (UTC)",
+    "target-heading": "Route and trip",
     "difference-heading": "Sighting − prediction",
     "obs-legend": "Stop sighting",
     "matched-help": "Predictions linked to a later stop encounter"
   },
   "method": [
-    "The collector saves future GTFS-Realtime arrival estimates for selected Halifax stops. With a TransLink API key, it also watches Carvolth Exchange stops resolved from TransLink’s static feed. A trip, service date, start time, stop and stop sequence identify each event.",
+    "The collector saves estimates at selected Halifax stops and TransLink bays at Carvolth Exchange in Langley. One receipt holds the predictions saved together for one stop. A trip, service date, start time, stop and stop sequence identify each visit.",
     "An outcome is a fresh vehicle report explicitly marked STOPPED_AT, or a slow vehicle within 60 metres of the configured stop. The latter is labelled GPS encounter. Neither is an exact door-opening timestamp: a nearby traffic signal or a long dwell can affect the comparison.",
     "Only sightings after the receipt was captured can match it. The earliest retained sighting is used. Missing vehicles, feed gaps and cancelled or skipped stops are not counted as successful arrivals. A disappearing prediction is never treated as an observation.",
     "Minute polling during short hourly windows misses many arrivals and can introduce delay in the first sighting. These are sampled comparisons, not an agency-wide punctuality score. The archive keeps unmatched predictions too.",
-    "Contains information licensed under the Open Government Licence — Halifax. Optional TransLink collection uses its Open API terms. The API key stays in GitHub Actions and is never published or requested from visitors."
+    "Contains information licensed under the Open Government Licence — Halifax. TransLink collection uses its Open API terms. The API key stays in GitHub Actions and is never published or requested from visitors.",
+    "For TransLink, the original route ID is a feed identifier. Where available, we show the public route number from the static schedule. Older receipts use the 26SEP_20261204 schedule within its service dates. Unresolved IDs stay labelled."
   ],
   "sources": [
+    {"label":"B.C. Pacific time stays at UTC−7 from March 2026","url":"https://news.gov.bc.ca/releases/2026AG0013-000209"},
     {
       "label": "Halifax GTFS and real-time data",
       "url": "https://www.halifax.ca/transportation/halifax-transit/transit-technology/general-transit-feed-gtfs"

@@ -32,4 +32,72 @@ def assemble(root,output):
     (output/'data/status.json').write_text(json.dumps(status, ensure_ascii=False) + '\n', encoding='utf-8')
     (output/'data/archive.json').write_text(json.dumps(manifest,ensure_ascii=False,separators=(',',':'))+'\n')
     shutil.copytree(root/'archive',output/'archive')
+    browse(receipts, json.loads((root/"config.json").read_text()), output/"data", dict(status, archive_began=data["archive_began"]))
     return data
+
+
+def browse(receipts, agencies, output, status):
+    """Keep first paint small. Each local stop-day has its own evidence and predictions."""
+    from zoneinfo import ZoneInfo
+    from collections import defaultdict
+    days = defaultdict(list)
+    sightings = defaultdict(dict)
+    catalog = dict(status, agencies={
+        key: dict(name=a['name'], timezone=a.get('display_timezone', a['timezone']), stops={})
+        for key, a in agencies.items()
+    })
+    for item in receipts:
+        entity = item['entity']
+        agency = agencies[entity.split(':')[0]]
+        if item['kind'] == 'forecast':
+            local = date(item['captured_at']).astimezone(ZoneInfo(agency.get('display_timezone', agency['timezone'])))
+            days[entity, local.date().isoformat()].append(item)
+        else:
+            for point in item['items']:
+                key = entity + '|' + point['target']
+                previous = sightings[entity].get(key)
+                if previous is None or point['value'] < previous['value']:
+                    sightings[entity][key] = dict(point, file=item['file'])
+    (output/'days').mkdir()
+    for (entity, day), items in sorted(days.items(), reverse=True):
+        agency, stop = entity.split(':', 1)
+        config = agencies[agency]
+        items.sort(key=lambda r:r['captured_at'], reverse=True)
+        evidence = {}
+        matched = 0
+        rows = []
+        for item in items:
+            stamp = date(item['captured_at']).timestamp()
+            points = []
+            hits = 0
+            for p in item['items']:
+                key = entity + '|' + p['target']
+                seen = sightings[entity].get(key)
+                if seen and seen['value'] > stamp:
+                    evidence[key] = seen
+                    hits += 1
+                # Older immutable receipts predate capture-time route labels.
+                ref = config.get('route_reference', {})
+                route = p.get('public_route')
+                if not route and ref.get('from','') <= day <= ref.get('through',''):
+                    route = ref.get('routes', {}).get(p.get('route'))
+                points.append(dict(p, public_route=route))
+            matched += bool(hits)
+            rows.append(dict(id=item['id'], entity=entity, captured_at=item['captured_at'],
+                             issued_at=item.get('issued_at'), source_url=item['source_url'],
+                             file=item['file'], hits=hits, items=points))
+        path = f'days/{agency}-{stop}-{day}.json'
+        (output/path).write_text(json.dumps(dict(receipts=rows, observations=evidence),
+                                            separators=(',', ':'))+'\n')
+        record = catalog['agencies'][agency]['stops'].setdefault(entity, dict(
+            name=items[0]['label'].removeprefix(config['name']+' · '), days=[]))
+        seen = {}
+        example = None
+        for row in reversed(rows):
+            for point in row['items']:
+                first = seen.setdefault(point['target'], point['value'])
+                if first != point['value']:
+                    example = dict(receipt=row['id'], target=point['target'])
+        record['days'].append(dict(day=day, file=path, example=example, count=len(rows), matched=matched,
+                                   latest=rows[0]['captured_at'], latestMatch=next((r['captured_at'] for r in rows if r['hits']), None)))
+    (output/'browse.json').write_text(json.dumps(catalog, separators=(',', ':'))+'\n')

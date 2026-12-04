@@ -17,6 +17,8 @@ def stop_metadata(agency,config):
     if not cache.exists() or time.time()-cache.stat().st_mtime>7*86400:
         raw=download(config['static']);cache.write_bytes(raw)
     with zipfile.ZipFile(cache) as z:
+        config['routes'] = {row['route_id']: row.get('route_short_name','')
+                            for row in csv.DictReader(io.TextIOWrapper(z.open('routes.txt'), encoding='utf-8-sig'))}
         stops=list(csv.DictReader(io.TextIOWrapper(z.open('stops.txt'),encoding='utf-8-sig')))
     selected={}
     for s in stops:
@@ -88,6 +90,7 @@ def main():
             states.append({'name':config['name'],'status':'awaiting API key'});continue
         metadata[agency]=stop_metadata(agency,config);active[agency]=(config,key)
     if not active:raise ValueError('No transit sources configured')
+    counts = {a:dict(vehicle_reports=0, with_stop=0, monitored_stop=0, identifiable_fresh=0, encounters=0) for a in active}
     for sample in range(args.samples):
         records=[]
         for agency,(config,key) in active.items():
@@ -95,12 +98,31 @@ def main():
                 source=config[field];url=source+('?'+urlencode({'apikey':key}) if key else '')
                 raw=download(url,limit=8_000_000);captured=now();message=feed(raw,captured)
                 groups=parser_func(message,metadata[agency],captured,config['timezone'])
+                if kind == 'observation':
+                    c = counts[agency]
+                    for e in message.entity:
+                        if e.HasField('vehicle'):
+                            c['vehicle_reports'] += 1
+                            v = e.vehicle
+                            c['with_stop'] += int(bool(v.stop_id))
+                            if v.stop_id in metadata[agency]:
+                                c['monitored_stop'] += 1
+                                if (v.HasField('timestamp') and -30 <= captured.timestamp()-v.timestamp <= 120
+                                        and v.trip.schedule_relationship not in (3,6)
+                                        and event_key(v.trip, v.stop_id, v.current_stop_sequence, config['timezone'], captured)):
+                                    c['identifiable_fresh'] += 1
+                    c['encounters'] += sum(map(len,groups.values()))
                 for stop,points in groups.items():
+                    if kind == 'forecast' and agency == 'translink':
+                        for p in points:
+                            name = config['routes'].get(p['route'])
+                            if name:
+                                p['public_route'] = name
                     label=config['name']+' · '+metadata[agency][stop]['name']
                     records.append(record(kind,agency+':'+stop,label,source,raw,points,captured_at=iso(captured),issued_at=iso(datetime.fromtimestamp(message.header.timestamp,captured.tzinfo)),provenance='prospective' if kind=='forecast' else 'observed',measurement='stop-encounter',units='unix seconds',stop=metadata[agency][stop]))
         for receipt in records:save(receipt)
         print(f'Sample {sample+1}/{args.samples}: {len(records)} stop receipts',flush=True)
         if sample+1<args.samples:time.sleep(args.interval)
-    states += [{'name':c['name'],'status':'collected'} for c,k in active.values()]
+    states += [{'name':c['name'],'status':'collected','sample':counts[a]} for a,(c,k) in active.items()]
     status(states)
 if __name__=='__main__':main()

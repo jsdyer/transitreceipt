@@ -60,11 +60,13 @@ def stop_example(data, agencies):
 
 def example_markup(receipt, point, observed, agencies):
     agency = agencies.get(receipt["entity"].split(":", 1)[0], {})
-    zone = ZoneInfo(agency.get("timezone", "UTC"))
+    zone = ZoneInfo(agency.get("display_timezone", agency.get("timezone", "UTC")))
     predicted = datetime.fromtimestamp(point["value"], zone)
     day = predicted.strftime("%b %d, %Y").replace(" 0", " ")
     route = point.get("route")
-    subject = " for Route " + str(route) if route else ""
+    name = point.get("public_route") or agency.get("route_reference", {}).get("routes", {}).get(route)
+    prefix = " for feed route ID " if agency.get("route_reference") and not name else " for Route "
+    subject = prefix + str(name or route) if route else ""
     text = f'The saved arrival estimate{subject} was {predicted:%H:%M:%S %Z}.'
     if observed:
         sighting = datetime.fromtimestamp(observed["value"], zone)
@@ -86,7 +88,7 @@ def example_markup(receipt, point, observed, agencies):
         f'<span class="ticket-label">SAVED STOP EXAMPLE · {day}</span>'
         f'<h2>{escape(receipt["label"])}</h2><p>{escape(text)}</p>'
         f'<a id="open-example" href="#example-evidence" data-receipt="{escape(receipt["id"], quote=True)}" '
-        f'data-target="{escape(point["target"], quote=True)}">{action} ↓</a>'
+        f'data-entity="{escape(receipt["entity"], quote=True)}" data-day="{datetime.fromisoformat(receipt["captured_at"].replace("Z","+00:00")).astimezone(zone).date()}" data-target="{escape(point["target"], quote=True)}">{action} ↓</a>'
         f'<details><summary>Source receipts</summary><p id="example-evidence">{source}</p></details>'
     )
 

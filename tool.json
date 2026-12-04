@@ -1,14 +1,16 @@
 {
   "id": "transitreceipt",
   "title": "Transit Receipt",
-  "description": "Compare saved bus predictions with vehicle sightings and explore Canadian transit feed providers.",
+  "description": "Follow a Halifax or TransLink bus estimate minute by minute and compare it with a stop sighting when available.",
   "category": "places",
   "tags": [
     "transit",
     "Halifax",
     "TransLink",
     "arrivals",
-    "forecasts"
+    "forecasts",
+    "Langley",
+    "Carvolth Exchange"
   ],
   "icon": "history",
   "url": "/transitreceipt/",
@@ -21,7 +23,7 @@
   },
   "data_info": {
     "mode": "snapshot",
-    "detail": "Saved Halifax bus predictions and vehicle sightings, plus a separately dated MobilityData directory of Canadian transit feeds.",
-    "cadence": "Hourly Halifax receipts; Canadian feed directory refreshed manually"
+    "detail": "Saved predictions for selected Halifax stops and Carvolth Exchange, plus a separate Canadian feed directory from MobilityData.",
+    "cadence": "Hourly sampling windows. The Canadian feed directory is refreshed manually."
   }
 }

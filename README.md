@@ -4,22 +4,22 @@ Save bus arrival estimates and compare them with later, explicitly labelled vehi
 
 Open https://coolcode.ca/transitreceipt/.
 
-Each build opens with a dated stop example from the recent dashboard. When a saved prediction has a later vehicle sighting, the page links both archive receipts and opens the matching visit in the comparison table. The example uses the agency’s local time zone. The full table uses UTC.
+Each build opens with a dated stop example from the recent dashboard. When a saved prediction has a later vehicle sighting, the page links both archive receipts and opens the matching visit in the comparison table. The example uses the agency’s local time zone. The table and date picker use local stop time. Original timestamps remain available in UTC. The browser loads a compact catalogue and one stop-day at a time across the full archive. The older 14-day dashboard download remains available.
 
 <!-- coolcode:guide -->
-Start with a Halifax stop, then choose a saved prediction receipt. A positive difference means the first retained vehicle sighting was later than the estimate. A missing sighting stays unmatched; it never becomes an on-time arrival.
+Choose Halifax or TransLink at Carvolth Exchange in Langley, then a stop, local date and time. Follow one trip to see how its predicted arrival moved across saved receipts that day. Choose Latest with a sighting to find a comparison where available. Missing sightings leave the outcome unknown.
 The separate Canadian transit-feed directory searches MobilityData catalogue entries by provider and community. The catalogue status is not a live availability check, and each agency sets the terms for its underlying feed.
 <!-- /coolcode:guide -->
 
 ## Refresh the transit-feed directory
 
-Run `python3 scripts/refresh_feeds.py` to retrieve MobilityData's public CSV, review `web/data/feeds.json`, run the normal checks and publish. Catalogue metadata is CC0. Feed-level licence and authentication terms remain with the individual providers. This manual snapshot is separate from the hourly Halifax collector.
+Run `python3 scripts/refresh_feeds.py` to retrieve MobilityData's public CSV, review `web/data/feeds.json`, run the normal checks and publish. Catalogue metadata is CC0. Feed-level licence and authentication terms remain with the individual providers. This manual snapshot is separate from the hourly transit collector.
 
 ## Collection
 
 Halifax is enabled immediately without a key. Selected stop IDs are listed in `config.json`: Barrington/Duke, Spring Garden/South Park, Water Street Terminal, and one bay at each of Mumford and Bridge terminals. This is a selected-stop sample, not comprehensive coverage.
 
-To enable Langley, add the repository Actions secret **TRANSLINK_API_KEY** using your TransLink developer key, then run the workflow. The collector resolves Carvolth Exchange platform stops from TransLink’s current static GTFS. It never writes the key into receipts, the site, or logs. Do not paste a key into public configuration.
+The published archive includes Langley. To enable Langley in another deployment, add the repository Actions secret **TRANSLINK_API_KEY** using your TransLink developer key, then run the workflow. The collector resolves Carvolth Exchange platform stops from TransLink’s current static GTFS. It never writes the key into receipts, the site, or logs. Do not paste a key into public configuration.
 
 The collector keeps predictions 30 seconds to 30 minutes ahead. Feed timestamps must be no more than five minutes old; vehicle reports no more than two minutes old. Matching requires agency, trip ID, explicit service date, trip start time, stop ID and stop sequence.
 
@@ -80,3 +80,5 @@ Public GitHub repositories can have scheduled workflows disabled after 60 days o
 
 The separate schedule guard remains a mitigation, not a scheduling guarantee. The independent [CoolCode refresh watchdog](https://github.com/jsdyer/jsdyer.github.io/blob/main/services/refresh-watchdog/README.md) is maintained in GitHub and uses the generated workflow and freshness registry; do not maintain another target list here. Using it requires installation on a Linux server and GitHub credentials with access to this repository. A generated target does not prove that a private server has adopted it; verify the installed service's report. The guard does not collect data, create dummy commits or change source/check timestamps. Successful collection and published data freshness still need monitoring.
 <!-- /schedule-reliability -->
+
+TransLink public route numbers come from routes.txt at collection time. The versioned fallback in config.json covers five IDs in earlier receipts during that schedule’s service dates. The original route ID stays visible. Collection status includes aggregate counts of vehicle reports, reports naming sampled stops, and qualifying encounters. These count samples and may include repeated vehicles.
