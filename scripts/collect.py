@@ -5,6 +5,7 @@ from datetime import datetime,timedelta
 from urllib.parse import urlencode
 from zoneinfo import ZoneInfo
 from google.transit import gtfs_realtime_pb2 as gtfs
+from timetable import Timetable
 from common import ROOT,download,now,iso,date,digest,record,save,status
 
 def distance(a,b):
@@ -26,6 +27,7 @@ def stop_metadata(agency,config):
         if s['stop_id'] in config.get('stop_ids',[]) or any(q in s['stop_name'].lower() for q in config.get('stop_name_contains',[])):
             selected[s['stop_id']]={'name':s['stop_name'],'lat':float(s['stop_lat']),'lon':float(s['stop_lon'])}
     if not selected:raise ValueError('No configured stops match the current static feed')
+    config["table"] = Timetable(cache, config, selected)
     return selected
 
 def feed(raw,captured):
@@ -57,6 +59,8 @@ def predictions(message,stops,captured,timezone_name):
             key=event_key(t.trip,s.stop_id,s.stop_sequence,timezone_name,captured)
             if not key:continue
             p={'target':key,'target_time':iso(datetime.fromtimestamp(target,captured.tzinfo)),'value':target,'label':f'Route {t.trip.route_id or "unknown"} · trip {t.trip.trip_id}','route':t.trip.route_id,'trip':t.trip.trip_id,'sequence':s.stop_sequence}
+            if t.trip.schedule_relationship != 0 or s.schedule_relationship != 0:
+                p['nonstandard_service'] = True
             result.setdefault(s.stop_id,{})[key]=p
     return {k:sorted(v.values(),key=lambda p:p['value']) for k,v in result.items()}
 
@@ -113,6 +117,11 @@ def main():
                                     c['identifiable_fresh'] += 1
                     c['encounters'] += sum(map(len,groups.values()))
                 for stop,points in groups.items():
+                    if kind == 'forecast':
+                        table = config['table']
+                        for p in points:
+                            if schedule := table.match(p):
+                                p['schedule'] = dict(schedule,source=table.source)
                     if kind == 'forecast' and agency == 'translink':
                         for p in points:
                             name = config['routes'].get(p['route'])

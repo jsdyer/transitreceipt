@@ -7,7 +7,7 @@ Open https://coolcode.ca/transitreceipt/.
 Each build opens with a dated stop example from the recent dashboard. When a saved prediction has a later vehicle sighting, the page links both archive receipts and opens the matching visit in the comparison table. The example uses the agency’s local time zone. The table and date picker use local stop time. Original timestamps remain available in UTC. The browser loads a compact catalogue and one stop-day at a time across the full archive. The older 14-day dashboard download remains available.
 
 <!-- coolcode:guide -->
-Choose Halifax or TransLink at Carvolth Exchange in Langley, then a stop, local date and time. Follow one trip to see how its predicted arrival moved across saved receipts that day. Choose Latest with a sighting to find a comparison where available. Missing sightings leave the outcome unknown.
+Choose Halifax or TransLink at Carvolth Exchange in Langley. Negative minutes mean earlier and positive minutes mean later. Compare a sighting to the timetable and to each prediction separately. Without a sighting, the graph compares estimates to the timetable and leaves the outcome unknown. The stop directory groups comparisons by local date.
 The separate Canadian transit-feed directory searches MobilityData catalogue entries by provider and community. The catalogue status is not a live availability check, and each agency sets the terms for its underlying feed.
 <!-- /coolcode:guide -->
 
@@ -82,3 +82,11 @@ The separate schedule guard remains a mitigation, not a scheduling guarantee. Th
 <!-- /schedule-reliability -->
 
 TransLink public route numbers come from routes.txt at collection time. The versioned fallback in config.json covers five IDs in earlier receipts during that schedule’s service dates. The original route ID stays visible. Collection status includes aggregate counts of vehicle reports, reports naming sampled stops, and qualifying encounters. These count samples and may include repeated vehicles.
+
+## Timetables and early or late comparisons
+
+The first sighting is a sampled proxy. The chart subtracts each reference time from that sighting. A perfect prediction can describe a bus running behind schedule. Without a sighting, only predicted differences from schedule are shown. Zero means equality to the second. No agency punctuality threshold is assumed.
+
+Static GTFS joins require a matching route, trip, service date (including exceptions), stop and sequence. Frequency trips, explicit trip start times and ambiguous stop times are skipped. GTFS clocks can exceed 24 hours and are measured from service-day local noon minus twelve hours. Approximate timepoints are labelled. New receipts retain the schedule version and ZIP checksum where matched. The dated retrospective references under timetables/ use the December 4, 2026 official feeds for older receipts through the capture cutoff in each file. These may reflect revisions and older records lack some service flags. Reproduce a reference with python scripts/timetable.py AGENCY ORIGINAL_ZIP YYYY-MM-DD against the corresponding archive revision. Preserve the historical files when feeds change.
+
+The stop directory at stops/ lists local capture dates. Each trip-stop visit counts once per date. Conflicting timetable times and missing comparisons are excluded from the median and the early, exact and late counts. A visit captured on two dates can appear on both. The full archive and the older 14-day download remain available.

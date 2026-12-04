@@ -32,14 +32,17 @@ def assemble(root,output):
     (output/'data/status.json').write_text(json.dumps(status, ensure_ascii=False) + '\n', encoding='utf-8')
     (output/'data/archive.json').write_text(json.dumps(manifest,ensure_ascii=False,separators=(',',':'))+'\n')
     shutil.copytree(root/'archive',output/'archive')
-    browse(receipts, json.loads((root/"config.json").read_text()), output/"data", dict(status, archive_began=data["archive_began"]))
+    browse(receipts, json.loads((root/"config.json").read_text()), output/"data", dict(status, archive_began=data["archive_began"]), root/"timetables")
     return data
 
 
-def browse(receipts, agencies, output, status):
+def browse(receipts, agencies, output, status, reference_dir):
     """Keep first paint small. Each local stop-day has its own evidence and predictions."""
     from zoneinfo import ZoneInfo
     from collections import defaultdict
+    references = {}
+    for path in reference_dir.glob("*.json.gz"):
+        references[path.name.split(".")[0]] = json.loads(gzip.decompress(path.read_bytes()))
     days = defaultdict(list)
     sightings = defaultdict(dict)
     catalog = dict(status, agencies={
@@ -81,13 +84,21 @@ def browse(receipts, agencies, output, status):
                 route = p.get('public_route')
                 if not route and ref.get('from','') <= day <= ref.get('through',''):
                     route = ref.get('routes', {}).get(p.get('route'))
-                points.append(dict(p, public_route=route))
+                schedule = p.get('schedule')
+                reference = references.get(agency, {})
+                if schedule is None and item['captured_at'] <= reference.get('through',''):
+                    hit = reference['matches'].get(p['target']+'|'+p.get('route',''))
+                    if hit:
+                        schedule = dict(hit, source=reference['source'])
+                p.update(public_route=route, schedule=schedule)  # Share the same comparison with the featured example.
+                points.append(p)
             matched += bool(hits)
             rows.append(dict(id=item['id'], entity=entity, captured_at=item['captured_at'],
                              issued_at=item.get('issued_at'), source_url=item['source_url'],
                              file=item['file'], hits=hits, items=points))
+        summary = daily_summary(rows, evidence)
         path = f'days/{agency}-{stop}-{day}.json'
-        (output/path).write_text(json.dumps(dict(receipts=rows, observations=evidence),
+        (output/path).write_text(json.dumps(dict(receipts=rows, observations=evidence, summary=summary),
                                             separators=(',', ':'))+'\n')
         record = catalog['agencies'][agency]['stops'].setdefault(entity, dict(
             name=items[0]['label'].removeprefix(config['name']+' · '), days=[]))
@@ -98,6 +109,29 @@ def browse(receipts, agencies, output, status):
                 first = seen.setdefault(point['target'], point['value'])
                 if first != point['value']:
                     example = dict(receipt=row['id'], target=point['target'])
-        record['days'].append(dict(day=day, file=path, example=example, count=len(rows), matched=matched,
+        comparison = next((dict(receipt=r['id'], target=p['target']) for r in rows
+                           for p in r['items'] if p['schedule'] and
+                           evidence.get(entity+'|'+p['target'],{}).get('value',0) > date(r['captured_at']).timestamp()), None)
+        record['days'].append(dict(day=day, file=path, summary=summary, comparison=comparison, example=example, count=len(rows), matched=matched,
                                    latest=rows[0]['captured_at'], latestMatch=next((r['captured_at'] for r in rows if r['hits']), None)))
     (output/'browse.json').write_text(json.dumps(catalog, separators=(',', ':'))+'\n')
+
+def daily_summary(rows, evidence):
+    """Count each trip-stop visit once on this capture date, even after repeated estimates."""
+    from collections import Counter
+    from statistics import median
+    visits = {}
+    for row in rows:
+        for p in row['items']:
+            visit = visits.setdefault(p['target'], {'times':set(), 'seen':None})
+            if p.get('schedule'):
+                visit['times'].add(p['schedule']['value'])
+            seen = evidence.get(row['entity']+'|'+p['target'])
+            if seen and seen['value'] > date(row['captured_at']).timestamp():
+                visit['seen'] = seen['value']
+    differences = [v['seen']-next(iter(v['times'])) for v in visits.values()
+                   if v['seen'] is not None and len(v['times']) == 1]
+    counts = Counter('early' if n < 0 else 'late' if n > 0 else 'equal' for n in differences)
+    return dict(visits=len(visits), compared=len(differences), early=counts['early'],
+                equal=counts['equal'], late=counts['late'],
+                median=median(differences) if differences else None)

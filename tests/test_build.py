@@ -14,6 +14,7 @@ class BuildTests(unittest.TestCase):
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name)
         shutil.copytree(ROOT / "web", self.root / "web")
+        shutil.copytree(ROOT / "timetables", self.root / "timetables")
         shutil.copytree(ROOT / "archive", self.root / "archive")
         shutil.copyfile(ROOT / "config.json", self.root / "config.json")
         shutil.copyfile(ROOT / "collection-status.json", self.root / "collection-status.json")
@@ -33,6 +34,12 @@ class BuildTests(unittest.TestCase):
         status = json.loads((self.root / "dist/data/status.json").read_text())
         dashboard = json.loads((self.root / "dist/data/index.json").read_text())
         catalog = json.loads((self.root / "dist/data/browse.json").read_text())
+        sitemap = (self.root / "dist/sitemap.xml").read_text()
+        for entity in ("halifax-6107", "translink-11810"):
+            self.assertIn("/stops/"+entity+"/", sitemap)
+            stop = (self.root / "dist/stops" / entity / "index.html").read_text()
+            self.assertIn("visits compared", stop)
+            self.assertIn("#explorer", stop)
         self.assertEqual(catalog["archive_began"], dashboard["archive_began"])
         agency = catalog["agencies"]["translink"]
         self.assertEqual(agency["timezone"], "Etc/GMT+7")

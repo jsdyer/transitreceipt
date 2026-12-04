@@ -16,6 +16,17 @@ export function statistics(rows) {
 export function csv(rows, kind) {
   const quote=value=>`"${String(value??'').replaceAll('"','""')}"`;
   const columns=['target','target_time','label','value','observed','error','lead'];
+  if (kind==='transit') {
+    columns.push('timetable_utc','estimate_minus_timetable_min','sighting_minus_timetable_min',
+      'approximate_stop_time','schedule_version','retrospective_feed_date','schedule_sha256');
+    rows=rows.map(r=>!r.schedule?r:{
+      ...r,timetable_utc:new Date(r.schedule.value*1000).toISOString(),
+      estimate_minus_timetable_min:(r.value-r.schedule.value)/60,
+      sighting_minus_timetable_min:r.observed===null?null:(r.observed-r.schedule.value)/60,
+      approximate_stop_time:r.schedule.approximate,schedule_version:r.schedule.source.version,
+      retrospective_feed_date:r.schedule.source.retrieved,schedule_sha256:r.schedule.source.sha256
+    });
+  }
   return [columns.join(','),...rows.map(r=>columns.map(k=>quote(r[k])).join(','))].join('\r\n');
 }
 export function valueLabel(value, kind) {
@@ -25,4 +36,20 @@ export function valueLabel(value, kind) {
 }
 export function groupReceipts(receipts) {
   return [...new Map(receipts.map(r=>[r.entity,r.label])).entries()].sort((a,b)=>a[1].localeCompare(b[1]));
+}
+
+// Positive always means the comparison time falls later than the reference.
+export function comparisons(history, selected, seen) {
+  const schedule=selected.schedule?.value;
+  const hasSeen=Number.isFinite(seen);
+  const bars=[];
+  if (hasSeen && Number.isFinite(schedule)) bars.push({label:'Timetable',seconds:seen-schedule});
+  for (const {s,p} of history) {
+    if (hasSeen && Date.parse(s.captured_at)/1000<seen) {
+      bars.push({receipt:s,seconds:seen-p.value});
+    } else if (!hasSeen && Number.isFinite(p.schedule?.value)) {
+      bars.push({receipt:s,seconds:p.value-p.schedule.value});
+    }
+  }
+  return bars;
 }

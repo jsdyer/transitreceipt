@@ -17,6 +17,9 @@ def main():
                 browser=p.chromium.launch();page=browser.new_page(viewport={'width':1280,'height':900});errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
                 page.goto(f'http://127.0.0.1:{server.server_port}/{slug}/');page.locator('#receipt option').first.wait_for(state='attached');page.locator('#rows tr').first.wait_for()
                 assert page.locator('#chart button[aria-pressed=true]').count()==1
+                assert page.locator('#minutes button[aria-pressed=true]').count()==1
+                assert 'sighting' in page.inner_text('#answer').lower()
+                assert page.locator('#stop-link').get_attribute('href').startswith('./stops/')
                 page.select_option('#filter','pending');page.select_option('#filter','all')
                 with page.expect_download() as info:page.click('#export')
                 download=info.value;assert download.suggested_filename.endswith('.csv')

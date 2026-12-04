@@ -1,4 +1,4 @@
-import {matchRows, statistics, csv} from './model.mjs';
+import {matchRows, statistics, csv, comparisons} from './model.mjs';
 import config from './config.mjs';
 const $ = id => document.getElementById(id);
 const text = (id, value) => { $(id).textContent = value; };
@@ -133,12 +133,101 @@ function step(delta) {
     }
   }
 }
+function signed(seconds) {
+  return (seconds>0?'+':seconds<0?'−':'')+fmt(Math.abs(seconds)/60)+' min';
+}
+function compare(r,history,sighting) {
+  const point=history.find(h=>h.s===r).p;
+  const schedule=point.schedule;
+  const seen=sighting && sighting.value>Date.parse(r.captured_at)/1000 ? sighting.value : null;
+  const clocks=[];
+  if (schedule) clocks.push((schedule.approximate?'Approximate timetable ':'Timetable ')+arrival(schedule.value));
+  clocks.push('Estimate '+arrival(point.value),seen===null?'No matching sighting':'First sighting '+arrival(seen));
+  text('clocks',clocks.join(' · '));
+  if (seen!==null && schedule) {
+    const delta=seen-schedule.value;
+    text('answer',delta?'First sighting '+diff(delta)+' than scheduled ('+signed(delta)+')':'First sighting matched the timetable (0 min)');
+  } else {
+    text('answer',seen===null?'Was it on time? No matching sighting.':'Was it on time? No verified timetable for this visit.');
+  }
+  let detail='Only the changing estimates are available for this visit.';
+  if (seen!==null) {
+    const delta=seen-point.value;
+    detail=delta?'The first sighting was '+diff(delta)+' than this prediction.':'This prediction matched the sighting to the second.';
+    detail+=' The bus may have arrived before the first recorded sighting.';
+  } else if (schedule) {
+    const delta=point.value-schedule.value;
+    detail=delta?'The estimate was '+diff(delta)+' than scheduled. The actual arrival is unknown.':'The estimate matched the timetable. The actual arrival is unknown.';
+  }
+  text('accuracy',detail);
+  const bars=comparisons(history,point,seen);
+  text('bar-title',seen!==null?'How early or late was the sighting?':bars.length?'How early or late was the bus predicted to be?':'');
+  text('bar-help',!bars.length?'':seen!==null?
+    'Read across from zero. Left means the sighting was earlier, right means later. Each clock marks when an estimate was saved. Select it to inspect that receipt.':
+    'Each bar compares an estimated arrival with the timetable. Select a saved time to inspect it. These are predictions only.');
+  const graph=$('minutes');
+  graph.replaceChildren();
+  if (bars.length) {
+    const span=Math.max(1,...bars.map(b=>Math.ceil(Math.abs(b.seconds)/60)));
+    const axis=el('div');axis.className='axis';
+    axis.append(el('span','−'+span+' early'),el('strong','0'),el('span','+'+span+' late'));
+    graph.append(el('strong','Reference'),axis,el('strong','Minutes'));
+    for (const {receipt:s,seconds,label} of bars) {
+      const name=el(s?'button':'strong',s?time(s.captured_at).slice(0,8):label);
+      if (s) {
+        name.setAttribute('aria-pressed',String(s===r));
+        name.setAttribute('aria-label','Estimate saved '+time(s.captured_at)+', '+signed(seconds));
+        name.onclick=()=>{
+          $('hour').value=hour(s);
+          chooseHour(s.id);
+          graph.querySelector('[aria-pressed=true]').focus({preventScroll:true});
+        };
+      }
+      const track=el('span'),bar=el('i');
+      track.className='scale';
+      bar.className=seconds<0?'early':seconds>0?'late':'exact';
+      bar.style.width=Math.abs(seconds)/(60*span)*50+'%';
+      track.append(bar);
+      graph.append(name,track,el('span',signed(seconds).replace(' min','')));
+    }
+  }
+  const source=$('schedule-source');
+  source.replaceChildren();
+  if (schedule) {
+    const info=schedule.source;
+    source.append(link('Agency timetable (current GTFS ZIP)',info.url),
+      document.createTextNode(' · Compared with '+(info.version||'the static feed')+
+        (info.retrieved?' downloaded '+info.retrieved+'. This retrospective match may include revisions since the prediction.': ' saved during collection.')+
+        (schedule.approximate?' The agency marks this stop time as approximate.':'')));
+    const details=el('details');
+    details.append(el('summary','Schedule file fingerprint'),el('code','SHA-256 '+info.sha256));
+    source.append(details);
+  }
+  const summary=data.summary;
+  text('day-title',stops[r.entity].name+' · '+current('day'));
+  text('day-summary',fmt(summary.compared)+' of '+fmt(summary.visits)+' distinct predicted visits had both a timetable match and a later sighting.'+
+    (summary.compared?' Median sighting difference '+signed(summary.median)+'.':' No early or late count is available.'));
+  $('day-counts').replaceChildren();
+  if (summary.compared) {
+    for (const [key,label] of [['early','Earlier'],['equal','Exact'],['late','Later']]) {
+      const meter=el('meter');
+      meter.max=summary.compared;
+      meter.value=summary[key];
+      meter.setAttribute('aria-label',label+' relative to the timetable');
+      $('day-counts').append(el('span',label),meter,el('strong',fmt(summary[key])));
+    }
+  }
+  $('stop-link').href='./stops/'+r.entity.replace(':','-')+'/';
+}
+
 function trend() {
   const r=receipt(), target=current('trip');
   $('permalink').href=url({agency,entity:r.entity,day:current('day'),receipt:r.id,target});
   const history=data.receipts.flatMap(s=>s.items.filter(p=>p.target===target).map(p=>({s,p}))).reverse();
   const first=history[0].p.value, last=history.at(-1).p.value;
   const sighting=data.observations[r.entity+'|'+target];
+  compare(r,history,sighting);
+  $('history').open=!$('minutes').children.length;
   text('trend',history.length===1?'One estimate saved on this local date.':
     history.length+' estimates on this local date. First to last, the arrival estimate was '+diff(last-first)+'.');
   const early=Math.min(...history.map(h=>h.p.value)), late=Math.max(...history.map(h=>h.p.value));
@@ -151,6 +240,7 @@ function trend() {
     b.onclick=()=>{
       $('hour').value=hour(s);
       chooseHour(s.id);
+      $('history').open=true;
       chart.querySelector('[aria-pressed=true]').focus({preventScroll:true});
     };
     const line=el('span'), dot=el('i');
@@ -202,7 +292,7 @@ function render() {
   }
   $('empty').hidden=Boolean(rows.length);
   text('empty','No trips match this filter. Choose All trips.');
-  text('table-note','Times use the local stop clock. CSV keeps the original feed labels, UTC targets, Unix timestamps, differences in minutes and lead times in hours.');
+  text('table-note','Times use the local stop clock. CSV includes timetable comparisons when available. The error column is sighting minus estimate in minutes. Lead is in hours.');
   $('result').hidden=false;
 }
 $('entity').onchange=()=>chooseDay();

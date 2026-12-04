@@ -44,7 +44,7 @@ def metadata(root=ROOT):
 
 
 def stop_example(data, agencies):
-    fallback = None
+    fallback = matched = None
     for receipt in data["receipts"]:
         captured = datetime.fromisoformat(receipt["captured_at"].replace("Z", "+00:00"))
         for point in receipt["items"]:
@@ -52,7 +52,11 @@ def stop_example(data, agencies):
                 fallback = (receipt, point, None)
             observed = data["observations"].get(receipt["entity"] + "|" + point["target"])
             if observed and observed["value"] > captured.timestamp():
-                return example_markup(receipt, point, observed, agencies)
+                if point.get("schedule"):
+                    return example_markup(receipt, point, observed, agencies)
+                matched = matched or (receipt, point, observed)
+    if matched:
+        return example_markup(*matched, agencies)
     if fallback:
         return example_markup(*fallback, agencies)
     return '<p>No stop predictions were retained during this collection window.</p><a href="#method">Read the collection coverage</a>'
@@ -80,6 +84,16 @@ def example_markup(receipt, point, observed, agencies):
         text += f' The first retained vehicle sighting was at {stamp}, {difference}.'
     else:
         text += " No matching sighting is available in this snapshot."
+    if observed and point.get("schedule"):
+        schedule = point["schedule"]
+        planned = datetime.fromtimestamp(schedule["value"], zone)
+        delta = observed["value"] - schedule["value"]
+        minute, second = divmod(abs(delta), 60)
+        gap = " ".join(x for x in [f"{minute} min" if minute else "", f"{second} sec" if second else ""] if x)
+        direction = "later" if delta > 0 else "earlier"
+        timing = f"{gap} {direction}" if delta else "at the same time"
+        qualifier = "approximate " if schedule["approximate"] else ""
+        text += f" The {qualifier}timetable time was {planned:%H:%M:%S}. The sighting was {timing}."
     source = f'<a href="./{escape(receipt["file"], quote=True)}">Saved prediction</a>'
     if observed:
         source += f' · <a href="./{escape(observed["file"], quote=True)}">Vehicle sighting</a>'
