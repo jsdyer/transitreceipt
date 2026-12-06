@@ -23,6 +23,8 @@ Run `python3 scripts/refresh_feeds.py` to retrieve MobilityData's public CSV, re
 
 ## Collection
 
+If main advances while a batch is being checked, publication retries once with a normal push after a clean rebase. A concurrent edit to the same data files stops the retry. When a push fails, the workflow retains a binary patch of the validated public receipts and collection status for 30 days in the failed run’s `validated-receipts` artifact. Download it into a clean checkout, inspect it with `git apply --stat`, then use `git apply --check` before applying. If the status file has moved on, apply only missing archive files with `git apply --include='archive/*'` and keep the newer status. Run the archive tests and build before publishing recovered data. A later build includes any receipts saved after its checkout.
+
 Halifax is enabled immediately without a key. Selected stop IDs are listed in `config.json`: Barrington/Duke, Spring Garden/South Park, Water Street Terminal, and one bay at each of Mumford and Bridge terminals. This is a selected-stop sample, not comprehensive coverage.
 
 The published archive includes Langley. To enable Langley in another deployment, add the repository Actions secret **TRANSLINK_API_KEY** using your TransLink developer key, then run the workflow. The collector resolves Carvolth Exchange platform stops from TransLink’s current static GTFS. It never writes the key into receipts, the site, or logs. Do not paste a key into public configuration.
