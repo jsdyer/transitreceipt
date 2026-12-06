@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en-CA"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TransLink development cost charge calculator for Metro Vancouver · Transit Receipt</title>
+<meta name="description" content="What do developers pay TransLink? Try the 2026 charge per home and square foot. See why a 29 m² apartment can qualify for an exemption and where the money goes.">
+<link rel="canonical" href="https://coolcode.ca/transitreceipt/development-charges/">
+<meta property="og:title" content="How much does a new building pay toward transit?">
+<meta property="og:description" content="Build a Metro Vancouver project and see the TransLink charge for apartments, shops and offices. Try the 29 m² exemption.">
+<meta property="og:url" content="https://coolcode.ca/transitreceipt/development-charges/">
+<meta property="og:type" content="website">
+<link rel="icon" href="../ticket.svg"><link rel="stylesheet" href="./charges.css">
+<script type="module" src="./charges.mjs"></script><script defer src="/assets/tool-metrics.js" referrerpolicy="no-referrer"></script>
+</head><body data-tool-id="transitreceipt">
+<nav><a href="../"><img src="../ticket.svg" width="44" height="44" alt=""> Transit Receipt</a><a href="../?agency=translink#explorer">Langley buses</a><a href="#schedule">2026 rates</a></nav>
+<main><p class="label">Metro Vancouver · Infrastructure funding</p>
+<h1>How much do developers pay TransLink?</h1>
+<p class="intro">Imagine 100 new apartments above 10,000 square feet of shops near Carvolth Exchange in Langley. The 2026 TransLink development cost charge alone could be <strong>$191,800</strong>. Change the building and see which part of the project accounts for the bill.</p>
+<p id="old" hidden>These are historical 2026 examples. Check the latest bylaw before using a rate.</p>
+<section id="lab" hidden><h2>Build a project</h2>
+<p>Use the ordinary 2026 schedule for new development. Assume the local authority confirms the categories and no other adjustments apply.</p>
+<div class="presets" role="group" aria-label="Example projects">
+<button data-pick="shops">Homes over shops</button><button data-pick="small">29 m² studios</button><button data-pick="larger">30 m² studios</button><button data-pick="industry">Warehouse</button></div>
+<a id="jump" href="#answer"></a><div class="desk"><div class="fields">
+<label>Housing type<select id="housing"><option value="apt">Apartments</option><option value="town">Townhouses</option><option value="duplex">Duplex units</option><option value="house">Single-family homes</option><option value="lane">Qualifying laneway homes</option></select></label>
+<label>Number of new homes<input id="homes" type="number" min="0" max="10000" step="1" value="100"></label>
+<label id="size-label">Area of each apartment (m²)<input id="size" type="number" min="1" max="2000" step="0.01" value="60"></label>
+<label>Other use<select id="use"><option value="retail">Retail or service</option><option value="office">Office</option><option value="institution">Institutional</option><option value="industry">Industrial</option></select></label>
+<label>Chargeable floor area for that use (ft²)<input id="area" type="number" min="0" max="10000000" step="1" value="10000"></label>
+<small>Enter zero for an absent use. Exclude vehicle parking and bicycle storage from chargeable floor area. Duplexes count by dwelling unit.</small></div>
+<div><div id="answer" aria-live="polite" aria-atomic="true"></div><a id="share">Link to this project</a></div></div>
+</section>
+<section id="schedule"><h2>What changes at 29 square metres?</h2>
+<p>Imagine a new apartment building with a single permit, identical self-contained studios and residential use only in every studio. If each is at most 29 m², the bylaw’s small-unit exemption can apply. The model assumes these conditions whenever it shows the exemption. Any shop space is separate and chargeable. Confirm mixed or unequal units locally.</p>
+<p>With 100 qualifying studios at 29 m² and no shops, this charge is $0. Increase every studio to 30 m² and it becomes <strong>$177,400</strong>. Above that threshold, making an apartment bigger does not change the per-unit rate.</p>
+<div class="rates"><article><h3>Per new dwelling</h3>
+<dl><dt>Single-family</dt><dd>$3,416</dd><dt>Townhouse or duplex unit</dt><dd>$2,837</dd><dt>Apartment</dt><dd>$1,774</dd><dt>Qualifying coach or laneway house</dt><dd>Exempt</dd></dl></article>
+<article><h3>Per square foot of floor area</h3>
+<dl><dt>Retail or service</dt><dd>$1.44</dd><dt>Office</dt><dd>$1.16</dd><dt>Institutional</dt><dd>$0.56</dd><dt>Industrial</dt><dd>$0.34</dd></dl></article></div>
+<p>One secondary suite in a single-family dwelling or duplex also has an exemption. Other rules can apply to previous payments, small permits, qualifying housing and applications already in progress. The examples exclude municipal and other regional charges. Ask the collecting authority which rules and rate date apply.</p></section>
+<section><h2>Does the money pay for the 555 bus?</h2>
+<p>Local authorities collect TransLink’s charge for eligible capital projects. The proceeds go into a reserve. A building near a stop does not establish how much goes to a particular route or its daily operation. <a href="../?agency=translink#explorer">Compare saved arrival estimates at Carvolth Exchange</a>.</p>
+<h3>Why did contributions rise while reported revenue fell?</h3>
+<p>TransLink recognizes this money as revenue when eligible project costs occur. In 2024 it also used the opening balance of $40.348 million and $847,000 in interest. In 2025 it started with an empty reserve and recognized all the new contributions.</p>
+<table><caption>TransLink development charges · CAD millions</caption><thead><tr><th>Year</th><th>Contributions</th><th>Revenue</th></tr></thead><tbody><tr><th>2024</th><td>$50.083</td><td>$91.278</td></tr><tr><th>2025</th><td>$57.089</td><td>$57.089</td></tr></tbody></table>
+</section>
+<footer>Reviewed 6 December 2026. All amounts are Canadian dollars. See <a href="https://www.translink.ca/-/media/translink/documents/about-translink/governance-and-board/bylaws/bylaw_159_2025.pdf">TransLink Bylaw 159-2025</a>, sections 2–6 and Schedule A effective 1 January 2026, the <a href="https://www.translink.ca/about-us/about-translink/bylaws">bylaw register</a> and <a href="https://www.translink.ca/-/media/translink/documents/about-translink/corporate-reports/quarterly_reports/2025/2025-year-end-financial-and-performance-report.pdf">2025 financial statements, note 10</a>. These dated examples are reviewed separately from the stop archive.</footer>
+</main></body></html>

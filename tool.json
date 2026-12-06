@@ -1,7 +1,7 @@
 {
   "id": "transitreceipt",
   "title": "Transit Receipt",
-  "description": "Was the bus early or late? Compare Halifax and TransLink timetables, changing arrival estimates and recorded vehicle sightings by stop.",
+  "description": "Was the bus early or late? Compare Halifax and TransLink schedules, estimates and vehicle sightings. Calculate what developers pay TransLink.",
   "category": "places",
   "tags": [
     "transit",
@@ -14,7 +14,9 @@
     "timetable",
     "early or late",
     "schedule",
-    "bus stop"
+    "bus stop",
+    "development cost charges",
+    "transit funding"
   ],
   "icon": "history",
   "url": "/transitreceipt/",
@@ -28,6 +30,6 @@
   "data_info": {
     "mode": "snapshot",
     "detail": "Sampled bus predictions, available vehicle sightings and dated GTFS timetables for Halifax and Carvolth Exchange, plus a Canadian feed directory.",
-    "cadence": "Hourly sampling windows. The Canadian feed directory is refreshed manually."
+    "cadence": "Hourly sampling windows. The Canadian feed directory and dated TransLink development charge examples are reviewed manually."
   }
 }

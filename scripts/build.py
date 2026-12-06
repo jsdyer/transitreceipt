@@ -175,6 +175,8 @@ def build(root=ROOT):
         index.write_text(page, encoding="utf-8")
         if tool['id'] == 'transitreceipt' and tool['source'] == 'https://github.com/jsdyer/transitreceipt':
             build_feeds(root, stage)
+            if datetime.now().year > 2026:
+                print("::warning::Review the dated TransLink development charge bylaw and accounts.")
         (stage / ".nojekyll").touch()
         if output.exists():
             shutil.rmtree(output)

@@ -7,9 +7,15 @@ Open https://coolcode.ca/transitreceipt/.
 Each build opens with a dated stop example from the recent dashboard. When a saved prediction has a later vehicle sighting, the page links both archive receipts and opens the matching visit in the timing graph. The example uses the agency’s local time zone. The table and date picker use local stop time. Original timestamps remain available in UTC. The browser loads a compact catalogue and one stop-day at a time across the full archive. The older 14-day dashboard download remains available.
 
 <!-- coolcode:guide -->
-Open a sampled Halifax or Carvolth Exchange stop. The graph separates the first sighting from the prediction. Blue means early, orange means late and zero means an exact timetable match for that row. Without a sighting the arrival stays unknown. Expand saved predictions for individual times or choose a sighting in the daily graph.
+Try the TransLink development cost charge calculator. Change a hypothetical building near Carvolth from 29 to 30 square metres per apartment and see how a qualifying exemption affects the developer’s total. Open a sampled Halifax or Carvolth Exchange stop. The graph separates the first sighting from the prediction. Blue means early, orange means late and zero means an exact timetable match for that row. Without a sighting the arrival stays unknown. Expand saved predictions for individual times or choose a sighting in the daily graph.
 The separate Canadian transit-feed directory searches MobilityData catalogue entries by provider and community. The catalogue status is not a live availability check, and each agency sets the terms for its underlying feed.
 <!-- /coolcode:guide -->
+
+## TransLink funding
+
+[Explore development charges](https://coolcode.ca/transitreceipt/development-charges/). A shared link stores project assumptions in its query. The calculation runs in the browser and assumes the applicable authority confirms the example’s eligibility, classification and floor area. Values cover the TransLink charge alone. The dated accounts distinguish contributions from recognized revenue.
+
+Review the linked bylaw register each January and the accounts on publication. Update web/development-charges/model.mjs, page examples, sources, date, tests and catalogue quiz together. The page labels the 2026 edition as historical in later years and the build prints a review reminder. Hourly bus collection cannot refresh a bylaw.
 
 ## Refresh the transit-feed directory
 

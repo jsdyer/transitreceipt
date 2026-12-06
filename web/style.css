@@ -80,3 +80,12 @@ body[data-tool-id=transitreceipt] li{margin:.7rem 0}
 .examples{padding:.8rem 1rem;background:var(--accent-light)}
 .examples strong{display:block}
 .examples a{display:inline-block;padding:.3rem 0}
+
+.ticket-mark{width:.87em;height:.87em;vertical-align:-.04em;margin-right:.16em}
+.hero{border-top:5px solid #103553;background:linear-gradient(120deg,#e8f3f4,transparent 72%);padding-inline:clamp(.7rem,2vw,1.7rem)}
+.hero h1{font-family:system-ui,sans-serif;font-weight:790;letter-spacing:-.065em;color:#103553;font-size:clamp(2.05rem,5.8vw,4.95rem)}
+.hero .ticket{border-top:5px solid #ffce66}
+.directory-head{max-width:1240px;margin:auto;padding:1rem;display:flex;gap:1rem;align-items:center;flex-wrap:wrap;border-bottom:3px solid #103553}
+.directory-head img{vertical-align:middle;margin-right:.5rem}
+@media(max-width:800px){.hero{padding-block:1.1rem;gap:1rem}.hero .intro{font-size:1.04rem;line-height:1.5}}
+@media(max-width:480px){.top{flex-wrap:wrap;gap:.25rem .85rem;padding-block:.55rem}.top nav{flex-wrap:wrap;column-gap:.9rem}}

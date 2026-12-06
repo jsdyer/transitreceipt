@@ -7,6 +7,29 @@ from playwright.sync_api import sync_playwright
 ROOT=Path(__file__).resolve().parents[1]
 class Quiet(SimpleHTTPRequestHandler):
     def log_message(self,*args):pass
+def check_charges(page,base):
+    for width in (320,1200):
+        page.set_viewport_size({'width':width,'height':900})
+        page.goto(base)
+        assert page.locator('.ticket-mark').evaluate('img => img.naturalWidth > 0')
+        page.click('a[href="./development-charges/"]')
+        total=page.locator('#answer strong')
+        assert total.inner_text()=='$191,800'
+        assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+        page.click('[data-pick=small]')
+        assert total.inner_text()=='$0'
+        page.click('[data-pick=larger]')
+        assert total.inner_text()=='$177,400'
+        if width==320: assert '$177,400' in page.inner_text('#jump')
+        page.click('[data-pick=industry]')
+        assert total.inner_text()=='$51,000'
+        assert not page.is_visible('#size')
+        page.fill('#area','1')
+        page.goto(page.locator('#share').evaluate('a=>a.href'))
+        assert total.inner_text()=='$0.34'
+        page.fill('#area','-1')
+        assert not page.is_visible('#share') and not total.count()
+
 def main():
     slug=json.loads((ROOT/'tool.json').read_text())['id'];shots=ROOT/'browser-checks';shots.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory() as temp:
@@ -60,6 +83,7 @@ def main():
                 page.wait_for_function("document.activeElement.matches('#plot-title') && document.querySelector('#trip').value === document.querySelector('#open-example').dataset.target")
                 assert page.locator('#receipt').input_value() == example.get_attribute('data-receipt')
                 assert page.evaluate("document.querySelector('#trip').value") == example.get_attribute('data-target')
+                check_charges(page,f'http://127.0.0.1:{server.server_port}/{slug}/')
                 assert not errors,errors;browser.close()
         finally:server.shutdown()
 if __name__=='__main__':main()
