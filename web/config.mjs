@@ -18,11 +18,11 @@ export default {
     "matched-help": "Predictions linked to a later stop encounter"
   },
   "method": [
-    "Zero means the sighting and the reference time agreed to the second. A negative bar means earlier and a positive bar means later. This comparison uses no agency grace period. A good last-minute prediction can still describe a late bus.",
+    "Zero means the sighting and the reference time agreed to the second. A negative bar means earlier and a positive bar means later. This comparison uses no agency grace period. A vehicle report shows where a bus was. At a terminal it may be waiting. We cannot infer boarding or departure times.",
     "Timetable comparisons require a matching route, trip, active service date, stop and stop sequence in the static GTFS. Some older receipts use a separately dated schedule. A sighting is only a proxy for arrival. If none was saved, we can only compare the estimate to the timetable.",
 
     "The collector saves estimates at selected Halifax stops and TransLink bays at Carvolth Exchange in Langley. One receipt holds the predictions saved together for one stop. A trip, service date, start time, stop and stop sequence identify each visit.",
-    "An outcome is a fresh vehicle report explicitly marked STOPPED_AT, or a slow vehicle within 60 metres of the configured stop. The latter is labelled GPS encounter. Neither is an exact door-opening timestamp: a nearby traffic signal or a long dwell can affect the comparison.",
+    "A sighting requires a fresh vehicle report. We accept an explicit STOPPED_AT status or a GPS report within 60 metres of the stop at 5.4 km/h or less. The latter is labelled GPS encounter. Neither is an exact door-opening timestamp: a nearby traffic signal or a long dwell can affect the comparison.",
     "Only sightings after the receipt was captured can match it. The earliest retained sighting is used. Missing vehicles, feed gaps and cancelled or skipped stops are not counted as successful arrivals. A disappearing prediction is never treated as an observation.",
     "Minute polling during short hourly windows misses many arrivals and can introduce delay in the first sighting. These are sampled comparisons, not an agency-wide punctuality score. The archive keeps unmatched predictions too.",
     "Contains information licensed under the Open Government Licence — Halifax. TransLink collection uses its Open API terms. The API key stays in GitHub Actions and is never published or requested from visitors.",

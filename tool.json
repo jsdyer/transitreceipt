@@ -1,7 +1,7 @@
 {
   "id": "transitreceipt",
   "title": "Transit Receipt",
-  "description": "Was the bus early or late? Compare Halifax and TransLink schedules, estimates and vehicle sightings. Calculate what developers pay TransLink.",
+  "description": "Compare scheduled bus arrivals, predictions and vehicle sightings in Halifax and Langley. Calculate what developers pay TransLink.",
   "category": "places",
   "tags": [
     "transit",

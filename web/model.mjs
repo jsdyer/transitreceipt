@@ -77,3 +77,29 @@ export function timing(seconds) {
   const minutes=Math.floor(Math.abs(seconds)/60), remainder=Math.abs(seconds)%60;
   return [minutes?minutes+' min':'',remainder?remainder+' sec':'',seconds<0?'early':'late'].filter(Boolean).join(' ');
 }
+
+// Both offsets use scheduled arrival as their reference. A vehicle report
+// describes presence near the stop, never a boarding or departure event.
+export function relativeTime(seconds) {
+  if (!Number.isFinite(seconds)) return 'No timetable match';
+  if (!seconds) return 'At the scheduled time';
+  return timing(seconds).replace(/ early$/, ' before schedule').replace(/ late$/, ' after schedule');
+}
+
+export function visitClocks(point, seen) {
+  const scheduled=point.schedule?.value, hasSchedule=Number.isFinite(scheduled);
+  const rows=[
+    {kind:'plan',label:point.schedule?.approximate?'Approx. scheduled arrival':'Scheduled arrival',value:scheduled??null},
+    {kind:'estimate',label:'Predicted arrival',value:point.value},
+    {kind:'seen',label:'First saved sighting',value:seen}
+  ];
+  return rows.map(row=>({...row,offset:hasSchedule && Number.isFinite(row.value)?row.value-scheduled:null}));
+}
+
+export function visitSummary(point, seen) {
+  const scheduled=point.schedule?.value;
+  if (!Number.isFinite(seen)) return 'No matching sighting for this prediction';
+  if (!Number.isFinite(scheduled)) return 'Sighting saved, but no matching timetable';
+  const when=t=>t<scheduled?'before schedule':t>scheduled?'after schedule':'at the scheduled time';
+  return 'First sighting '+when(seen)+' · Predicted arrival '+when(point.value);
+}

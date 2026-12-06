@@ -39,3 +39,17 @@ test('one observed visit per trip, excluding missing and conflicting schedules',
   assert.deepEqual(observedVisits([row,row],evidence).map(v=>v.seconds),[0]);
   assert.deepEqual(observedVisits([row,{...row,items:[{target:'trip',schedule:{value:t+30}}]}],evidence),[]);
 });
+
+import {visitClocks,visitSummary,relativeTime} from '../web/model.mjs';
+test('a terminal sighting can precede schedule while the arrival forecast follows it',()=>{
+  const p={schedule:{value:372},value:424};
+  assert.deepEqual(visitClocks(p,0).map(r=>r.offset),[0,52,-372]);
+  assert.equal(relativeTime(-372),'6 min 12 sec before schedule');
+  assert.equal(relativeTime(52),'52 sec after schedule');
+  assert.match(visitSummary(p,0),/sighting before.*arrival after/);
+  assert.equal(visitClocks(p,null)[2].offset,null);
+  assert.match(visitSummary(p,null),/No matching sighting/);
+  assert.match(visitSummary(p,372),/at the scheduled time/);
+  assert.deepEqual(visitClocks({value:424},0).map(r=>r.offset),[null,null,null]);
+  assert.match(visitSummary({value:424},0),/no matching timetable/);
+});

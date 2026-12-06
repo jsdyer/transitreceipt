@@ -1,4 +1,4 @@
-import {matchRows, statistics, csv, comparisons, observedVisits, timing} from './model.mjs';
+import {matchRows, statistics, csv, comparisons, observedVisits, relativeTime, visitClocks, visitSummary} from './model.mjs';
 import config from './config.mjs';
 const $ = id => document.getElementById(id);
 const text = (id, value) => { $(id).textContent = value; };
@@ -83,7 +83,7 @@ function selectLatest(withMatch) {
 }
 function chooseDay(preferred={}) {
   const best=days().find(d=>d.comparison)||days().find(d=>d.matched);
-  options('day',days().map(d=>[d.day,d.day+' · '+(d.summary.compared?d.summary.compared+' timed visits':'timing unknown')]),preferred.day||best?.day);
+  options('day',days().map(d=>[d.day,d.day+' · '+(d.summary.compared?d.summary.compared+' visits compared':'no paired times')]),preferred.day||best?.day);
   return loadDay(preferred);
 }
 async function loadDay(preferred={}) {
@@ -155,7 +155,7 @@ function scale(parent,entries) {
     bar.className=seconds<0?'early':seconds>0?'late':'exact';
     bar.style.width=Math.abs(seconds)/(60*span)*50+'%';
     track.append(bar);
-    const label=el(entry.open?'button':'strong',entry.name+' · '+timing(seconds));
+    const label=el(entry.open?'button':'strong',entry.name+' · '+relativeTime(seconds));
     if (entry.open) label.onclick=entry.open;
     parent.append(label,track);
   }
@@ -164,22 +164,49 @@ function compare(r,history,sighting) {
   const point=history.find(h=>h.s===r).p;
   const schedule=point.schedule;
   const seen=sighting && sighting.value>Date.parse(r.captured_at)/1000 ? sighting.value : null;
-  const clocks=[];
-  if (schedule) clocks.push((schedule.approximate?'Approximate timetable ':'Timetable ')+arrival(schedule.value));
-  clocks.push('Estimate '+arrival(point.value),seen===null?'No matching sighting':'First sighting '+arrival(seen));
-  text('clocks',clocks.join(' · '));
   const observed=seen!==null && schedule ? seen-schedule.value : null;
-  const predicted=schedule ? point.value-schedule.value : null;
-  text('answer',observed!==null?'First sighting · '+timing(observed)+' against the timetable':
-    seen===null?'Arrival unknown · no matching sighting':'Timing unknown · sighting saved, but no matching timetable');
-  text('accuracy',seen!==null?
-    'A sighting can come after the bus actually arrived. '+(seen===point.value?'This prediction matched the sighting exactly.':'The sighting was '+diff(seen-point.value)+' than the prediction.'):
-    'A saved estimate tells us what the feed expected. We cannot tell whether this bus arrived early, on time or late.');
-  const entries=[];
-  if (observed!==null) entries.push({name:'Sighting',seconds:observed});
-  if (predicted!==null) entries.push({name:'Prediction',seconds:predicted});
-  scale($('timing'),entries);
-  text('key',entries.length?'Compared with the timetable. Blue to the left means early. Orange to the right means late. The centre mark means an exact match. '+(observed===null?'Only the prediction is shown.':''):'No timetable comparison is available.');
+  text('trip-id',route(point)+' · trip '+point.trip);
+  text('answer',visitSummary(point,seen));
+  const explanation=$('accuracy');
+  if (seen===null) {
+    explanation.textContent='We have an arrival estimate. No later vehicle report matched this visit, so we cannot tell when the bus arrived or left. Gaps in sampling are common.';
+  } else {
+    const vehicle=sighting.vehicle?'Bus '+sighting.vehicle:'The bus';
+    const report=sighting.method==='GPS encounter'
+      ? vehicle+' was within 60 metres of the stop and moving at 5.4 km/h or less, according to GPS.'
+      : sighting.method==='Reported at stop'
+        ? 'The agency marked '+vehicle.toLowerCase()+' as stopped at this stop.'
+        : 'The feed reported '+vehicle.toLowerCase()+' near the stop.';
+    const gap=seen===point.value?'The report matched the prediction to the second.':
+      'This report was '+diff(seen-point.value)+' than the predicted arrival.';
+    explanation.replaceChildren(report+' '+gap+' At a terminal a bus may wait before boarding. The report cannot tell us exactly when the bus arrived, opened its doors or left.');
+    if (sighting.file) explanation.append(' ',link('Vehicle report (.json.gz)','./'+sighting.file));
+  }
+  const clocks=visitClocks(point,seen);
+  const span=Math.max(1,...clocks.map(c=>Math.abs(c.offset??0)));
+  const date=new Intl.DateTimeFormat('en-CA',{timeZone:catalog.agencies[agency].timezone,month:'short',day:'numeric'});
+  const savedDay=date.format(new Date(r.captured_at));
+  const graphRows=$('timing');
+  graphRows.replaceChildren();
+  for (const {kind,label,value,offset} of clocks) {
+    const row=el('li'), clock=el('div');
+    row.className='clock '+kind;
+    const day=value===null?'':date.format(new Date(value*1000));
+    const stamp=value===null?(kind==='seen'?'No match':'Unavailable'):(day===savedDay?'':day+' · ')+arrival(value);
+    clock.append(el('span',label),el('strong',stamp));
+    row.append(clock);
+    if (offset!==null) {
+      const track=el('div'),bar=el('i');
+      track.className='scale';
+      track.setAttribute('aria-hidden','true');
+      bar.className=offset<0?'early':offset>0?'late':'exact';
+      bar.style.width=Math.abs(offset)/span*50+'%';
+      track.append(bar);
+      row.append(track,el('span',kind==='plan'?'Timetable reference':relativeTime(offset)));
+    }
+    graphRows.append(row);
+  }
+  text('key',schedule?'The centre line marks scheduled arrival. Left is earlier and right is later.':'No matching timetable was available for this trip.');
   const bars=comparisons(history,point,seen).filter(b=>b.receipt);
   const identical=bars.length>1 && bars.every(b=>b.seconds===bars[0].seconds);
   $('estimates').hidden=!bars.length;
@@ -192,7 +219,7 @@ function compare(r,history,sighting) {
   if (bars.length) {
     const span=Math.max(1,...bars.map(b=>Math.ceil(Math.abs(b.seconds)/60)));
     const axis=el('div');axis.className='axis';
-    axis.append(el('span','−'+span+' early'),el('strong','0'),el('span','+'+span+' late'));
+    axis.append(el('span','−'+span+' earlier'),el('strong','0'),el('span','+'+span+' later'));
     graph.append(el('strong','Saved at'),axis,el('strong','Minutes'));
     for (const {receipt:s,seconds,label} of bars) {
       const name=el(s?'button':'strong',s?time(s.captured_at).slice(0,8):label);
@@ -252,7 +279,7 @@ function compare(r,history,sighting) {
       $('plot-title').focus();
     }})));
   }
-  panel.append(el('p',fmt(summary.visits-summary.compared)+' visits have unknown timing and are excluded from the graph.'));
+  panel.append(el('p',fmt(summary.visits-summary.compared)+' visits lack a usable sighting and timetable pair and are excluded from the graph.'));
   const examples=$('observed-example');
   examples.replaceChildren();
   if (observed===null) {
@@ -305,9 +332,9 @@ function render() {
   $('older').disabled=i===data.receipts.length-1 && current('day')===days().at(-1).day;
   $('newer').disabled=i===0 && current('day')===days()[0].day;
   text('load','Receipt '+(i+1)+' of '+data.receipts.length+' on '+current('day')+', newest first.');
-  text('plot-title',stops[r.entity].name+' · '+time(r.captured_at));
+  text('plot-title',stops[r.entity].name+' · Predictions saved '+time(r.captured_at)+' on '+current('day').replaceAll('-','‑'));
   const ranked=[...all].sort((a,b)=>Number(b.observed!==null && !!b.schedule)-Number(a.observed!==null && !!a.schedule)||Number(b.observed!==null)-Number(a.observed!==null));
-  options('trip',ranked.map(p=>[p.target,route(p)+' · '+arrival(p.value)+' · '+(p.observed!==null && p.schedule?'sighting '+timing(p.observed-p.schedule.value):'timing unknown')+' · trip '+p.trip]),current('trip'));
+  options('trip',ranked.map(p=>[p.target,route(p)+' · '+(p.observed===null?'no sighting':'sighting saved')+' · trip '+p.trip+' · predicted '+arrival(p.value)]),current('trip'));
   trend();
   text('matched',stats.count+' / '+stats.total);
   text('mae',stats.count?fmt(stats.mae)+' min':'—');

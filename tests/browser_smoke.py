@@ -43,7 +43,9 @@ def main():
                 assert page.locator('#minutes button[aria-pressed=true]').count()==1
                 assert 'sighting' in page.inner_text('#answer').lower()
                 assert not page.locator('#estimates').evaluate('el=>el.open')
-                assert 'Sighting' in page.inner_text('#timing')
+                assert 'First saved sighting' in page.inner_text('#timing')
+                assert page.locator('#timing li').count()==3
+                assert page.locator('#accuracy a').count()==1
                 assert page.locator('#visits button').count()>0
                 page.locator('#visits button').first.click()
                 assert 'First sighting' in page.inner_text('#answer')
@@ -83,6 +85,20 @@ def main():
                 page.wait_for_function("document.activeElement.matches('#plot-title') && document.querySelector('#trip').value === document.querySelector('#open-example').dataset.target")
                 assert page.locator('#receipt').input_value() == example.get_attribute('data-receipt')
                 assert page.evaluate("document.querySelector('#trip').value") == example.get_attribute('data-target')
+                # This archived terminal example has a GPS encounter on one trip
+                # and no matching sighting on the other, despite two predictions.
+                page.goto(f'http://127.0.0.1:{server.server_port}/{slug}/?agency=halifax&entity=halifax%3A7601&day=2026-12-06&receipt=dea86d8a5e2ec6c819c1&target=4696810%7C20261206%7C%7C7601%7C1#explorer')
+                page.locator('#timing .seen .early').wait_for()
+                assert '09:20:14' in page.inner_text('#plot-title')
+                assert '6 min 12 sec before schedule' in page.inner_text('#timing .seen')
+                assert '52 sec after schedule' in page.inner_text('#timing .estimate')
+                assert '3316' in page.inner_text('#accuracy') and 'GPS' in page.inner_text('#accuracy')
+                assert '7 min 4 sec earlier' in page.inner_text('#accuracy')
+                assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+                page.select_option('#trip',index=1)
+                assert 'No matching sighting' in page.inner_text('#answer')
+                assert not page.locator('#accuracy a, #timing .seen .scale').count()
+                assert 'after schedule' in page.inner_text('#timing .estimate')
                 check_charges(page,f'http://127.0.0.1:{server.server_port}/{slug}/')
                 assert not errors,errors;browser.close()
         finally:server.shutdown()

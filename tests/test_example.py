@@ -28,7 +28,7 @@ class StopExample(unittest.TestCase):
         data = dict(receipts=[row], observations={'agency:1|x':dict(value=1767225620)})
         agencies = {'agency':dict(name='Agency',timezone='UTC')}
         html = timing_examples(data, agencies)
-        self.assertIn('40 sec early',html)
+        self.assertIn('40 sec before schedule',html)
         self.assertIn('target=x',html)
         self.assertNotIn('target=missing',html)
         data['observations'].clear()

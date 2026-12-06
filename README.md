@@ -7,7 +7,7 @@ Open https://coolcode.ca/transitreceipt/.
 Each build opens with a dated stop example from the recent dashboard. When a saved prediction has a later vehicle sighting, the page links both archive receipts and opens the matching visit in the timing graph. The example uses the agency’s local time zone. The table and date picker use local stop time. Original timestamps remain available in UTC. The browser loads a compact catalogue and one stop-day at a time across the full archive. The older 14-day dashboard download remains available.
 
 <!-- coolcode:guide -->
-Try the TransLink development cost charge calculator. Change a hypothetical building near Carvolth from 29 to 30 square metres per apartment and see how a qualifying exemption affects the developer’s total. Open a sampled Halifax or Carvolth Exchange stop. The graph separates the first sighting from the prediction. Blue means early, orange means late and zero means an exact timetable match for that row. Without a sighting the arrival stays unknown. Expand saved predictions for individual times or choose a sighting in the daily graph.
+Try the TransLink development cost charge calculator. Change a hypothetical building near Carvolth from 29 to 30 square metres per apartment and see how a qualifying exemption affects the developer’s total. Open a sampled Halifax or Carvolth Exchange stop. Compare the agency’s predicted arrival and the first saved vehicle sighting against the same scheduled arrival. A bus seen near a terminal may still be waiting. The report cannot establish when passengers boarded or when the bus left. Expand saved predictions for individual times or choose a sighting in the daily graph.
 The separate Canadian transit-feed directory searches MobilityData catalogue entries by provider and community. The catalogue status is not a live availability check, and each agency sets the terms for its underlying feed.
 <!-- /coolcode:guide -->
 
@@ -91,7 +91,11 @@ TransLink public route numbers come from routes.txt at collection time. The vers
 
 ## Timetables and early or late comparisons
 
-The first sighting is a sampled proxy. The chart subtracts each reference time from that sighting. A perfect prediction can describe a bus running behind schedule. Without a sighting, only predicted differences from schedule are shown. Zero means equality to the second. No agency punctuality threshold is assumed.
+The saved time is when the collector captured an estimate. Both the prediction and timetable use the arrival field. A GPS encounter means the vehicle reported a speed of at most 1.5 m/s within 60 m of the stop. The other accepted signal is an explicit STOPPED_AT report. Neither provides a departure time.
+
+For example, on December 6, 2026 at Halifax Bridge Terminal Bay 1 the 09:20:14 receipt predicted Route 55 at 09:27:52 against a 09:27:00 timetable. Bus 3316 qualified as a GPS encounter at 09:20:48. That places the sighting 6 min 12 sec before schedule and the prediction 52 sec after it. Route 62 on that receipt had no matching sighting.
+
+The main chart subtracts the scheduled arrival from each time. The expanded prediction history compares the sighting with each saved estimate. Without a sighting, only predicted differences from schedule are shown. Zero means equality to the second. No agency punctuality threshold is assumed.
 
 Static GTFS joins require a matching route, trip, service date (including exceptions), stop and sequence. Frequency trips, explicit trip start times and ambiguous stop times are skipped. GTFS clocks can exceed 24 hours and are measured from service-day local noon minus twelve hours. Approximate timepoints are labelled. New receipts retain the schedule version and ZIP checksum where matched. The dated retrospective references under timetables/ use the December 4, 2026 official feeds for older receipts through the capture cutoff in each file. These may reflect revisions and older records lack some service flags. Reproduce a reference with python scripts/timetable.py AGENCY ORIGINAL_ZIP YYYY-MM-DD against the corresponding archive revision. Preserve the historical files when feeds change.
 

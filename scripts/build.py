@@ -64,6 +64,7 @@ def timing_examples(data, agencies):
             query = urlencode(dict(agency=agency, entity=receipt["entity"], day=day,
                                    receipt=receipt["id"], target=point["target"]))
             label = f'{abs(gap)//60} min {abs(gap)%60} sec {direction}' if gap else 'Exact timetable match'
+            label = label.replace(' early', ' before schedule').replace(' late', ' after schedule')
             links[direction] = f'<a href="?{escape(query)}#explorer">{escape(settings["name"])} · {label} · {day}</a>'
     return '<p class="examples"><strong>Try a recorded sighting</strong> '+ ' · '.join(
         links[k] for k in ("early","exact","late") if k in links) + '</p>' if links else ''
