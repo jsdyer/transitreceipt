@@ -53,3 +53,9 @@ test('a terminal sighting can precede schedule while the arrival forecast follow
   assert.deepEqual(visitClocks({value:424},0).map(r=>r.offset),[null,null,null]);
   assert.match(visitSummary({value:424},0),/no matching timetable/);
 });
+
+import {sightingBand} from '../web/model.mjs';
+test('personal windows include both boundaries',()=>{
+  assert.deepEqual([-301,-300,0,300,301].map(s=>sightingBand(s,5)),['early','within','within','within','late']);
+  assert.equal(sightingBand(-1,0),'early');
+});

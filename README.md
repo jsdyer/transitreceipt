@@ -8,7 +8,7 @@ Each build opens with a dated stop example from the recent dashboard. When a sav
 
 <!-- coolcode:guide -->
 Try the TransLink development cost charge calculator. Change a hypothetical building near Carvolth from 29 to 30 square metres per apartment and see how a qualifying exemption affects the developer’s total. Open a sampled Halifax or Carvolth Exchange stop. Compare the agency’s predicted arrival and the first saved vehicle sighting against the same scheduled arrival. A bus seen near a terminal may still be waiting. The report cannot establish when passengers boarded or when the bus left. Expand saved predictions for individual times or choose a sighting in the daily graph.
-The separate Canadian transit-feed directory searches MobilityData catalogue entries by provider and community. The catalogue status is not a live availability check, and each agency sets the terms for its underlying feed.
+The separate Canadian transit-feed directory searches MobilityData catalogue entries by provider and community. The catalogue status is not a live availability check, and each agency sets the terms for its underlying feed. Choose a window around the timetable to count early, nearby and late sightings once per comparable visit.
 <!-- /coolcode:guide -->
 
 ## TransLink funding

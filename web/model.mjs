@@ -103,3 +103,7 @@ export function visitSummary(point, seen) {
   const when=t=>t<scheduled?'before schedule':t>scheduled?'after schedule':'at the scheduled time';
   return 'First sighting '+when(seen)+' · Predicted arrival '+when(point.value);
 }
+
+export function sightingBand(seconds, minutes) {
+  return seconds < -minutes*60 ? 'early' : seconds > minutes*60 ? 'late' : 'within';
+}

@@ -1,4 +1,4 @@
-import {matchRows, statistics, csv, comparisons, observedVisits, relativeTime, visitClocks, visitSummary} from './model.mjs';
+import {sightingBand, matchRows, statistics, csv, comparisons, observedVisits, relativeTime, visitClocks, visitSummary} from './model.mjs';
 import config from './config.mjs';
 const $ = id => document.getElementById(id);
 const text = (id, value) => { $(id).textContent = value; };
@@ -256,23 +256,29 @@ function compare(r,history,sighting) {
   text('day-title',stops[r.entity].name+' · '+current('day'));
   text('day-summary',fmt(summary.compared)+' of '+fmt(summary.visits)+' distinct predicted visits had both a timetable match and a later sighting.'+
     (summary.compared?' Median sighting difference '+signed(summary.median)+'.':' No early or late count is available.'));
+  const visits=observedVisits(data.receipts,data.observations);
+  const minutes=Number(current('tolerance'));
+  const counts={early:0,within:0,late:0};
+  for(const v of visits) counts[sightingBand(v.seconds,minutes)]++;
+  text('window-summary',visits.length
+    ? counts.within+' of '+visits.length+' compared visits ('+Math.round(100*counts.within/visits.length)+'%) fell inside your window, including its endpoints. A sighting can precede boarding. This is a personal comparison, not an agency punctuality measure.'
+    : 'No comparable visits for this window.');
   $('day-counts').replaceChildren();
-  if (summary.compared) {
-    for (const [key,label] of [['early','Earlier'],['equal','Exact'],['late','Later']]) {
+  if(visits.length) {
+    for(const [key,label] of [['early','Earlier'],['within',minutes?'Within ±'+minutes+' min':'Exact'],['late','Later']]) {
       const meter=el('meter');
-      meter.max=summary.compared;
-      meter.value=summary[key];
-      meter.setAttribute('aria-label',label+' relative to the timetable');
-      $('day-counts').append(el('span',label),meter,el('strong',fmt(summary[key])));
+      meter.max=visits.length;
+      meter.value=counts[key];
+      meter.setAttribute('aria-label',label+' relative to the selected window');
+      $('day-counts').append(el('span',label),meter,el('strong',fmt(counts[key])));
     }
   }
-  const visits=observedVisits(data.receipts,data.observations);
   const panel=$('visits');
   panel.replaceChildren();
   if (visits.length) {
     const graph=el('div'); graph.className='visit-graph';
     panel.append(el('h4','Sightings compared with the timetable'),el('p','Choose a visit to inspect its saved prediction. Times below are first sightings.'),graph);
-    scale(graph,visits.map(v=>({name:route(v.point)+' · '+arrival(v.seen),seconds:v.seconds,open:()=>{
+    scale(graph,visits.map(v=>({name:route(v.point)+' · '+arrival(v.seen)+' · '+sightingBand(v.seconds,minutes),seconds:v.seconds,open:()=>{
       $('hour').value=hour(v.receipt);
       chooseHour(v.receipt.id);
       $('trip').value=v.point.target;trend();
@@ -366,6 +372,7 @@ function render() {
   text('table-note','Times use the local stop clock. CSV includes timetable comparisons when available. The error column is sighting minus estimate in minutes. Lead is in hours.');
   $('result').hidden=false;
 }
+$('tolerance').onchange=trend;
 $('entity').onchange=()=>chooseDay();
 $('day').onchange=()=>loadDay();
 $('hour').onchange=()=>chooseHour();

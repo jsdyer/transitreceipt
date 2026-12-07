@@ -47,6 +47,10 @@ def main():
                 assert page.locator('#timing li').count()==3
                 assert page.locator('#accuracy a').count()==1
                 assert page.locator('#visits button').count()>0
+                page.select_option('#tolerance','0')
+                assert 'Exact' in page.inner_text('#day-counts')
+                page.select_option('#tolerance','3')
+                assert '±3 min' in page.inner_text('#day-counts')
                 page.locator('#visits button').first.click()
                 assert 'First sighting' in page.inner_text('#answer')
                 assert page.locator('#stop-link').get_attribute('href').startswith('./stops/')
