@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-07T07:09:56Z",
+  "checked_at": "2026-12-07T08:07:18Z",
   "providers": [
     {
       "name": "Halifax",
@@ -16,10 +16,10 @@
       "name": "TransLink \u00b7 Carvolth",
       "status": "collected",
       "sample": {
-        "vehicle_reports": 2902,
-        "with_stop": 2902,
-        "monitored_stop": 1,
-        "identifiable_fresh": 1,
+        "vehicle_reports": 1668,
+        "with_stop": 1668,
+        "monitored_stop": 0,
+        "identifiable_fresh": 0,
         "encounters": 0
       }
     }
