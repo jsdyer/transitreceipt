@@ -20,6 +20,9 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
+          # A queued collector may have been dispatched before the preceding
+          # batch was saved. Read main when the job actually starts.
+          ref: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && 'refs/heads/main' || '' }}
           persist-credentials: false
           fetch-depth: 0
       - uses: actions/setup-python@v6
@@ -77,6 +80,9 @@ jobs:
           path: ${{ runner.temp }}/validated-receipts.patch
           if-no-files-found: error
           retention-days: 30
+      - name: Include receipts from concurrent saves in the published archive
+        if: steps.save_receipts.outcome == 'success'
+        run: python3 scripts/build.py
       - name: Monitor collection result
         if: always() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
         env:

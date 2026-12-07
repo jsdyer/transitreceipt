@@ -27,6 +27,39 @@ def validate_status(data):
             raise ValueError('Unexpected provider status')
 
 
+def replay_receipts(base, original, latest, paths):
+    """Only add missing receipts. Two collectors can legitimately update status."""
+    if git('status', '--porcelain', '--untracked-files=no').stdout:
+        raise RuntimeError('Uncommitted changes after validation. Keep the recovery patch.')
+    incoming = set(git('diff', '--name-only', base, latest, '--', *paths).stdout.decode().splitlines())
+    keep = []
+    for path in paths:
+        if path not in incoming:
+            keep.append(path)
+            continue
+        if not git('diff', '--quiet', original, latest, '--', path, check=False).returncode:
+            continue  # Already present with the same bytes and file mode.
+        if path != 'collection-status.json':
+            raise RuntimeError('Different contents at an immutable archive path. Recover the patch manually.')
+        if not git('ls-tree', latest, '--', path).stdout.startswith(b'100644 blob '):
+            raise RuntimeError('Unexpected remote status file. Recover the patch manually.')
+        local = json.loads(git('show', original + ':' + path).stdout)
+        remote = json.loads(git('show', latest + ':' + path).stdout)
+        validate_status(remote)
+        local_time, remote_time = date(local['checked_at']), date(remote['checked_at'])
+        if local_time == remote_time and local != remote:
+            raise RuntimeError('Different status reports for the same instant. Recover the patch manually.')
+        if local_time > remote_time:
+            keep.append(path)
+
+    # The original commit and binary backup still exist. Start from the latest
+    # tree so that unrelated edits, other batches and newer status all survive.
+    git('switch', '--detach', latest)
+    if keep:
+        git('restore', '--source=' + original, '--staged', '--worktree', '--', *keep)
+        git('commit', '-m', 'data: retain new source receipts alongside concurrent updates')
+
+
 def publish(backup, configure_auth=False):
     base = git('rev-parse', 'HEAD').stdout.decode().strip()
     if git('diff', '--cached', '--name-only').stdout:
@@ -63,11 +96,7 @@ def publish(backup, configure_auth=False):
     git('merge-base', '--is-ancestor', base, latest)
     if not git('merge-base', '--is-ancestor', original, latest, check=False).returncode:
         return  # The server received the first push before the connection failed.
-    if git('diff', '--name-only', base, latest, '--', *paths).stdout:
-        raise RuntimeError('Concurrent edits to collected data. Recover the saved patch manually.')
-    if git('rebase', '--onto', latest, base, check=False).returncode:
-        git('rebase', '--abort', check=False)
-        raise RuntimeError('Receipt rebase conflicted. Recover the saved patch manually.')
+    replay_receipts(base, original, latest, paths)
     # Never force. Another race here leaves the same patch for recovery.
     git('push', 'origin', 'HEAD:refs/heads/main')
 

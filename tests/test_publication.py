@@ -64,6 +64,46 @@ class PublicationTests(unittest.TestCase):
         self.assertEqual(git(self.origin, 'show', 'main:page.html'), b'new design')
         self.assertEqual(git(self.origin, 'show', 'main:'+str(self.receipt.relative_to(self.local))), self.receipt.read_bytes())
 
+    def status_at(self, stamp):
+        return json.dumps({'checked_at': stamp, 'providers': []})
+
+    def test_overlapping_batches_union_archives_and_keep_newer_remote_status(self):
+        remote = self.status_at('2026-12-01T00:02:00Z')
+        other = save(dict(schema=1, kind='observation', entity='stop',
+            captured_at='2026-12-01T00:02:00Z', source_sha256='b'*64,
+            source_url='https://example.org/feed', items=[dict(target='later', value=2)]), self.peer)
+        git(self.peer, 'add', 'archive')
+        self.edit('collection-status.json', remote)
+        self.publish().check_returncode()
+        self.assertEqual(self.status.read_text(), remote)
+        self.assertTrue((self.local/other.relative_to(self.peer)).exists())
+        self.assertTrue(self.receipt.exists())
+        self.assertEqual(git(self.origin, 'rev-parse', 'main'), git(self.local, 'rev-parse', 'HEAD'))
+
+    def test_older_concurrent_status_and_identical_receipt(self):
+        path = self.receipt.relative_to(self.local)
+        (self.peer/path).parent.mkdir(parents=True)
+        (self.peer/path).write_bytes(self.receipt.read_bytes())
+        git(self.peer, 'add', 'archive')
+        self.edit('collection-status.json', self.status_at('2026-11-30T23:59:00Z'))
+        self.publish().check_returncode()
+        self.assertEqual(git(self.origin, 'show', 'main:collection-status.json'), self.status.read_bytes())
+        self.assertEqual(self.status.read_text(), self.status_at('2026-12-01T00:00:00Z'))
+
+    def test_same_instant_with_different_reports_needs_review(self):
+        self.edit('collection-status.json', json.dumps(dict(checked_at='2026-12-01T00:00:00Z',
+            providers=[dict(name='Other',status='awaiting API key')])))
+        self.assertNotEqual(self.publish().returncode, 0)
+        self.assertTrue(self.patch.exists())
+
+    def test_archive_collision_never_replaces_existing_bytes(self):
+        path = self.receipt.relative_to(self.local)
+        (self.peer/path).parent.mkdir(parents=True)
+        self.edit(str(path), 'different bytes')
+        self.assertNotEqual(self.publish().returncode, 0)
+        self.assertEqual(git(self.origin, 'show', 'main:'+str(path)), b'different bytes')
+        self.assertTrue(self.patch.exists())
+
     def test_conflict_keeps_remote_and_recoverable_public_patch(self):
         self.edit('collection-status.json', '{"newer":true}')
         self.assertNotEqual(self.publish().returncode, 0)
