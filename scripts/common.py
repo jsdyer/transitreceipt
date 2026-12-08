@@ -24,12 +24,24 @@ def download(url, limit=30_000_000):
             time.sleep(2*(attempt+1))
 
 def validate(receipt):
-    if receipt.get('schema')!=1 or receipt.get('kind') not in ('forecast','observation'): raise ValueError('Invalid receipt kind')
-    if not receipt.get('entity') or not receipt.get('items'): raise ValueError('Empty source receipt')
+    if receipt.get('schema')!=1 or receipt.get('kind') not in ('forecast','observation','alerts'): raise ValueError('Invalid receipt kind')
+    if not receipt.get('entity') or (not receipt.get('items') and receipt['kind']!='alerts'): raise ValueError('Empty source receipt')
     captured=date(receipt['captured_at'])
     if not re.fullmatch(r'[a-f0-9]{64}',receipt['source_sha256']): raise ValueError('Missing source checksum')
     url=receipt['source_url']
     if not url.startswith('https://') or 'apikey=' in url.lower(): raise ValueError('Unsafe source URL')
+    if receipt['kind']=='alerts':
+        date(receipt['issued_at'])
+        items=receipt['items']
+        if not isinstance(items,list) or len({a['id'] for a in items})!=len(items):
+            raise ValueError('Invalid or duplicate alerts')
+        for a in items:
+            if not a['id'] or not a['title'] or not isinstance(a['selectors'],list):
+                raise ValueError('Incomplete notice')
+            for start,end in a['periods']:
+                if any(t is not None and (type(t)!=int or not 0<=t<=253402300799) for t in (start,end)) or (start is not None and end is not None and start>=end):
+                    raise ValueError('Invalid alert period')
+        return receipt
     seen=set()
     for item in receipt['items']:
         if not isinstance(item.get('value'),(int,float)) or isinstance(item['value'],bool) or not math.isfinite(item['value']): raise ValueError('Non-finite value')
@@ -45,6 +57,8 @@ def save(receipt,root=ROOT):
     validate(receipt)
     # Same source content and selected targets must not generate duplicate receipts.
     identity={k:receipt.get(k) for k in ('kind','entity','source_sha256','items','provenance')}
+    if receipt['kind']=='alerts':identity['captured_at']=receipt['captured_at']
+    if 'alerts' in receipt:identity['alerts']=receipt['alerts']
     uid=digest(json.dumps(identity,sort_keys=True,separators=(',',':')).encode())[:20]
     directory=root/'archive'/receipt['captured_at'][:7]
     directory.mkdir(parents=True,exist_ok=True)

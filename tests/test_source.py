@@ -30,3 +30,27 @@ class TransitTests(unittest.TestCase):
     def test_missing_service_day_cannot_join_different_days(self):
         f=self.message();e=f.entity.add();e.id='1';v=e.vehicle;self.trip(v.trip);v.trip.ClearField('start_date');v.stop_id='10';v.current_stop_sequence=2;v.timestamp=self.ts;v.current_status=g.VehiclePosition.STOPPED_AT
         self.assertEqual(encounters(f,self.stops,self.now,'America/Halifax'),{})
+
+class AlertTests(unittest.TestCase):
+    def test_empty_is_valid_and_restrictions_survive(self):
+        from alerts import snapshot
+        from common import validate
+        now=datetime.now(timezone.utc)
+        f=g.FeedMessage()
+        f.header.gtfs_realtime_version='2.0'
+        f.header.timestamp=int(now.timestamp())
+        def read():
+            return validate(snapshot('demo',dict(name='Demo',alerts='https://example.org/feed'),f.SerializeToString(),now))
+        self.assertEqual(read()['items'],[])
+        a=f.entity.add(id='notice').alert
+        a.header_text.translation.add(text='Detour',language='en')
+        a.active_period.add(end=1234)
+        a.informed_entity.add(route_id='2',direction_id=0).trip.trip_id='T'
+        row=read()['items'][0]
+        self.assertEqual(row['periods'],[[None,1234]])
+        self.assertEqual(row['selectors'],[{'route_id':'2','direction_id':'0','trip.trip_id':'T'}])
+        f.header.incrementality=1
+        with self.assertRaises(ValueError):read()
+        f.header.incrementality=0
+        f.header.timestamp-=86410
+        with self.assertRaises(ValueError):read()

@@ -106,3 +106,4 @@ body[data-tool-id=transitreceipt] li{margin:.7rem 0}
   .clock .scale{height:.85rem;grid-row:3}
   .clock strong{font-size:1rem}
 }
+#alerts{margin:1.25rem 0;padding:1rem;border:1px solid #82979e;border-radius:.6rem;overflow-wrap:anywhere}#alerts summary{cursor:pointer;padding:.4rem 0}#alerts details details{margin-left:.75rem}

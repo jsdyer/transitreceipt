@@ -1,3 +1,4 @@
+import {applies} from './alerts.mjs';
 import {sightingBand, matchRows, statistics, csv, comparisons, observedVisits, relativeTime, visitClocks, visitSummary} from './model.mjs';
 import config from './config.mjs';
 const $ = id => document.getElementById(id);
@@ -297,6 +298,40 @@ function compare(r,history,sighting) {
   $('stop-link').nextElementSibling.href='https://coolcode.ca/connections/transit-weather/?'+new URLSearchParams({stop:r.entity});
 }
 
+let alertVersion=0, cachedAlerts;
+async function showAlerts(r,point,sighting){
+  const version=++alertVersion, box=$('alerts');
+  box.replaceChildren(el('h4','Service alerts at the time'));
+  if(!r.alerts || r.alerts==='unavailable'){
+    box.append(el('p',r.alerts?'The alert feed was unavailable for this sample.':'No alert snapshot was saved with this older receipt.'));
+    return;
+  }
+  const loading=el('p','Reading saved notices…');
+  box.append(loading);
+  try{
+    const a=cachedAlerts?.id===r.alerts?cachedAlerts:await read('alerts/'+r.alerts+'.json');
+    if(version!==alertVersion)return;
+    cachedAlerts=a;
+    const seen=sighting && sighting.value>Date.parse(r.captured_at)/1000;
+    const at=seen?sighting.value:point.value;
+    const matches=a.items.filter(n=>applies(n,r.entity,point,at));
+    loading.textContent=matches.length+' matching '+(matches.length===1?'notice':'notices')+' at the '+(seen?'vehicle sighting':'predicted arrival')+'. '+a.label+' feed issued '+utc(a.issued_at)+', saved '+utc(a.captured_at)+'.';
+    const stamp=t=>t==null?'open':new Date(t*1000).toISOString().slice(0,16).replace('T',' ')+' UTC';
+    function notice(n){
+      const d=el('details'), scope=n.selectors.slice(0,5).map(s=>Object.entries(s).map(([k,v])=>k+' '+v).join(', '));
+      d.append(el('summary',n.title),el('p',n.description),
+        el('p',n.periods.map(([s,e])=>stamp(s)+' to '+stamp(e)).join(' · ')||'No time limits supplied'),
+        el('p',scope.join(' or ')+(n.selectors.length>5?' …':'')||'No specific scope supplied'));
+      return d;
+    }
+    for(const m of matches){const d=notice(m);d.open=true;box.append(d);}
+    const all=el('details');
+    all.append(el('summary','All '+a.items.length+' agency notices in this snapshot'));
+    for(const n of a.items)all.append(notice(n));
+    box.append(all,el('p','A match needs the stated route, stop, trip or other restrictions and a published time window covering the visit, if supplied. Missing details can hide a match. A notice alone cannot explain a delay.'),link('Download this alert snapshot (.json.gz)','./'+a.file));
+  }catch{if(version===alertVersion)loading.textContent='The saved alert snapshot could not be opened.';}
+}
+
 function trend() {
   const r=receipt(), target=current('trip');
   $('permalink').href=url({agency,entity:r.entity,day:current('day'),receipt:r.id,target});
@@ -304,6 +339,7 @@ function trend() {
   const first=history[0].p.value, last=history.at(-1).p.value;
   const sighting=data.observations[r.entity+'|'+target];
   compare(r,history,sighting);
+  showAlerts(r,history.find(x=>x.s.id===r.id).p,sighting);
   text('trend',history.length===1?'One estimate saved on this local date.':
     history.length+' estimates on this local date. First to last, the arrival estimate was '+diff(last-first)+'.');
   const early=Math.min(...history.map(h=>h.p.value)), late=Math.max(...history.map(h=>h.p.value));
@@ -392,7 +428,7 @@ $('export').onclick=()=>{
 async function init() {
   catalog=await read('browse.json');
   text('archive-date',catalog.archive_began.slice(0,10));
-  text('archive-count',fmt(catalog.archive_count)+' permanent prediction and sighting receipts');
+  text('archive-count',fmt(catalog.archive_count)+' permanent receipts including predictions, sightings and alert snapshots');
   const checked=catalog.collection.checked_at;
   text('status',((Date.now()-Date.parse(checked))/3600000>config.staleHours?'Collection overdue. ':'')+'Last checked '+utc(checked));
   text('coverage',catalog.collection.providers.map(p=>p.name+' · '+p.status).join(' / '));

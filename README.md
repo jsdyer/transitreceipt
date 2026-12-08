@@ -7,7 +7,7 @@ Open https://coolcode.ca/transitreceipt/.
 Each build opens with a dated stop example from the recent dashboard. When a saved prediction has a later vehicle sighting, the page links both archive receipts and opens the matching visit in the timing graph. The example uses the agency’s local time zone. The table and date picker use local stop time. Original timestamps remain available in UTC. The browser loads a compact catalogue and one stop-day at a time across the full archive. The older 14-day dashboard download remains available.
 
 <!-- coolcode:guide -->
-Try the TransLink development cost charge calculator. Change a hypothetical building near Carvolth from 29 to 30 square metres per apartment and see how a qualifying exemption affects the developer’s total. Open a sampled Halifax or Carvolth Exchange stop. Compare the agency’s predicted arrival and the first saved vehicle sighting against the same scheduled arrival. A bus seen near a terminal may still be waiting. The report cannot establish when passengers boarded or when the bus left. Expand saved predictions for individual times or choose a sighting in the daily graph.
+Open a recent trip to see saved service alerts beside the vehicle sighting. Expand the full agency list to investigate other disruptions. Try the TransLink development cost charge calculator. Change a hypothetical building near Carvolth from 29 to 30 square metres per apartment and see how a qualifying exemption affects the developer’s total. Open a sampled Halifax or Carvolth Exchange stop. Compare the agency’s predicted arrival and the first saved vehicle sighting against the same scheduled arrival. A bus seen near a terminal may still be waiting. The report cannot establish when passengers boarded or when the bus left. Expand saved predictions for individual times or choose a sighting in the daily graph.
 The separate Canadian transit-feed directory searches MobilityData catalogue entries by provider and community. The catalogue status is not a live availability check, and each agency sets the terms for its underlying feed. Choose a window around the timetable to count early, nearby and late sightings once per comparable visit.
 <!-- /coolcode:guide -->
 
@@ -16,6 +16,12 @@ The separate Canadian transit-feed directory searches MobilityData catalogue ent
 [Explore development charges](https://coolcode.ca/transitreceipt/development-charges/). A shared link stores project assumptions in its query. The calculation runs in the browser and assumes the applicable authority confirms the example’s eligibility, classification and floor area. Values cover the TransLink charge alone. The dated accounts distinguish contributions from recognized revenue.
 
 Review the linked bylaw register each January and the accounts on publication. Update web/development-charges/model.mjs, page examples, sources, date, tests and catalogue quiz together. The page labels the 2026 edition as historical in later years and the build prints a review reminder. Hourly bus collection cannot refresh a bylaw.
+
+## Service alert history
+
+Once per sampling window the collector reads the [Halifax Transit alerts](https://gtfs.halifax.ca/realtime/Alert/Alerts.pb) and the [TransLink service alerts feed](https://www.translink.ca/about-us/doing-business-with-translink/app-developer-resources/gtfs/gtfs-realtime) where configured. A full feed issued within 24 hours is saved separately with its hash, issue time, capture time, selected English text, periods and restrictions. Each new prediction references its window’s snapshot. The archive retains revisions, including empty feeds. An unavailable feed leaves the bus sampling intact.
+
+The trip view checks the first later sighting, falling back to the prediction. It matches any complete selector with all its stated fields and an applicable period (inclusive start, exclusive end, unbounded where omitted). Unresolved selectors remain in the agency list. The list may include planned work. A match gives context only. Sampling can miss short notices, and older receipts have no retroactive alert coverage.
 
 ## Refresh the transit-feed directory
 

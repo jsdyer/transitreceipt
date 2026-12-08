@@ -3,6 +3,7 @@
     "name": "Halifax",
     "timezone": "America/Halifax",
     "static": "https://gtfs.halifax.ca/static/google_transit.zip",
+    "alerts": "https://gtfs.halifax.ca/realtime/Alert/Alerts.pb",
     "trips": "https://gtfs.halifax.ca/realtime/TripUpdate/TripUpdates.pb",
     "vehicles": "https://gtfs.halifax.ca/realtime/Vehicle/VehiclePositions.pb",
     "stop_ids": [
@@ -20,6 +21,7 @@
     "timezone": "America/Vancouver",
     "display_timezone": "Etc/GMT+7",
     "static": "https://gtfs-static.translink.ca/gtfs/google_transit.zip",
+    "alerts": "https://gtfsapi.translink.ca/v3/gtfsalerts",
     "trips": "https://gtfsapi.translink.ca/v3/gtfsrealtime",
     "vehicles": "https://gtfsapi.translink.ca/v3/gtfsposition",
     "key_env": "TRANSLINK_API_KEY",

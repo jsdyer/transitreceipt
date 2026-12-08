@@ -37,7 +37,8 @@ def main():
         server=ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=temp));threading.Thread(target=server.serve_forever,daemon=True).start()
         try:
             with sync_playwright() as p:
-                browser=p.chromium.launch();page=browser.new_page(viewport={'width':1280,'height':900});errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+                import os
+                browser=p.chromium.launch(executable_path=os.environ.get("CHROME_BIN"));page=browser.new_page(viewport={'width':1280,'height':900});errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
                 page.goto(f'http://127.0.0.1:{server.server_port}/{slug}/');page.locator('#receipt option').first.wait_for(state='attached');page.locator('#rows tr').first.wait_for()
                 assert page.locator('#chart button[aria-pressed=true]').count()==1
                 assert page.locator('#minutes button[aria-pressed=true]').count()==1
@@ -93,6 +94,7 @@ def main():
                 # and no matching sighting on the other, despite two predictions.
                 page.goto(f'http://127.0.0.1:{server.server_port}/{slug}/?agency=halifax&entity=halifax%3A7601&day=2026-12-06&receipt=dea86d8a5e2ec6c819c1&target=4696810%7C20261206%7C%7C7601%7C1#explorer')
                 page.locator('#timing .seen .early').wait_for()
+                assert 'older receipt' in page.inner_text('#alerts')
                 assert '09:20:14' in page.inner_text('#plot-title')
                 assert '6 min 12 sec before schedule' in page.inner_text('#timing .seen')
                 assert '52 sec after schedule' in page.inner_text('#timing .estimate')

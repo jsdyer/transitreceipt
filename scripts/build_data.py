@@ -13,13 +13,23 @@ def assemble(root,output):
         manifest.append({k:item.get(k) for k in ['id','kind','entity','label','captured_at','issued_at','provenance','source_url','source_sha256','file']})
         receipts.append(item)
     if not receipts: raise ValueError('No real source receipts; collect before building')
+    alerts={r['id']:r for r in receipts if r['kind']=='alerts'}
+    (output/'data'/'alerts').mkdir(parents=True,exist_ok=True)
+    for uid,r in alerts.items():
+        (output/'data'/'alerts'/(uid+'.json')).write_text(json.dumps(r,separators=(',',':'))+'\n')
+    for r in receipts:
+        key=r.get('alerts')
+        if key and key!='unavailable':
+            a=alerts.get(key)
+            if not a or a['entity']!=r['entity'].split(':')[0] or date(a['captured_at'])>date(r['captured_at']):
+                raise ValueError('Missing, unrelated or future alert receipt')
     latest=max(date(r['captured_at']) for r in receipts)
     cutoff=latest-timedelta(days=14)
     recent=[r for r in receipts if date(r['captured_at'])>=cutoff]
     predictions=[]; observations={}
     for r in recent:
         if r['kind']=='forecast': predictions.append(r)
-        else:
+        elif r['kind']=='observation':
             for p in r['items']:
                 key=r['entity']+'|'+p['target']
                 obs=dict(p,captured_at=r['captured_at'],source_url=r['source_url'],file=r['file'])
@@ -50,6 +60,7 @@ def browse(receipts, agencies, output, status, reference_dir):
         for key, a in agencies.items()
     })
     for item in receipts:
+        if item['kind']=='alerts':continue
         entity = item['entity']
         agency = agencies[entity.split(':')[0]]
         if item['kind'] == 'forecast':
@@ -95,7 +106,7 @@ def browse(receipts, agencies, output, status, reference_dir):
             matched += bool(hits)
             rows.append(dict(id=item['id'], entity=entity, captured_at=item['captured_at'],
                              issued_at=item.get('issued_at'), source_url=item['source_url'],
-                             file=item['file'], hits=hits, items=points))
+                             file=item['file'], hits=hits, items=points, alerts=item.get('alerts')))
         summary = daily_summary(rows, evidence)
         path = f'days/{agency}-{stop}-{day}.json'
         (output/path).write_text(json.dumps(dict(receipts=rows, observations=evidence, summary=summary),

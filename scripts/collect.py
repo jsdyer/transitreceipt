@@ -6,6 +6,7 @@ from urllib.parse import urlencode
 from zoneinfo import ZoneInfo
 from google.transit import gtfs_realtime_pb2 as gtfs
 from timetable import Timetable
+from alerts import capture
 from common import ROOT,download,now,iso,date,digest,record,save,status
 
 def distance(a,b):
@@ -18,8 +19,9 @@ def stop_metadata(agency,config):
     if not cache.exists() or time.time()-cache.stat().st_mtime>7*86400:
         raw=download(config['static']);cache.write_bytes(raw)
     with zipfile.ZipFile(cache) as z:
-        config['routes'] = {row['route_id']: row.get('route_short_name','')
-                            for row in csv.DictReader(io.TextIOWrapper(z.open('routes.txt'), encoding='utf-8-sig'))}
+        routes = list(csv.DictReader(io.TextIOWrapper(z.open('routes.txt'), encoding='utf-8-sig')))
+        config['routes'] = {r['route_id']:r.get('route_short_name','') for r in routes}
+        config['scope'] = {r['route_id']:{k:r[k] for k in ('agency_id','route_type') if r.get(k)} for r in routes}
         stops=list(csv.DictReader(io.TextIOWrapper(z.open('stops.txt'),encoding='utf-8-sig')))
     selected={}
     for s in stops:
@@ -59,6 +61,7 @@ def predictions(message,stops,captured,timezone_name):
             key=event_key(t.trip,s.stop_id,s.stop_sequence,timezone_name,captured)
             if not key:continue
             p={'target':key,'target_time':iso(datetime.fromtimestamp(target,captured.tzinfo)),'value':target,'label':f'Route {t.trip.route_id or "unknown"} · trip {t.trip.trip_id}','route':t.trip.route_id,'trip':t.trip.trip_id,'sequence':s.stop_sequence}
+            if t.trip.HasField("direction_id"):p["direction_id"]=str(t.trip.direction_id)
             if t.trip.schedule_relationship != 0 or s.schedule_relationship != 0:
                 p['nonstandard_service'] = True
             result.setdefault(s.stop_id,{})[key]=p
@@ -95,6 +98,7 @@ def main():
         metadata[agency]=stop_metadata(agency,config);active[agency]=(config,key)
     if not active:raise ValueError('No transit sources configured')
     counts = {a:dict(vehicle_reports=0, with_stop=0, monitored_stop=0, identifiable_fresh=0, encounters=0) for a in active}
+    alerts = {a:capture(a,c,k) for a,(c,k) in active.items()}
     for sample in range(args.samples):
         records=[]
         for agency,(config,key) in active.items():
@@ -120,6 +124,7 @@ def main():
                     if kind == 'forecast':
                         table = config['table']
                         for p in points:
+                            p.update(config["scope"].get(p["route"],{}))
                             if schedule := table.match(p):
                                 p['schedule'] = dict(schedule,source=table.source)
                     if kind == 'forecast' and agency == 'translink':
@@ -128,7 +133,7 @@ def main():
                             if name:
                                 p['public_route'] = name
                     label=config['name']+' · '+metadata[agency][stop]['name']
-                    records.append(record(kind,agency+':'+stop,label,source,raw,points,captured_at=iso(captured),issued_at=iso(datetime.fromtimestamp(message.header.timestamp,captured.tzinfo)),provenance='prospective' if kind=='forecast' else 'observed',measurement='stop-encounter',units='unix seconds',stop=metadata[agency][stop]))
+                    records.append(record(kind,agency+':'+stop,label,source,raw,points,alerts=alerts[agency],captured_at=iso(captured),issued_at=iso(datetime.fromtimestamp(message.header.timestamp,captured.tzinfo)),provenance='prospective' if kind=='forecast' else 'observed',measurement='stop-encounter',units='unix seconds',stop=metadata[agency][stop]))
         for receipt in records:save(receipt)
         print(f'Sample {sample+1}/{args.samples}: {len(records)} stop receipts',flush=True)
         if sample+1<args.samples:time.sleep(args.interval)
