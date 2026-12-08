@@ -43,6 +43,9 @@ const receipt = () => data.receipts.find(r=>r.id===current('receipt'));
 function url(params) {
   return '?'+new URLSearchParams(params)+'#explorer';
 }
+function alertUrl(snapshot) {
+  return '?' + new URLSearchParams({ agency: snapshot.entity, alert: snapshot.id }) + '#service-history';
+}
 for (const [id,value] of Object.entries(config.text)) if ($(id)) text(id,value);
 for (const p of config.method) $('explanation').append(el('p',p));
 for (const source of config.sources) {
@@ -56,6 +59,7 @@ function chooseAgency(key, preferred={}) {
   agency=key;
   const a=catalog.agencies[key];
   stops=a.stops;
+  if($('service-history').open)loadWindows(preferred.alert);
   zone=new Intl.DateTimeFormat('en-GB',{timeZone:a.timezone,hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23',timeZoneName:'short'});
   for (const b of $('agencies').children) b.setAttribute('aria-pressed',String(b.value===key));
   const list=Object.entries(stops).sort((a,b)=>a[1].name.localeCompare(b[1].name,'en',{numeric:true}));
@@ -298,38 +302,230 @@ function compare(r,history,sighting) {
   $('stop-link').nextElementSibling.href='https://coolcode.ca/connections/transit-weather/?'+new URLSearchParams({stop:r.entity});
 }
 
-let alertVersion=0, cachedAlerts;
-async function showAlerts(r,point,sighting){
-  const version=++alertVersion, box=$('alerts');
-  box.replaceChildren(el('h4','Service alerts at the time'));
-  if(!r.alerts || r.alerts==='unavailable'){
-    box.append(el('p',r.alerts?'The alert feed was unavailable for this sample.':'No alert snapshot was saved with this older receipt.'));
+const stamp = (t) =>
+  t == null
+    ? 'open'
+    : new Date(t * 1000).toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
+const scopeNames = {
+  agency_id:'agency', route_id:'feed route', stop_id:'stop', direction_id:'direction',
+  route_type:'route type', 'trip.trip_id':'trip', 'trip.route_id':'trip route',
+  'trip.direction_id':'trip direction', 'trip.start_time':'start time', 'trip.start_date':'service date'
+};
+function notice(n) {
+  const d = el('details'),
+    scope = n.selectors.slice(0, 5).map((s) =>
+      Object.entries(s)
+        .map(([k, v]) => (scopeNames[k] || k) + ' ' + v)
+        .join(', '),
+    );
+  d.append(
+    el('summary', n.title),
+    el('p', n.description),
+    el('p', 'Agency notice ' + n.id + ' · ' + n.effect.toLowerCase().replaceAll('_',' ')),
+    el(
+      'p',
+      n.periods.map(([s, e]) => stamp(s) + ' to ' + stamp(e)).join(' · ') ||
+        'No time limits supplied',
+    ),
+    el(
+      'p',
+      scope.join(' or ') + (n.selectors.length > 5 ? ' … see the download for all restrictions.' : '') ||
+        'No specific scope supplied',
+    ),
+  );
+  return d;
+}
+
+let windowVersion = 0,
+  windowIndex,
+  selectedWindow;
+function renderWindow() {
+  const box = $('alert-list'),
+    a = selectedWindow;
+  box.replaceChildren();
+  if (!a) return;
+  const q = current('alert-search').trim().toLowerCase();
+  let count = 0;
+  const list = el('div');
+  for (const n of a.items) {
+    if (
+      q &&
+      ![n.id, n.title, n.description, n.effect, JSON.stringify(n.selectors)]
+        .join(' ')
+        .toLowerCase()
+        .includes(q)
+    )
+      continue;
+    const match = a.visits.find((v) => applies(n, v.entity, v, v.at));
+    if (!match && $('alert-hits').checked) continue;
+    const d = notice(n);
+    if (match) {
+      const { entity, day, receipt, target } = match;
+      d.append(
+        link(
+          'Open ' +
+            route(match) +
+            ' · ' +
+            stops[entity].name +
+            ' · ' +
+            (match.seen ? 'vehicle sighting' : 'prediction'),
+          url({ agency, entity, day, receipt, target }),
+        ),
+      );
+      d.querySelector('summary').append(' · bus example');
+    }
+    count++;
+    list.append(d);
+  }
+  text(
+    'alert-status',
+    count +
+      ' of ' +
+      a.items.length +
+      ' notices shown. Feed issued ' +
+      utc(a.issued_at) +
+      '. Snapshot saved ' +
+      utc(a.captured_at) +
+      '.',
+  );
+  box.append(
+    link('Link to this snapshot', alertUrl(a)),
+    ' · ',
+    link('Download saved notices (.json.gz)', './' + a.file),
+    list,
+  );
+}
+async function loadWindow() {
+  const token = ++windowVersion;
+  selectedWindow = null;
+  renderWindow();
+  text('alert-status', 'Reading the saved snapshot…');
+  try {
+    const result = await read('alerts/' + current('alert-date') + '.json');
+    if (token !== windowVersion) return;
+    selectedWindow = result;
+    renderWindow();
+  } catch {
+    if (token === windowVersion)
+      text('alert-status', 'This saved snapshot could not be opened.');
+  }
+}
+async function loadWindows(preferred) {
+  const token = ++windowVersion;
+  selectedWindow = null;
+  renderWindow();
+  $('alert-date').replaceChildren();
+  text('alert-status', 'Reading the alert archive…');
+  try {
+    windowIndex ||= await read('alerts/index.json');
+    if (token !== windowVersion) return;
+    const windows = windowIndex[agency] || [];
+    options(
+      'alert-date',
+      windows.map((w) => [w.id, utc(w.at) + ' · ' + w.count + ' notices']),
+      preferred,
+    );
+    if (!windows.length) {
+      text(
+        'alert-status',
+        'No alert snapshots have been saved for this agency yet.',
+      );
+      return;
+    }
+    if (preferred && current('alert-date') !== preferred) {
+      $('alert-date').selectedIndex = -1;
+      text(
+        'alert-status',
+        'This snapshot is unavailable. Choose another saved time.',
+      );
+      return;
+    }
+    await loadWindow();
+  } catch {
+    if (token === windowVersion)
+      text('alert-status', 'The alert archive could not be opened.');
+  }
+}
+$('alert-search').oninput = renderWindow;
+$('alert-hits').onchange = renderWindow;
+$('alert-date').onchange = () => loadWindow();
+$('open-alerts').onclick = () => ($('service-history').open = true);
+$('service-history').ontoggle = () => {
+  if (agency && $('service-history').open) {
+    const q = new URLSearchParams(location.search);
+    loadWindows(q.get('agency') === agency ? q.get('alert') : null);
+  }
+};
+
+let alertVersion = 0,
+  cachedAlerts;
+async function showAlerts(r, point, sighting) {
+  const version = ++alertVersion,
+    box = $('alerts');
+  box.replaceChildren(el('h4', 'Service alerts at the time'));
+  if (!r.alerts || r.alerts === 'unavailable') {
+    box.append(
+      el(
+        'p',
+        r.alerts
+          ? 'The alert feed was unavailable for this sample.'
+          : 'No alert snapshot was saved with this older receipt.',
+      ),
+    );
     return;
   }
-  const loading=el('p','Reading saved notices…');
+  const loading = el('p', 'Reading saved notices…');
   box.append(loading);
-  try{
-    const a=cachedAlerts?.id===r.alerts?cachedAlerts:await read('alerts/'+r.alerts+'.json');
-    if(version!==alertVersion)return;
-    cachedAlerts=a;
-    const seen=sighting && sighting.value>Date.parse(r.captured_at)/1000;
-    const at=seen?sighting.value:point.value;
-    const matches=a.items.filter(n=>applies(n,r.entity,point,at));
-    loading.textContent=matches.length+' matching '+(matches.length===1?'notice':'notices')+' at the '+(seen?'vehicle sighting':'predicted arrival')+'. '+a.label+' feed issued '+utc(a.issued_at)+', saved '+utc(a.captured_at)+'.';
-    const stamp=t=>t==null?'open':new Date(t*1000).toISOString().slice(0,16).replace('T',' ')+' UTC';
-    function notice(n){
-      const d=el('details'), scope=n.selectors.slice(0,5).map(s=>Object.entries(s).map(([k,v])=>k+' '+v).join(', '));
-      d.append(el('summary',n.title),el('p',n.description),
-        el('p',n.periods.map(([s,e])=>stamp(s)+' to '+stamp(e)).join(' · ')||'No time limits supplied'),
-        el('p',scope.join(' or ')+(n.selectors.length>5?' …':'')||'No specific scope supplied'));
-      return d;
+  try {
+    const a =
+      cachedAlerts?.id === r.alerts
+        ? cachedAlerts
+        : await read('alerts/' + r.alerts + '.json');
+    if (version !== alertVersion) return;
+    cachedAlerts = a;
+    const seen = sighting && sighting.value > Date.parse(r.captured_at) / 1000;
+    const at = seen ? sighting.value : point.value;
+    const matches = a.items.filter((n) => applies(n, r.entity, point, at));
+    loading.textContent =
+      matches.length +
+      ' matching ' +
+      (matches.length === 1 ? 'notice' : 'notices') +
+      ' at the ' +
+      (seen ? 'vehicle sighting' : 'predicted arrival') +
+      '. ' +
+      a.label +
+      ' feed issued ' +
+      utc(a.issued_at) +
+      ', saved ' +
+      utc(a.captured_at) +
+      '.';
+    for (const m of matches) {
+      const d = notice(m);
+      d.open = true;
+      box.append(d);
     }
-    for(const m of matches){const d=notice(m);d.open=true;box.append(d);}
-    const all=el('details');
-    all.append(el('summary','All '+a.items.length+' agency notices in this snapshot'));
-    for(const n of a.items)all.append(notice(n));
-    box.append(all,el('p','A match needs the stated route, stop, trip or other restrictions and a published time window covering the visit, if supplied. Missing details can hide a match. A notice alone cannot explain a delay.'),link('Download this alert snapshot (.json.gz)','./'+a.file));
-  }catch{if(version===alertVersion)loading.textContent='The saved alert snapshot could not be opened.';}
+    const all = el('details');
+    all.append(
+      el(
+        'summary',
+        'All ' + a.items.length + ' agency notices in this snapshot',
+      ),
+    );
+    for (const n of a.items) all.append(notice(n));
+    box.append(
+      all,
+      el(
+        'p',
+        'A match needs the stated route, stop, trip or other restrictions and a published time window covering the visit, if supplied. Missing details can hide a match. A notice alone cannot explain a delay.',
+      ),
+      link('Search notices in this snapshot', alertUrl(a)),
+      ' · ',
+      link('Download this alert snapshot (.json.gz)', './' + a.file),
+    );
+  } catch {
+    if (version === alertVersion)
+      loading.textContent = 'The saved alert snapshot could not be opened.';
+  }
 }
 
 function trend() {
@@ -442,6 +638,10 @@ async function init() {
   const query=Object.fromEntries(new URLSearchParams(location.search));
   if (Object.hasOwn(catalog.agencies,query.agency)) chooseAgency(query.agency,query);
   else chooseAgency(example?.dataset.entity.split(':')[0]||Object.keys(catalog.agencies)[0],example?.dataset);
+  if(location.hash==='#service-history'){
+    $('service-history').open=true;
+    $('service-history').scrollIntoView();
+  }
   example?.addEventListener('click',async event=>{
     event.preventDefault();
     const {entity,day,receipt,target}=example.dataset;

@@ -15,8 +15,6 @@ def assemble(root,output):
     if not receipts: raise ValueError('No real source receipts; collect before building')
     alerts={r['id']:r for r in receipts if r['kind']=='alerts'}
     (output/'data'/'alerts').mkdir(parents=True,exist_ok=True)
-    for uid,r in alerts.items():
-        (output/'data'/'alerts'/(uid+'.json')).write_text(json.dumps(r,separators=(',',':'))+'\n')
     for r in receipts:
         key=r.get('alerts')
         if key and key!='unavailable':
@@ -53,6 +51,7 @@ def browse(receipts, agencies, output, status, reference_dir):
     references = {}
     for path in reference_dir.glob("*.json.gz"):
         references[path.name.split(".")[0]] = json.loads(gzip.decompress(path.read_bytes()))
+    examples = defaultdict(dict)
     days = defaultdict(list)
     sightings = defaultdict(dict)
     catalog = dict(status, agencies={
@@ -102,6 +101,15 @@ def browse(receipts, agencies, output, status, reference_dir):
                     if hit:
                         schedule = dict(hit, source=reference['source'])
                 p.update(public_route=route, schedule=schedule)  # Share the same comparison with the featured example.
+                uid = item.get('alerts')
+                if uid and uid != 'unavailable':
+                    observed = seen and seen['value'] > stamp
+                    # Keep one example per visit in this sampling window, preferring a later sighting.
+                    old = examples[uid].get(key)
+                    if not old or (observed and not old['seen']):
+                        scope = {field:p[field] for field in ('target','route','public_route','agency_id','route_type','direction_id') if field in p}
+                        examples[uid][key] = dict(scope,entity=entity,day=day,receipt=item['id'],
+                                                  at=seen['value'] if observed else p['value'],seen=bool(observed))
                 points.append(p)
             matched += bool(hits)
             rows.append(dict(id=item['id'], entity=entity, captured_at=item['captured_at'],
@@ -125,6 +133,14 @@ def browse(receipts, agencies, output, status, reference_dir):
                            evidence.get(entity+'|'+p['target'],{}).get('value',0) > date(r['captured_at']).timestamp()), None)
         record['days'].append(dict(day=day, file=path, summary=summary, comparison=comparison, example=example, count=len(rows), matched=matched,
                                    latest=rows[0]['captured_at'], latestMatch=next((r['captured_at'] for r in rows if r['hits']), None)))
+    # Load this index and the selected window only when the visitor opens the archive.
+    windows = defaultdict(list)
+    for r in sorted((r for r in receipts if r['kind']=='alerts'),key=lambda r:r['captured_at'],reverse=True):
+        uid = r['id']
+        windows[r['entity']].append(dict(id=uid,at=r['captured_at'],count=len(r['items'])))
+        visits = sorted(examples[uid].values(),key=lambda v:not v['seen'])
+        (output/'alerts'/(uid+'.json')).write_text(json.dumps(dict(r,visits=visits),separators=(',',':'))+'\n')
+    (output/'alerts/index.json').write_text(json.dumps(windows,separators=(',',':'))+'\n')
     (output/'browse.json').write_text(json.dumps(catalog, separators=(',', ':'))+'\n')
 
 def daily_summary(rows, evidence):

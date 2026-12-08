@@ -19,6 +19,8 @@ Review the linked bylaw register each January and the accounts on publication. U
 
 ## Service alert history
 
+[Browse saved service alerts](https://coolcode.ca/transitreceipt/?agency=halifax#service-history) by agency and capture time. Search notice text, stop and feed route IDs. The optional bus filter finds example visits at sampled stops and prefers a vehicle sighting. Each window considers one example time per trip and stop, so the examples are illustrative. The downloadable snapshot retains the full selected notice list.
+
 Once per sampling window the collector reads the [Halifax Transit alerts](https://gtfs.halifax.ca/realtime/Alert/Alerts.pb) and the [TransLink service alerts feed](https://www.translink.ca/about-us/doing-business-with-translink/app-developer-resources/gtfs/gtfs-realtime) where configured. A full feed issued within 24 hours is saved separately with its hash, issue time, capture time, selected English text, periods and restrictions. Each new prediction references its window’s snapshot. The archive retains revisions, including empty feeds. An unavailable feed leaves the bus sampling intact.
 
 The trip view checks the first later sighting, falling back to the prediction. It matches any complete selector with all its stated fields and an applicable period (inclusive start, exclusive end, unbounded where omitted). Unresolved selectors remain in the agency list. The list may include planned work. A match gives context only. Sampling can miss short notices, and older receipts have no retroactive alert coverage.

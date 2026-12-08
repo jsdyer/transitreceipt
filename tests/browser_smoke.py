@@ -2,6 +2,7 @@
 from functools import partial
 from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import urlencode
 import json,shutil,tempfile,threading
 from playwright.sync_api import sync_playwright
 ROOT=Path(__file__).resolve().parents[1]
@@ -106,6 +107,30 @@ def main():
                 assert not page.locator('#accuracy a, #timing .seen .scale').count()
                 assert 'after schedule' in page.inner_text('#timing .estimate')
                 check_charges(page,f'http://127.0.0.1:{server.server_port}/{slug}/')
+                page.set_viewport_size({"width":320,"height":844})
+                windows=json.loads((ROOT/'dist/data/alerts/index.json').read_text())
+                for agency,entries in windows.items():
+                    uid=entries[0]['id']
+                    page.goto(f'http://127.0.0.1:{server.server_port}/{slug}/?agency={agency}&alert={uid}#service-history')
+                    page.locator('#alert-list a').first.wait_for()
+                    assert page.input_value('#alert-date')==uid
+                    assert page.locator('#alert-list details').count()==entries[0]['count']
+                    page.fill('#alert-search','deliberately absent notice 789271')
+                    assert page.locator('#alert-list details').count()==0
+                    page.fill('#alert-search','')
+                    page.check('#alert-hits')
+                    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
+                    if page.locator('#alert-list details').count():
+                        page.locator('#alert-list summary').first.click()
+                        page.locator('#alert-list details a').first.click()
+                        page.locator('#alerts details[open]').first.wait_for()
+                    visits=json.loads((ROOT/'dist/data/alerts'/f'{uid}.json').read_text())['visits']
+                    if visits:
+                        params={key:visits[0][key] for key in ('entity','day','receipt','target')}
+                        page.goto(f'http://127.0.0.1:{server.server_port}/{slug}/?'+urlencode(dict(agency=agency,**params))+'#explorer')
+                        page.locator('#alerts a[href*="service-history"]').click()
+                        page.locator('#alert-list a').first.wait_for()
+                        assert page.input_value('#alert-date')==uid
                 assert not errors,errors;browser.close()
         finally:server.shutdown()
 if __name__=='__main__':main()

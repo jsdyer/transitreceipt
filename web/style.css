@@ -107,3 +107,11 @@ body[data-tool-id=transitreceipt] li{margin:.7rem 0}
   .clock strong{font-size:1rem}
 }
 #alerts{margin:1.25rem 0;padding:1rem;border:1px solid #82979e;border-radius:.6rem;overflow-wrap:anywhere}#alerts summary{cursor:pointer;padding:.4rem 0}#alerts details details{margin-left:.75rem}
+#service-history{margin:1rem 0;padding:1rem;background:#f1f5fb;color:#142c48;border-radius:.6rem;overflow-wrap:anywhere}
+#service-history summary{cursor:pointer;font-weight:700;padding:.45rem 0}
+#service-history select,#alert-search{max-width:100%;min-width:0;font:inherit;padding:.45rem}
+#service-history .filters{display:flex;flex-wrap:wrap;align-items:center;gap:1rem}
+#service-history label{min-width:0;max-width:100%}
+#service-history label:has(#alert-hits){display:flex;align-items:center;gap:.5rem}#alert-hits{width:1.1rem;height:1.1rem;margin:0}
+#alert-list details{border-top:1px solid #aabac6;padding:.35rem 0}
+#alert-list a{color:#1b4683}
