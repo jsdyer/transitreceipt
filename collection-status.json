@@ -1,14 +1,14 @@
 {
-  "checked_at": "2026-12-11T11:05:34Z",
+  "checked_at": "2026-12-11T12:00:12Z",
   "providers": [
     {
       "name": "Halifax",
       "status": "collected",
       "sample": {
-        "vehicle_reports": 2378,
-        "with_stop": 2378,
-        "monitored_stop": 118,
-        "identifiable_fresh": 118,
+        "vehicle_reports": 2560,
+        "with_stop": 2560,
+        "monitored_stop": 137,
+        "identifiable_fresh": 137,
         "encounters": 2
       }
     },
@@ -16,10 +16,10 @@
       "name": "TransLink \u00b7 Carvolth",
       "status": "collected",
       "sample": {
-        "vehicle_reports": 293,
-        "with_stop": 293,
-        "monitored_stop": 0,
-        "identifiable_fresh": 0,
+        "vehicle_reports": 1532,
+        "with_stop": 1532,
+        "monitored_stop": 7,
+        "identifiable_fresh": 7,
         "encounters": 0
       }
     }
