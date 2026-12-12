@@ -1,7 +1,7 @@
 {
   "id": "transitreceipt",
   "title": "Transit Receipt",
-  "description": "Compare scheduled bus arrivals, predictions, vehicle sightings and archived service alerts in Halifax and Langley. Calculate what developers pay TransLink.",
+  "description": "Compare Halifax and Langley bus predictions with sightings, explore four more transit networks and find timetables around the world.",
   "category": "places",
   "tags": [
     "transit",
@@ -18,7 +18,18 @@
     "development cost charges",
     "transit funding",
     "service alerts",
-    "detours"
+    "detours",
+    "Montréal",
+    "Gatineau",
+    "London",
+    "New York",
+    "GTFS",
+    "TfL",
+    "STO",
+    "STM",
+    "MTA",
+    "England",
+    "BODS"
   ],
   "icon": "history",
   "url": "/transitreceipt/",
@@ -31,7 +42,7 @@
   },
   "data_info": {
     "mode": "snapshot",
-    "detail": "Sampled bus predictions, service alerts, available vehicle sightings and dated GTFS timetables for Halifax and Carvolth Exchange, plus a Canadian feed directory.",
-    "cadence": "Hourly sampling windows. The Canadian feed directory and dated TransLink development charge examples are reviewed manually."
+    "detail": "Canadian stop receipts, Québec timetables, New York bus counts, London service changes and directory data from MobilityData, Transitland and England’s Bus Open Data Service.",
+    "cadence": "Hourly samples. Weekly timetable and directory checks."
   }
 }

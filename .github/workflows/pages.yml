@@ -39,6 +39,19 @@ jobs:
           HC: ${{ secrets.HEALTHCHECKS_PING_URL }}
         run: |
           if [ -n "$HC" ]; then curl -fsS --retry 2 --max-time 15 "$HC/start" >/dev/null || true; fi
+      - name: Collect transit route snapshots and directories
+        if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+        env:
+          BODS_API_KEY: ${{ secrets.BODS_API_KEY }}
+          MOBILITY_DATABASE_REFRESH_TOKEN: ${{ secrets.MOBILITY_DATABASE_REFRESH_TOKEN }}
+          MTA_BUS_TIME_API_KEY: ${{ secrets.MTA_BUS_TIME_API_KEY }}
+          TRANSITLAND_API_KEY: ${{ secrets.TRANSITLAND_API_KEY }}
+          TFL_API_KEY: ${{ secrets.TFL_API_KEY }}
+          STM_CLIENT_ID: ${{ secrets.STM_CLIENT_ID }}
+          STM_API_KEY: ${{ secrets.STM_API_KEY }}
+          STO_GTFS_RT_PUBLIC_KEY: ${{ secrets.STO_GTFS_RT_PUBLIC_KEY }}
+          STO_GTFS_RT_SECRET: ${{ secrets.STO_GTFS_RT_SECRET }}
+        run: python3 scripts/world.py
       - name: Collect and preserve source receipts
         if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
         env:

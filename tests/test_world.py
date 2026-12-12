@@ -1,0 +1,37 @@
+import json
+from pathlib import Path
+import sys
+import unittest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]/'scripts'))
+from world import add_sample, DATA, clean, dump, SENSITIVE
+from publish_receipts import validate_world, WORLD
+
+
+class ServiceTests(unittest.TestCase):
+    def test_world_exports(self):
+        for path in WORLD:
+            obj=json.loads((DATA.parents[2]/path).read_text())
+            validate_world(path,obj)
+        status=json.loads((DATA/'status.json').read_text())
+        for key,source in status['sources'].items():
+            data=json.loads((DATA/(key+'.json')).read_text())
+            self.assertEqual(source,{'count':len(data['rows']),'checked':data['checked']})
+
+    def test_delayed_samples_expire_and_repeat_checks_replace(self):
+        batch={'checked':'2026-12-12T05:00:00Z','rows':[{'route':'1','n':None}],'metric':'vehicles'}
+        previous={'checked':'2026-12-12T04:00:00Z','samples':[['2026-12-01T05:00:00Z',{}],['2026-12-12T04:00:00Z',{'1':4}]]}
+        edition=add_sample(batch,previous)
+        self.assertEqual(edition['samples'],[previous['samples'][1],[batch['checked'],{'1':None}]])
+        self.assertEqual(add_sample(batch,edition),edition)
+        with self.assertRaises(ValueError):
+            add_sample(dict(batch,rows=batch['rows']*2),previous)
+
+    def test_secret_suppression(self):
+        self.assertEqual(clean('Roadwork https://example.org/token?secret=foo'),'Roadwork')
+        SENSITIVE.add('fake-credential')
+        try:
+            with self.assertRaises(ValueError):
+                dump('never-write',{'label':'fake-credential'})
+        finally:
+            SENSITIVE.clear()

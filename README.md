@@ -8,7 +8,7 @@ Each build opens with a dated stop example from the recent dashboard. When a sav
 
 <!-- coolcode:guide -->
 Open a recent trip to see saved service alerts beside the vehicle sighting. Expand the full agency list to investigate other disruptions. Try the TransLink development cost charge calculator. Change a hypothetical building near Carvolth from 29 to 30 square metres per apartment and see how a qualifying exemption affects the developer’s total. Open a sampled Halifax or Carvolth Exchange stop. Compare the agency’s predicted arrival and the first saved vehicle sighting against the same scheduled arrival. A bus seen near a terminal may still be waiting. The report cannot establish when passengers boarded or when the bus left. Expand saved predictions for individual times or choose a sighting in the daily graph.
-The separate Canadian transit-feed directory searches MobilityData catalogue entries by provider and community. The catalogue status is not a live availability check, and each agency sets the terms for its underlying feed. Choose a window around the timetable to count early, nearby and late sightings once per comparable visit.
+Try Route monitor, choose Montréal and enter 55. Compare scheduled trips across seven days and check the saved stop predictions. Select London to search street names in service notices. Explore the World map by place or choose two towns in England timetables. One published file may cover several routes, so check the source for a direct connection. The separate Canadian transit-feed directory searches MobilityData catalogue entries by provider and community. The catalogue status is not a live availability check, and each agency sets the terms for its underlying feed. Choose a window around the timetable to count early, nearby and late sightings once per comparable visit.
 <!-- /coolcode:guide -->
 
 ## TransLink funding
@@ -25,9 +25,27 @@ Once per sampling window the collector reads the [Halifax Transit alerts](https:
 
 The trip view checks the first later sighting, falling back to the prediction. It matches any complete selector with all its stated fields and an applicable period (inclusive start, exclusive end, unbounded where omitted). Unresolved selectors remain in the agency list. The list may include planned work. A match gives context only. Sampling can miss short notices, and older receipts have no retroactive alert coverage.
 
-## Refresh the transit-feed directory
+## Additional transit networks
 
-Run `python3 scripts/refresh_feeds.py` to retrieve MobilityData's public CSV, review `web/data/feeds.json`, run the normal checks and publish. Catalogue metadata is CC0. Feed-level licence and authentication terms remain with the individual providers. This manual snapshot is separate from the hourly transit collector.
+The [route monitor](https://coolcode.ca/transitreceipt/?view=routes) uses the existing hourly Pages schedule. It keeps seven days of route counts or service status and the latest detail for each city. Initial samples can be closer together. One reading is one check, never an estimate of continuous service or punctuality. A missing vehicle report is unknown. The Canadian stop-level receipts remain a separate archive.
+
+- [Montréal](https://coolcode.ca/transitreceipt/?view=routes&city=stm) and [Gatineau](https://coolcode.ca/transitreceipt/?view=routes&city=sto) compare static GTFS trip counts by agency service day, including trips after midnight. Each route has its first saved forecast per stop within the hour after the update. A reported delay belongs to that prediction. [STM](https://www.stm.info/a-propos/documents-donnees/donnees-ouvertes) data used under CC BY 4.0. [STO terms](https://sto.ca/en/business/developer-space-open-data/terms-of-use-stos-open-data-and-api-key/). Each saved city file contains the publisher credit and source times.
+- [New York](https://coolcode.ca/transitreceipt/?view=routes&city=nyc) counts distinct recent vehicle reports by route and direction via [MTA Bus Time](https://bustime-classic.mta.info/wiki/Developers/GTFSRt). CoolCode stores no vehicle identifiers in these summaries.
+- [London](https://coolcode.ca/transitreceipt/?view=routes&city=london) compares [TfL](https://api.tfl.gov.uk/) bus, Tube, Overground, DLR, Elizabeth line and tram status messages. Several notices may apply to one line. Powered by TfL Open Data.
+
+## Weekly directory checks
+
+The [world map](https://coolcode.ca/transitreceipt/?view=networks) combines paginated Mobility Database API feed records with its public feeds_v2.csv by feed identifier. Centres of geographic extents may lie away from stops. Land outlines adapted from [Natural Earth](https://www.naturalearthdata.com/) 1:110m, public domain. [Transitland](https://www.transit.land/terms) supplies country aggregates by distinct operator and basic route type. Operators can serve multiple places and modes. The two catalogues have different coverage. Counts do not measure frequency or ridership.
+
+[England timetables](https://coolcode.ca/transitreceipt/?view=england) indexes published Bus Open Data Service timetable file metadata, including line labels, localities and file dates. Contains public sector information licensed under the Open Government Licence v3.0. Check dates, direction and transfers on the underlying timetable before travelling.
+
+The weekly collector also refreshes the Canadian directory from MobilityData's CC0 feed catalogue. For an offline rebuild of just that directory use `python scripts/refresh_feeds.py --file feeds_v2.csv`. Individual agencies set terms for their feeds.
+
+## Configure the additional sources
+
+In GitHub Actions secrets set `MTA_BUS_TIME_API_KEY`, `TFL_API_KEY`, `BODS_API_KEY`, `MOBILITY_DATABASE_REFRESH_TOKEN`, `TRANSITLAND_API_KEY`, `STO_GTFS_RT_PUBLIC_KEY` and `STO_GTFS_RT_SECRET`. For STM set `STM_API_KEY` to the developer subscription key for GTFS-RT. The collector tries `STM_CLIENT_ID` only when no dedicated key is configured. The direct endpoint requires an apiKey header. No client secret is sent. If the gateway rejects it or the source is stale, Transitland is used where available and credited in the display.
+
+The hourly workflow runs `python scripts/world.py` before the Canadian stop samples. Directory pages and Québec schedules refresh after seven days. Failed requests retain the earlier working edition. Check `web/data/world/status.json` for individual timestamps. Main-branch manual dispatch also runs the collections. Opening a page or using a filter never calls a private API. Use the existing package list and build steps below. Publish selected, validated comparison JSON alongside the stop receipts.
 
 ## Collection
 

@@ -1,8 +1,15 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Halifax and TransLink bus arrivals vs estimates and timetables · CoolCode</title><meta name="description" content="{{DESCRIPTION}}"><meta name="coolcode-tool" content="{{TOOL_ID}}"><link rel="icon" href="./ticket.svg"><link rel="stylesheet" href="./style.css">{{VISIT_COUNTER}}<link rel="canonical" href="https://coolcode.ca/transitreceipt/">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Transit Receipt · Bus arrivals, route history and transit networks · CoolCode</title><meta name="description" content="{{DESCRIPTION}}"><meta name="coolcode-tool" content="{{TOOL_ID}}"><link rel="icon" href="./ticket.svg"><link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./world.css">{{VISIT_COUNTER}}<link rel="canonical" href="https://coolcode.ca/transitreceipt/">
 </head>
 <body><a class="skip" href="#explorer">Skip to receipts</a><header class="top"><a class="brand" href="https://coolcode.ca/">CoolCode<span>.ca</span></a><nav aria-label="Page"><a href="./feeds/">Canadian feed directory</a><a href="#method">Sources & method</a><a href="{{SOURCE_URL}}">Source code</a></nav></header>
-<main><section class="hero"><div><p class="eyebrow" id="eyebrow">ARCHIVED BUS PREDICTIONS</p><h1><img class="ticket-mark" src="./ticket.svg" width="72" height="72" alt="">{{TITLE}}</h1><p class="intro">Compare the scheduled arrival, the agency’s prediction and the first vehicle report near the stop. A bus can be nearby before passengers board.</p><a href="?agency=halifax#explorer">Halifax stops</a> · <a href="?agency=translink#explorer">TransLink in Langley</a> · <a href="#service-history" id="open-alerts">Service alert history</a> · <a href="./stops/">All stops by date</a> · <a href="./development-charges/">What do developers pay TransLink?</a></div><aside class="ticket" aria-label="Example from the retained archive"><!-- stop-example --></aside></section>
+<main>
+<nav id="world-tabs" aria-label="Transit tools">
+<a data-view="receipts" href="./" aria-current="page">Stop receipts</a>
+<a data-view="routes" href="?view=routes">Route monitor</a>
+<a data-view="networks" href="?view=networks">World map</a>
+<a data-view="england" href="?view=england">England timetables</a>
+</nav>
+<div id="original"><section class="hero"><div><p class="eyebrow" id="eyebrow">ARCHIVED BUS PREDICTIONS</p><h1><img class="ticket-mark" src="./ticket.svg" width="72" height="72" alt="">{{TITLE}}</h1><p class="intro">Compare the scheduled arrival, the agency’s prediction and the first vehicle report near the stop. A bus can be nearby before passengers board.</p><a href="?agency=halifax#explorer">Halifax stops</a> · <a href="?agency=translink#explorer">TransLink in Langley</a> · <a href="#service-history" id="open-alerts">Service alert history</a> · <a href="./stops/">All stops by date</a> · <a href="./development-charges/">What do developers pay TransLink?</a></div><aside class="ticket" aria-label="Example from the retained archive"><!-- stop-example --></aside></section>
 <section class="status-strip" aria-live="polite"><p id="status">Loading saved source data…</p><p id="coverage"></p></section>
 <section id="explorer" class="explorer"><div class="section-head"><div><p class="eyebrow">STOP ARCHIVE</p><h2>Choose a stop and saved time</h2></div><button disabled id="export" type="button">Download comparison CSV</button></div>
 <!-- timing-examples --><div id="agencies" role="group" aria-label="Transit agency"></div>
@@ -38,4 +45,58 @@
 <p id="empty" class="notice" hidden></p><div class="table-wrap"><table><caption id="table-caption">First sighting compared with each estimate</caption><thead><tr><th id="target-heading">Route and trip</th><th>Predicted</th><th id="observed-heading">Observed</th><th id="difference-heading">Difference</th><th>Time ahead</th><th>Evidence</th></tr></thead><tbody id="rows"></tbody></table></div><p id="table-note" class="caption"></p></div></div></section>
 <section id="method" class="method"><div><p class="eyebrow">READ THE RECEIPT</p><h2>What counts as a sighting?</h2><div id="explanation"></div></div><aside><h3>Sources & collection</h3><p><span id="archive-count"></span> · Archive opened <span id="archive-date"></span>. <a href="./data/archive.json" download>Download archive index</a></p><ul id="sources"></ul><p id="cadence"></p><p>Data is collected by the repository workflow. This page reads saved public data; choosing a stop and date loads that part of the archive. CoolCode records aggregate page opens, without filter values.</p><a href="./data/index.json" download>Download recent 14-day data</a></aside></section>
 <section class="related"><h2>More receipts</h2><a href="https://coolcode.ca/transitreceipt/">Transit Receipt</a><a href="https://coolcode.ca/tidereceipt/">Tide Receipt</a><a href="https://coolcode.ca/gridreceipt/">Grid Receipt</a><a href="https://coolcode.ca/forecastreceipt/">Forecast Receipt</a><a href="https://coolcode.ca/releasereceipt/">Release Receipt</a></section>
-</main><footer><span>By Jeffrey Dyer</span>{{ISSUE_LINK}}<a href="{{SOURCE_URL}}">Repository & setup</a></footer><script type="module" src="./app.mjs"></script></body></html>
+</div>
+<div id="world" hidden>
+<section id="routes" hidden>
+<p class="eyebrow">Transit Receipt · Route monitor</p><h2>What did the agency report?</h2>
+<div class="cities" id="cities" role="group" aria-label="Choose a network"></div>
+<p id="route-intro"></p><p class="date" id="route-date" role="status"></p>
+<div id="route-board" hidden>
+<div class="query">
+<label>Find a route or stop<input id="route-search" type="search" autocomplete="off"></label>
+<label>Show<select id="route-kind"></select></label>
+<label>Order by<select id="route-order"></select></label>
+</div>
+<div class="band"><strong id="route-found" role="status"></strong><button id="route-reset">Clear filters</button><button id="route-lucky">Pick a route</button></div>
+<div class="split">
+<div id="route-list" class="pick-list" role="group" aria-label="Matching routes"></div>
+<article class="sheet" id="route-card" tabindex="-1"></article>
+</div></div>
+<p id="route-source" class="note"></p>
+</section>
+<section id="networks" hidden>
+<p class="eyebrow">Transit Receipt · World map</p><h2>Where can you follow public transit?</h2>
+<p>Look for published schedules, vehicle updates or bike and scooter feeds. Select any dot to explore nearby feeds.</p>
+<p class="date" id="net-date" role="status"></p>
+<div id="net-board" hidden>
+<div class="query">
+<label>City, provider or feed ID<input type="search" id="net-search" placeholder="Try Montréal, Sydney or Bogotá"></label>
+<label>Country or territory<select id="net-country"></select></label>
+<label>Data available<select id="net-kind"><option value="">All types</option><option value="gtfs">Timetables</option><option value="gtfs_rt">Real-time feeds</option><option value="gbfs">Shared bikes and scooters</option><option value="official">Marked official</option><option value="seasonal">Seasonal</option></select></label>
+</div>
+<div class="band"><label><input type="checkbox" id="net-inactive"> Include retired and upcoming feeds</label><button id="net-reset">Reset</button><button id="net-lucky">Surprise me</button></div>
+<div class="world-grid"><div>
+<canvas width="1440" height="720" id="globe" aria-label="Feed locations, also listed below. Select a feed to see its details."></canvas>
+<small>Each dot marks the centre of a feed’s coverage box. Some feeds have no coordinates. Land outlines by Natural Earth.</small></div>
+<aside class="sheet"><h3 id="net-found" role="status"></h3><div id="net-mix"></div><div id="net-totals"></div></aside></div>
+<div class="split"><div id="net-list" class="pick-list" role="group" aria-label="Matching feeds"></div>
+<article class="sheet" id="net-card" tabindex="-1"></article></div>
+</div>
+<p class="note">Feed metadata from <a href="https://mobilitydatabase.org/">Mobility Database</a> (CC0). An active listing does not guarantee that a feed is running. Operator counts from <a href="https://www.transit.land/terms">Transitland</a>. Each publisher sets the terms for using their feeds.</p>
+</section>
+<section id="england" hidden>
+<p class="eyebrow">Transit Receipt · England timetables</p><h2>Which bus operators list both places?</h2>
+<p>Try two towns, an operator or a line. A shared timetable file is a lead to investigate. Different lines in the same file can serve each place.</p>
+<p class="date" id="uk-date" role="status"></p>
+<div id="uk-board" hidden>
+<div class="query"><label>First place<input id="uk-a" type="search" list="towns" placeholder="Cambridge"></label><label>Second place (optional)<input id="uk-b" type="search" list="towns" placeholder="Ely"></label>
+<label>Operator, exact line or file ID<input type="search" id="uk-line"></label></div>
+<datalist id="towns"></datalist>
+<div class="band"><button id="uk-demo">Cambridge + Ely</button><button id="uk-reset">Clear</button><button id="uk-lucky">Explore a connection</button><strong id="uk-found" role="status"></strong></div>
+<div class="split"><div id="uk-list" class="pick-list" role="group" aria-label="Matching timetables"></div><article class="sheet" id="uk-card" tabindex="-1"></article></div>
+</div>
+<p class="note">Department for Transport · <a href="https://data.bus-data.dft.gov.uk/timetable/">Bus Open Data Service</a>. Contains public sector information licensed under the <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/">Open Government Licence v3.0</a>. Check the operator’s timetable before travelling.</p>
+</section>
+<p class="note">Your filters stay in this tab. Only the saved files are requested from CoolCode. Shared links contain public route or feed identifiers. Source links open the publisher’s website.</p>
+</div>
+</main><footer><span>By Jeffrey Dyer</span>{{ISSUE_LINK}}<a href="{{SOURCE_URL}}">Repository & setup</a></footer><script type="module" src="./app.mjs"></script><script type="module" src="./world.mjs"></script></body></html>

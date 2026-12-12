@@ -9,6 +9,29 @@ import sys
 from common import date, validate
 
 
+WORLD = {'web/data/world/'+key+'.json' for key in
+         ('stm','sto','nyc','london','operators','directory','england','status','qc-names')}
+WORLD.add('web/data/feeds.json')
+
+
+def validate_world(path, data):
+    if path == 'web/data/feeds.json':
+        if set(data) != {'source','retrieved','records'} or len(data['records']) < 400:
+            raise ValueError('Invalid feed directory')
+        return date(data['retrieved']+'T00:00:00Z')
+    if path.endswith('/qc-names.json'):
+        if not set(data)&{'stm','sto'} or set(data)-{'checked','stm','sto'}:
+            raise ValueError('Invalid timetable coverage')
+        return date(data['checked'])
+    if path.endswith('/status.json'):
+        if set(data) != {'checked','sources'} or not data['sources']:
+            raise ValueError('Invalid comparison status')
+    elif not data.get('rows') or set(data)-{'checked','sourceTime','tripTime','available',
+            'serviceDate','scheduleChecked','metric','rows','credit','viaTransitland','samples'}:
+        raise ValueError('Unexpected snapshot data')
+    return date(data['checked'])
+
+
 def git(*args, check=True):
     return subprocess.run(['git', *args], check=check, stdout=subprocess.PIPE)
 
@@ -39,12 +62,16 @@ def replay_receipts(base, original, latest, paths):
             continue
         if not git('diff', '--quiet', original, latest, '--', path, check=False).returncode:
             continue  # Already present with the same bytes and file mode.
-        if path != 'collection-status.json':
+        if path != 'collection-status.json' and path not in WORLD:
             raise RuntimeError('Different contents at an immutable archive path. Recover the patch manually.')
         if not git('ls-tree', latest, '--', path).stdout.startswith(b'100644 blob '):
             raise RuntimeError('Unexpected remote status file. Recover the patch manually.')
         local = json.loads(git('show', original + ':' + path).stdout)
         remote = json.loads(git('show', latest + ':' + path).stdout)
+        if path in WORLD:
+            if validate_world(path, local) > validate_world(path, remote):
+                keep.append(path)
+            continue
         validate_status(remote)
         local_time, remote_time = date(local['checked_at']), date(remote['checked_at'])
         if local_time == remote_time and local != remote:
@@ -64,7 +91,7 @@ def publish(backup, configure_auth=False):
     base = git('rev-parse', 'HEAD').stdout.decode().strip()
     if git('diff', '--cached', '--name-only').stdout:
         raise RuntimeError('Unexpected staged changes before receipt publication')
-    git('add', '--', 'archive', 'collection-status.json')
+    git('add', '--', 'archive', 'collection-status.json', *sorted(p for p in WORLD if Path(p).exists()))
     changes = git('diff', '--cached', '--name-status', '--no-renames').stdout.decode().splitlines()
     if not changes:
         return
@@ -76,6 +103,8 @@ def publish(backup, configure_auth=False):
         payload = git('show', ':' + path).stdout
         if path == 'collection-status.json' and status in ('A', 'M'):
             validate_status(json.loads(payload))
+        elif path in WORLD and status in ('A','M'):
+            validate_world(path, json.loads(payload))
         elif status == 'A' and re.fullmatch(r'archive/\d{4}-\d{2}/\d{8}T\d{6}Z-[0-9a-f]{20}\.json\.gz', path):
             validate(json.loads(gzip.decompress(payload)))
         else:
