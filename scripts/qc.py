@@ -82,6 +82,8 @@ def realtime(city, kind):
 
 
 CACHE = Path(__file__).resolve().parents[1] / 'web/data/world/qc-names.json'
+STM_STATIC = 'https://www.stm.info/sites/default/files/gtfs/gtfs_stm.zip'
+LAND_STATIC = 'https://transit.land/api/v2/rest/feeds/f-f25d-socitdetransportdemontral/download_latest_feed_version'
 STM_SOURCE = 'https://www.stm.info/a-propos/documents-donnees/donnees-ouvertes'
 STO_STATIC = 'https://contenu.sto.ca/GTFS/GTFS.zip'
 EASTERN = ZoneInfo('America/Toronto')
@@ -93,7 +95,13 @@ def iso(when):
 
 
 def public_file(url, cap):
-    with urlopen(Request(url, headers={'User-Agent': AGENT}), timeout=75) as resp:
+    req = Request(url, headers={'User-Agent': AGENT})
+    if url == LAND_STATIC:
+        # Never send Transitland's private header to the GTFS storage host.
+        req.add_unredirected_header('apikey', os.environ['TRANSITLAND_API_KEY'].strip())
+    with urlopen(req, timeout=48) as resp:
+        if not resp.geturl().startswith('https://'):
+            raise ValueError('Expected secure GTFS download')
         data = resp.read(cap+1)
     if not data or len(data) > cap:
         raise ValueError('Invalid GTFS download')
@@ -101,15 +109,24 @@ def public_file(url, cap):
 
 
 def schedule(city, start):
-    url = STO_STATIC
-    if city == 'stm':
-        page = public_file(STM_SOURCE, 2_000_000).decode()
-        path = re.search(r'href="(/getContentAsset/[a-f0-9/-]+/GTFS_STM\.zip(?:\?language=fr)?)"', page, re.I)
-        if not path:
-            raise ValueError('STM schedule link changed')
-        url = 'https://www.stm.info' + path.group(1)
-    with ZipFile(io.BytesIO(public_file(url, 150_000_000))) as z:
-        return catalogue(z, start)
+    urls = (STM_STATIC, STM_SOURCE, LAND_STATIC) if city == 'stm' else (STO_STATIC,)
+    for source in urls:
+        try:
+            url = source
+            if source == STM_SOURCE:
+                page = public_file(STM_SOURCE, 2_000_000).decode()
+                path = re.search(r'href="(/getContentAsset/[a-f0-9/-]+/GTFS_STM\.zip(?:\?language=fr)?)"', page, re.I)
+                if not path:
+                    continue
+                url = 'https://www.stm.info' + path.group(1)
+            with ZipFile(io.BytesIO(public_file(url, 150_000_000))) as z:
+                data = catalogue(z, start)
+            data['viaTransitland'] = source == LAND_STATIC
+            return data
+        except Exception:
+            # Provider errors can include signed URLs. Report only a fixed label.
+            print(city, 'Timetable source failed', urls.index(source) + 1)
+    raise ValueError('No current schedule')
 
 
 def catalogue(z, start):
@@ -260,10 +277,13 @@ def summarize(city, table, positions, trips, now, via_transitland):
         credit = "Bus data from Société de transport de Montréal (STM), CC BY 4.0. Aggregated by CoolCode."
         if via_transitland:
             credit += " Includes real-time data via Transitland."
+        if table.get('viaTransitland'):
+            credit += " Timetable via Transitland."
     return {'checked': iso(now), 'sourceTime': source_time, 'available': positions is not None,
             'tripTime': times(trips.header.timestamp) if trips else None,
             'serviceDate': day.isoformat(), 'scheduleChecked': table.get('checked'),
-            'metric': 'vehicles', 'rows': rows, 'credit': credit, 'viaTransitland': via_transitland}
+            'metric': 'vehicles', 'rows': rows, 'credit': credit,
+            'viaTransitland': via_transitland or table.get('viaTransitland', False)}
 
 
 def collect():
