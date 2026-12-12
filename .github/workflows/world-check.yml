@@ -1,0 +1,29 @@
+name: Verify transit source formats
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['scripts/worldprobe.py']
+permissions:
+  contents: read
+jobs:
+  check:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements.txt
+      - name: Verify source formats
+        env:
+          BODS_API_KEY: ${{ secrets.BODS_API_KEY }}
+          MOBILITY_DATABASE_REFRESH_TOKEN: ${{ secrets.MOBILITY_DATABASE_REFRESH_TOKEN }}
+          MTA_BUS_TIME_API_KEY: ${{ secrets.MTA_BUS_TIME_API_KEY }}
+          TRANSITLAND_API_KEY: ${{ secrets.TRANSITLAND_API_KEY }}
+          TFL_API_KEY: ${{ secrets.TFL_API_KEY }}
+        run: python scripts/worldprobe.py
