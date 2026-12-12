@@ -17,6 +17,7 @@ jobs:
       - run: python3 -m pip install -r requirements.txt
       - name: Count reported GTFS-RT fields
         env:
+          TRANSITLAND_API_KEY: ${{ secrets.TRANSITLAND_API_KEY }}
           STM_CLIENT_ID: ${{ secrets.STM_CLIENT_ID }}
           STO_GTFS_RT_PUBLIC_KEY: ${{ secrets.STO_GTFS_RT_PUBLIC_KEY }}
           STO_GTFS_RT_SECRET: ${{ secrets.STO_GTFS_RT_SECRET }}
@@ -24,7 +25,7 @@ jobs:
           PYTHONPATH=scripts python - <<'PY'
           from qc import realtime
           from time import time
-          for city in ['stm','sto']:
+          for city in ['stm','stm_via_transitland','sto']:
               for kind in ['positions','trips']:
                   f = realtime(city, kind)
                   if f is None:

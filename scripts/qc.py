@@ -29,6 +29,14 @@ def realtime_request(city, kind, when):
             raise ValueError('Missing STM ID')
         headers['apiKey'] = key
         url = STM_ROOT + endpoint
+    elif city == 'stm_via_transitland':
+        endpoint = {'positions': 'vehicle_positions.pb', 'trips': 'trip_updates.pb'}[kind]
+        key = os.environ['TRANSITLAND_API_KEY'].strip()
+        if not key:
+            raise ValueError('Missing Transitland key')
+        headers['apikey'] = key
+        url = ('https://transit.land/api/v2/rest/feeds/f-f25d-socitdetransportdemontral~rt/'
+               'download_latest_rt/' + endpoint)
     elif city == 'sto':
         key = os.environ['STO_GTFS_RT_PUBLIC_KEY'].strip().upper()
         secret = os.environ['STO_GTFS_RT_SECRET'].strip()
@@ -55,7 +63,8 @@ def realtime(city, kind):
             raise ValueError('Invalid feed')
         return feed
     except HTTPError as err:
-        print(city, kind, 'HTTP', int(err.code))
+        invalid = city == 'stm' and err.read(64).strip().lower() == b'invalid api key'
+        print(city, kind, 'HTTP', int(err.code), 'key rejected' if invalid else '')
     except KeyError:
         print(city, kind, 'Configuration missing')
     except Exception:
