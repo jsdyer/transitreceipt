@@ -1,4 +1,4 @@
-import {fold,routes,byName,series,feedLabels,feeds,country,regionalCounts,nearest,files,sum} from './world-model.mjs';
+import {fold,routes,byName,series,feedLabels,feeds,country,regionalCounts,nearest,files,sum,busCounts} from './world-model.mjs';
 const $=id=>document.getElementById(id), val=id=>$(id).value;
 const el=(tag,text,cls)=>{
   const n=document.createElement(tag);
@@ -126,6 +126,14 @@ function routeCard(box,r){
     for(const note of r.reasons)box.append(el('p',note));
   }else{
     box.append(el('p',r.n==null?'No vehicle report':fmt(r.n)+' vehicle'+(r.n===1?'':'s')+' reporting','numbers'));
+    if(city==='stm' && r.n){
+      const counts=busCounts(r);
+      if(counts.length){
+        box.append(el('h4','How busy were the buses?'));
+        for(const [label,count] of counts)meter(box,label,count,r.n);
+        box.append(el('small','Each bar counts buses at the saved time. STM estimates how much space was available. Conditions can change between stops.'));
+      }else box.append(el('small','No occupancy reports for these buses.'));
+    }
     if(r.directions){
       for(const [i,n] of r.directions.entries())if(i<2||n)meter(box,i===2?'Direction unspecified':'Direction '+i,n,r.n);
       box.append(el('small','Direction codes refer to opposite patterns on this route. The same code can mean different things on other routes.'));
@@ -139,8 +147,12 @@ function showRoutes(requested){
   const hits=routes(reading,val('route-search'),val('route-kind'),val('route-order'));
   const london=city==='london',qc=city==='stm'||city==='sto';
   const reported=hits.filter(r=>r.n!=null);
-  $('route-found').textContent=fmt(hits.length)+' routes · '+(london?fmt(hits.filter(r=>r.n).length)+' with notices':
-    (reported.length?fmt(sum(reported.map(r=>r.n)))+' reporting vehicles':'No vehicle reports'));
+  const vehicles=sum(reported.map(r=>r.n));
+  $('route-found').textContent=fmt(hits.length)+(hits.length===1?' route · ':' routes · ')+(london?fmt(hits.filter(r=>r.n).length)+' with notices':
+    (reported.length?fmt(vehicles)+(vehicles===1?' reporting vehicle':' reporting vehicles'):'No vehicle reports'));
+  if(!hits.length)$('route-found').textContent=val('route-kind')==='standing'&&!val('route-search').trim()
+    ?'No buses reported standing room only or full at this check. Some buses may have no report.'
+    :'No matching routes. Clear the search or change the filter.';
   $('route-lucky').disabled=!hits.length;
   list('route',hits,hits.find(r=>r.route===requested),r=>[routeTitle(r),london?r.state:
     (r.n==null?'No report':r.n+' reporting')+(qc?' · '+fmt(r.scheduled)+' scheduled trips':'')],routeCard);
@@ -175,8 +187,10 @@ async function loadCity(id,route){
     } else source.append('Derived from ',a('MTA Bus Time','https://bustime.mta.info/'),'. CoolCode is independent of the MTA. These are historical counts and may differ from current service.');
     $('route-search').value='';
     $('route-search').placeholder=london?'Try Victoria or a street':qc?'Route number or stop':'Try B63 or M15';
+    const occupancy=city==='stm'&&d.rows.some(r=>r.occupancy)
+      ?[['occupancy','With occupancy reports'],['standing','Standing room or full']]:[];
     opts('route-kind',[['','All routes'],...(london?[['work','With notices'],...[...new Set(d.rows.map(r=>r.mode))].sort().map(m=>['mode:'+m,m])]:
-      qc?[['seen','With vehicles'],['updates','With stop predictions'],['planned','Scheduled on saved date']]:[])]);
+      qc?[['seen','With vehicles'],...occupancy,['updates','With stop predictions'],['planned','Scheduled on saved date']]:[])]);
     opts('route-order',[[ 'n',london?'Most notices':'Most vehicles'],...(qc?[['scheduled','Most scheduled trips'],['predictions','Most predicted stops']]:[]),['name','Route number or name']]);
     if(qc&&!d.rows.some(r=>r.n))$('route-order').value='scheduled';
     $('route-board').hidden=false;

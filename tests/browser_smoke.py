@@ -135,6 +135,12 @@ def main():
                     page.set_viewport_size({'width':width,'height':850})
                     page.goto(f'http://127.0.0.1:{server.server_port}/{slug}/?view=routes&city=stm')
                     page.locator('#route-card h3').wait_for()
+                    if page.locator('#route-kind option[value=occupancy]').count():
+                        page.select_option('#route-kind','occupancy')
+                        assert 'How busy were the buses?' in page.inner_text('#route-card')
+                        page.select_option('#route-kind','standing')
+                        assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+                        page.select_option('#route-kind','')
                     page.fill('#route-search','55')
                     page.locator('[data-view=networks]').click()
                     page.wait_for_selector('#net-board')

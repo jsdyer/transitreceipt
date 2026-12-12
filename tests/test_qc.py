@@ -67,6 +67,26 @@ class QuebecTests(unittest.TestCase):
         self.assertIn('Transitland',sample['credit'])
         self.assertFalse(qc.recent(feed, self.now + timedelta(minutes=20)))
 
+    def test_occupancy_uses_latest_per_bus_and_absent_fields_never_count_as_empty(self):
+        feed = self.feed()
+        for i, (key, status, age) in enumerate([('A',5,0),('A',1,15),('B',0,3),('C',None,0),
+                                                ('D',7,2),('E',4,920),('F',6,3)]):
+            vehicle = feed.entity.add(id=str(i)).vehicle
+            vehicle.trip.route_id = '2'
+            vehicle.vehicle.id = 'private'+key
+            vehicle.timestamp = self.stamp-age
+            if status is not None:
+                vehicle.occupancy_status = status
+        result = qc.summarize('stm', self.table(), feed, self.feed(), self.now, False,
+                              trips_via_transitland=True)
+        self.assertEqual(result['rows'][0]['n'],5)
+        self.assertEqual(result['rows'][0]['occupancy'],{'FULL':1,'EMPTY':1,'NOT_ACCEPTING_PASSENGERS':1})
+        self.assertNotIn('private',json.dumps(result))
+        self.assertIn('Vehicle reports direct from STM.',result['credit'])
+        self.assertIn('Stop predictions via Transitland.',result['credit'])
+        self.assertTrue(result['viaTransitland'])
+        self.assertNotIn('occupancy',qc.summarize('sto', self.table(), feed, None, self.now, False)['rows'][0])
+
     def test_only_first_forecast_per_stop_in_next_hour(self):
         feed = self.feed()
         for i, sec in enumerate([240, 120, 60, 3600, -5, 90]):
@@ -132,6 +152,12 @@ class QuebecTests(unittest.TestCase):
             result = qc.collect()
             self.assertFalse(result['stm']['viaTransitland'])
             self.assertFalse(any(call.args[0]=='stm_via_transitland' for call in fetch.call_args_list))
+        def positions_failed(provider,kind):
+            return None if (provider,kind)==('stm','positions') else current
+        with patch('qc.schedules',return_value=tables), patch('qc.realtime',side_effect=positions_failed):
+            credit=qc.collect()['stm']['credit']
+            self.assertIn('Vehicle reports via Transitland.',credit)
+            self.assertIn('Stop predictions direct from STM.',credit)
 
     def test_timetable_transport_does_not_forward_access_key_on_redirect(self):
         def fake(req, timeout):

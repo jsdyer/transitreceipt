@@ -3,8 +3,24 @@ export const fold = value => String(value ?? '').normalize('NFD').replace(/\p{M}
 export const matches = (value,query) => fold(query).split(/\s+/).every(word=>fold(value).includes(word));
 export const byName = (a,b)=>a.localeCompare(b,'en-CA',{numeric:true});
 export const sum = values=>values.reduce((n,x)=>n+(x??0),0);
+export const occupancyLabels = {
+  EMPTY:'Empty or nearly empty', MANY_SEATS_AVAILABLE:'Many seats available',
+  FEW_SEATS_AVAILABLE:'Few seats available', STANDING_ROOM_ONLY:'Standing room only',
+  CRUSHED_STANDING_ROOM_ONLY:'Limited standing room', FULL:'Full',
+  NOT_ACCEPTING_PASSENGERS:'Not accepting passengers', NOT_BOARDABLE:'Not for boarding'
+};
+export function busCounts(row){
+  const counts=Object.entries(occupancyLabels)
+    .filter(([key])=>row.occupancy?.[key]>0)
+    .map(([key,label])=>[label,row.occupancy[key]]);
+  const unknown=row.n-sum(counts.map(([,n])=>n));
+  if(counts.length&&unknown>0)counts.push(['Occupancy unavailable',unknown]);
+  return counts;
+}
 export function routes(data,query,filter,sort){
   return data.rows.filter(row=>{
+    if(filter==='occupancy' && !row.occupancy)return false;
+    if(filter==='standing' && !['STANDING_ROOM_ONLY','CRUSHED_STANDING_ROOM_ONLY','FULL'].some(k=>row.occupancy?.[k]))return false;
     if(filter==='seen' && row.n==null)return false;
     if(filter==='updates' && !row.predictions)return false;
     if(filter==='work' && !row.n)return false;
