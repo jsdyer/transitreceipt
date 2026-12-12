@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['scripts/worldprobe.py']
+    paths: ['scripts/world.py']
 permissions:
   contents: read
 jobs:
@@ -26,4 +26,13 @@ jobs:
           MTA_BUS_TIME_API_KEY: ${{ secrets.MTA_BUS_TIME_API_KEY }}
           TRANSITLAND_API_KEY: ${{ secrets.TRANSITLAND_API_KEY }}
           TFL_API_KEY: ${{ secrets.TFL_API_KEY }}
-        run: python scripts/worldprobe.py
+          STM_CLIENT_ID: ${{ secrets.STM_CLIENT_ID }}
+          STM_CLIENT_SECRET: ${{ secrets.STM_CLIENT_SECRET }}
+          STO_GTFS_RT_PUBLIC_KEY: ${{ secrets.STO_GTFS_RT_PUBLIC_KEY }}
+          STO_GTFS_RT_SECRET: ${{ secrets.STO_GTFS_RT_SECRET }}
+        run: python scripts/world.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: transit-comparisons
+          path: web/data/
+          retention-days: 1
