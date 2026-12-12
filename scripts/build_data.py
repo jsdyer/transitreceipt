@@ -2,15 +2,25 @@
 import gzip,json,shutil
 from datetime import timedelta
 from pathlib import Path
-from common import date,validate
+from common import attribution,date,validate
 
 def assemble(root,output):
     receipts=[]; manifest=[]
     for path in sorted((root/'archive').glob('*/*.json.gz')):
         item=validate(json.loads(gzip.decompress(path.read_bytes())))
         relative=path.relative_to(root).as_posix()
+        # Keep tracked receipts immutable. Only the downloadable copies of
+        # pre-notice TransLink records need a metadata field added at build time.
+        destination=output/relative
+        destination.parent.mkdir(parents=True,exist_ok=True)
+        notice=attribution(item['entity'])
+        if notice and item.get('source_notice') != notice['source_notice']:
+            item={**item, **notice}
+            destination.write_bytes(gzip.compress((json.dumps(item,ensure_ascii=False,separators=(',',':'))+'\n').encode(),mtime=0))
+        else:
+            shutil.copyfile(path,destination)
         item['file']=relative
-        manifest.append({k:item.get(k) for k in ['id','kind','entity','label','captured_at','issued_at','provenance','source_url','source_sha256','file']})
+        manifest.append({**notice, **{k:item.get(k) for k in ['id','kind','entity','label','captured_at','issued_at','provenance','source_url','source_sha256','file']}})
         receipts.append(item)
     if not receipts: raise ValueError('No real source receipts; collect before building')
     alerts={r['id']:r for r in receipts if r['kind']=='alerts'}
@@ -34,12 +44,13 @@ def assemble(root,output):
                 if key not in observations or (r.get('measurement')=='stop-encounter' and p['value']<observations[key]['value']) or (r.get('measurement')!='stop-encounter' and r['captured_at']>observations[key]['captured_at']): observations[key]=obs
     data={'schema':1,'last_capture':max(r['captured_at'] for r in receipts),'archive_began':min(r['captured_at'] for r in receipts),'archive_count':len(receipts),'receipts':sorted(predictions,key=lambda r:r['captured_at'],reverse=True),'observations':observations,'collection':json.loads((root/'collection-status.json').read_text())}
     (output/'data').mkdir(exist_ok=True)
+    if any(r.get('source_notice') for r in recent):
+        data.update(attribution('translink'))
     (output/'data/index.json').write_text(json.dumps(data,ensure_ascii=False,separators=(',',':'))+'\n')
     # Keep operational checks independent of the growing receipt archive.
     status = {key: data[key] for key in ('archive_count', 'last_capture', 'collection')}
     (output/'data/status.json').write_text(json.dumps(status, ensure_ascii=False) + '\n', encoding='utf-8')
     (output/'data/archive.json').write_text(json.dumps(manifest,ensure_ascii=False,separators=(',',':'))+'\n')
-    shutil.copytree(root/'archive',output/'archive')
     browse(receipts, json.loads((root/"config.json").read_text()), output/"data", dict(status, archive_began=data["archive_began"]), root/"timetables")
     return data
 
@@ -55,7 +66,7 @@ def browse(receipts, agencies, output, status, reference_dir):
     days = defaultdict(list)
     sightings = defaultdict(dict)
     catalog = dict(status, agencies={
-        key: dict(name=a['name'], timezone=a.get('display_timezone', a['timezone']), stops={})
+        key: dict(**attribution(key), name=a['name'], timezone=a.get('display_timezone', a['timezone']), stops={})
         for key, a in agencies.items()
     })
     for item in receipts:
@@ -117,7 +128,7 @@ def browse(receipts, agencies, output, status, reference_dir):
                              file=item['file'], hits=hits, items=points, alerts=item.get('alerts')))
         summary = daily_summary(rows, evidence)
         path = f'days/{agency}-{stop}-{day}.json'
-        (output/path).write_text(json.dumps(dict(receipts=rows, observations=evidence, summary=summary),
+        (output/path).write_text(json.dumps(dict(**attribution(agency), receipts=rows, observations=evidence, summary=summary),
                                             separators=(',', ':'))+'\n')
         record = catalog['agencies'][agency]['stops'].setdefault(entity, dict(
             name=items[0]['label'].removeprefix(config['name']+' · '), days=[]))
@@ -137,7 +148,7 @@ def browse(receipts, agencies, output, status, reference_dir):
     windows = defaultdict(list)
     for r in sorted((r for r in receipts if r['kind']=='alerts'),key=lambda r:r['captured_at'],reverse=True):
         uid = r['id']
-        windows[r['entity']].append(dict(id=uid,at=r['captured_at'],count=len(r['items'])))
+        windows[r['entity']].append(dict(**attribution(r['entity']), id=uid,at=r['captured_at'],count=len(r['items'])))
         visits = sorted(examples[uid].values(),key=lambda v:not v['seen'])
         (output/'alerts'/(uid+'.json')).write_text(json.dumps(dict(r,visits=visits),separators=(',',':'))+'\n')
     (output/'alerts/index.json').write_text(json.dumps(windows,separators=(',',':'))+'\n')

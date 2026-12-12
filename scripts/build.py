@@ -173,6 +173,8 @@ def build(root=ROOT):
         agencies = json.loads((root / "config.json").read_text(encoding="utf-8"))
         page = page.replace("<!-- stop-example -->", stop_example(data, agencies))
         page = page.replace("<!-- timing-examples -->", timing_examples(data, agencies))
+        from common import TRANSLINK_NOTICE
+        page = page.replace("<!-- translink-notice -->", escape(TRANSLINK_NOTICE))
         index.write_text(page, encoding="utf-8")
         if tool['id'] == 'transitreceipt' and tool['source'] == 'https://github.com/jsdyer/transitreceipt':
             build_feeds(root, stage)

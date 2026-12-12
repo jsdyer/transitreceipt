@@ -13,7 +13,7 @@ export function statistics(rows) {
   const scored=rows.filter(r=>Number.isFinite(r.error));
   return {count:scored.length,total:rows.length,mae:scored.length?scored.reduce((n,r)=>n+Math.abs(r.error),0)/scored.length:null,bias:scored.length?scored.reduce((n,r)=>n+r.error,0)/scored.length:null};
 }
-export function csv(rows, kind) {
+export function csv(rows, kind, notice) {
   const quote=value=>`"${String(value??'').replaceAll('"','""')}"`;
   const columns=['target','target_time','label','value','observed','error','lead'];
   if (kind==='transit') {
@@ -26,6 +26,10 @@ export function csv(rows, kind) {
       approximate_stop_time:r.schedule.approximate,schedule_version:r.schedule.source.version,
       retrospective_feed_date:r.schedule.source.retrieved,schedule_sha256:r.schedule.source.sha256
     });
+  }
+  if (notice) {
+    columns.push('source_notice');
+    rows=rows.map(row=>({...row,source_notice:notice}));
   }
   return [columns.join(','),...rows.map(r=>columns.map(k=>quote(r[k])).join(','))].join('\r\n');
 }

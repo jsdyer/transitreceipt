@@ -1,5 +1,6 @@
 """Create a source-attributed index of Canadian transit-feed providers."""
 from collections import defaultdict
+from common import TRANSLINK_NOTICE
 import hashlib
 from html import escape
 import json
@@ -7,6 +8,7 @@ from pathlib import Path
 import xml.etree.ElementTree as ET
 
 BASE = 'https://coolcode.ca/transitreceipt/'
+NOTICE = f'<p class="notice">{escape(TRANSLINK_NOTICE)}</p>'
 
 
 def page(title, url, body, prefix, description=None):
@@ -77,6 +79,7 @@ def stop_pages(stage):
                     'The transit agency may use a different on-time window.</p><ul>'+''.join(days)+'</ul>'
                     '<p><a href="../">All sampled stops</a> · <a href="../../#method">Sources and matching rules</a></p>')
             if agency=='translink':
+                body=NOTICE+body
                 body+='<p><a href="../../development-charges/">How much could a development near Carvolth Exchange pay TransLink?</a></p>'
             (folder/'index.html').write_text(page(title,BASE+path,body,'../../',description))
             routes.append(BASE+path)
@@ -84,5 +87,7 @@ def stop_pages(stage):
     title = 'Halifax and TransLink bus arrival history by stop'
     description = 'Browse sampled Halifax stops and Carvolth Exchange bays by local date. Compare bus estimates, timetables and first vehicle sightings.'
     body = '<p>'+description+'</p><ul>'+''.join(links)+'</ul><a href="../feeds/">Canadian transit feed directory</a>'
+    if 'translink' in catalog['agencies']:
+        body=NOTICE+body
     (stage/'stops/index.html').write_text(page(title,BASE+'stops/',body,'../',description))
     return [BASE+'stops/']+routes

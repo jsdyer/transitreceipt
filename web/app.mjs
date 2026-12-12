@@ -578,7 +578,7 @@ function render() {
   text('mae',stats.count?fmt(stats.mae)+' min':'—');
   text('bias',stats.count?(stats.bias>0?'+':'')+fmt(stats.bias)+' min':'—');
   text('mae-help','Average distance from the estimate, ignoring direction');
-  $('receipt-meta').replaceChildren(el('span','Saved '+utc(r.captured_at)),link('Original receipt (.json.gz)','./'+r.file),link('Feed endpoint',r.source_url));
+  $('receipt-meta').replaceChildren(el('span','Saved '+utc(r.captured_at)),link('Saved receipt (.json.gz)','./'+r.file),link('Feed endpoint',r.source_url));
   if (r.issued_at) $('receipt-meta').append(el('span','Issued '+utc(r.issued_at)));
   rows=all.filter(p=>current('filter')==='all'||(current('filter')==='matched')===(p.observed!==null));
   $('export').disabled=!rows.length;
@@ -615,7 +615,7 @@ $('older').onclick=()=>step(1);
 $('newer').onclick=()=>step(-1);
 $('jump').onclick=()=>selectLatest(true);
 $('export').onclick=()=>{
-  const href=URL.createObjectURL(new Blob([csv(rows,'transit')],{type:'text/csv;charset=utf-8'}));
+  const href=URL.createObjectURL(new Blob([csv(rows,'transit',catalog.agencies[agency].source_notice)],{type:'text/csv;charset=utf-8'}));
   const a=link('Download',href);
   a.download='transitreceipt-'+receipt().id+'.csv';
   a.click();

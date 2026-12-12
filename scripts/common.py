@@ -7,6 +7,12 @@ from urllib.request import Request, urlopen
 ROOT = Path(__file__).resolve().parents[1]
 UTC = timezone.utc
 
+# TransLink Open API terms, section 6. Keep the prescribed wording intact.
+TRANSLINK_NOTICE = 'Some of the data used in this product or service is provided by permission of TransLink. TransLink assumes no responsibility for the accuracy or currency of the Data used in this product or service.'
+
+def attribution(entity):
+    return {'source_notice': TRANSLINK_NOTICE} if entity.split(':', 1)[0] == 'translink' else {}
+
 def now(): return datetime.now(UTC).replace(microsecond=0)
 def iso(value): return value.astimezone(UTC).isoformat().replace('+00:00','Z')
 def date(value): return datetime.fromisoformat(value.replace('Z','+00:00')).astimezone(UTC)
@@ -71,7 +77,7 @@ def save(receipt,root=ROOT):
     return path
 
 def record(kind,entity,label,source,raw,items,**extra):
-    return dict(dict(schema=1,kind=kind,entity=entity,label=label,captured_at=iso(now()),source_url=source,source_sha256=digest(raw),items=items),**extra)
+    return dict(dict(**attribution(entity),schema=1,kind=kind,entity=entity,label=label,captured_at=iso(now()),source_url=source,source_sha256=digest(raw),items=items),**extra)
 
 def status(provider_states,root=ROOT):
     target=root/'collection-status.json'

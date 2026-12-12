@@ -67,6 +67,11 @@ def main():
                 page.click('#agencies button[value=translink]')
                 page.locator('#result').wait_for()
                 assert 'Pacific time' in page.inner_text('#scope')
+                assert page.is_visible('#translink-notice')
+                with page.expect_download() as info:page.click('#export')
+                csv_text = info.value.path().read_text()
+                assert 'source_notice' in csv_text.splitlines()[0]
+                assert page.inner_text('#translink-notice span') in csv_text
                 assert 'Carvolth' in page.inner_text('#plot-title')
                 assert page.locator('#hour option').count()<=24
                 if page.is_enabled('#older'):

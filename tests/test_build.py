@@ -1,3 +1,4 @@
+import gzip
 import json
 from pathlib import Path
 import shutil
@@ -43,9 +44,20 @@ class BuildTests(unittest.TestCase):
         self.assertEqual(catalog["archive_began"], dashboard["archive_began"])
         agency = catalog["agencies"]["translink"]
         self.assertEqual(agency["timezone"], "Etc/GMT+7")
+        notice = agency["source_notice"]
+        self.assertIn("provided by permission of TransLink", notice)
+        self.assertIn(notice, page)
+        self.assertIn(notice, (self.root / "dist/stops/index.html").read_text())
+        self.assertNotIn("source_notice", catalog["agencies"]["halifax"])
+        self.assertEqual(notice, dashboard["source_notice"])
         day = next(day for stop in agency["stops"].values() for day in stop["days"] if day["example"])
         shard = json.loads((self.root / "dist/data" / day["file"]).read_text())
         self.assertEqual(day["count"], len(shard["receipts"]))
+        self.assertEqual(notice, shard["source_notice"])
+        receipt = shard["receipts"][0]["file"]
+        original = json.loads(gzip.decompress((self.root / receipt).read_bytes()))
+        download = json.loads(gzip.decompress((self.root / "dist" / receipt).read_bytes()))
+        self.assertEqual(download, dict(original, source_notice=notice))
         self.assertEqual(day["matched"], sum(bool(r["hits"]) for r in shard["receipts"]))
         self.assertIn(day["example"]["receipt"], [r["id"] for r in shard["receipts"]])
         self.assertEqual(status, {key: dashboard[key] for key in ("archive_count", "last_capture", "collection")})
@@ -57,6 +69,7 @@ class BuildTests(unittest.TestCase):
         for key, linked in [('translink-11810', True), ('halifax-6107', False)]:
             stop = (self.root / 'dist/stops' / key / 'index.html').read_text()
             self.assertEqual('/development-charges/' in stop, linked)
+            self.assertEqual(notice in stop, linked)
         self.assertNotIn('{{', page)
         self.assertIn('href="./style.css"', page)
         self.assertFalse((self.root / "dist/private.txt").exists())
