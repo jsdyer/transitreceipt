@@ -1,15 +1,15 @@
 {
-  "checked_at": "2026-12-12T15:03:05Z",
+  "checked_at": "2026-12-12T15:59:13Z",
   "providers": [
     {
       "name": "Halifax",
       "status": "collected",
       "sample": {
-        "vehicle_reports": 1150,
-        "with_stop": 1150,
-        "monitored_stop": 92,
-        "identifiable_fresh": 92,
-        "encounters": 4
+        "vehicle_reports": 1169,
+        "with_stop": 1169,
+        "monitored_stop": 85,
+        "identifiable_fresh": 85,
+        "encounters": 1
       }
     },
     {
