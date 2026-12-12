@@ -18,7 +18,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           # A queued collector may have been dispatched before the preceding
           # batch was saved. Read main when the job actually starts.
