@@ -12,9 +12,13 @@ from common import date, validate
 WORLD = {'web/data/world/'+key+'.json' for key in
          ('stm','sto','nyc','london','operators','directory','england','status','qc-names')}
 WORLD.add('web/data/feeds.json')
+WORLD.add('web/data/world/performance.json')
 
 
 def validate_world(path, data):
+    if path == 'web/data/world/performance.json':
+        from performance import verify
+        return verify(data)
     if path == 'web/data/feeds.json':
         if set(data) != {'source','retrieved','records'} or len(data['records']) < 400:
             raise ValueError('Invalid feed directory')

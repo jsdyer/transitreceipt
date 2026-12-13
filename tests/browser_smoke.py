@@ -213,6 +213,31 @@ def main():
                     page.locator('#route-card h3').wait_for()
                     assert 'London' in page.inner_text('#route-card h3')
                     assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+                    page.click('[data-view=compare]')
+                    page.wait_for_selector('#cp-cards article')
+                    assert page.locator('#cp-cards article').count()==2
+                    assert 'Edmonton' in page.inner_text('#cp-cards')
+                    assert 'Winnipeg' in page.inner_text('#cp-cards')
+                    assert page.locator('#cp-times button').count()==5
+                    if page.is_enabled('#cp-year'):
+                        page.click('#cp-year')
+                        assert int(page.input_value('#cp-base')[:4])+1==int(page.input_value('#cp-month')[:4])
+                        assert page.input_value('#cp-base')[:4] in page.inner_text('#cp-prior')
+                    page.select_option('#cp-route',index=1)
+                    page.select_option('#cp-days','1')
+                    page.select_option('#cp-highlight','early')
+                    page.locator('#cp-times button').last.click()
+                    assert '19:00' in page.inner_text('#cp-mix')
+                    url=page.locator('#cp-share').get_attribute('href')
+                    assert 'view=compare' in url and 'slot=4' in url
+                    page.click('[data-view=routes]')
+                    page.click('[data-view=compare]')
+                    page.wait_for_selector('#cp-cards article')
+                    assert page.input_value('#cp-highlight')=='early'
+                    assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+                    page.click('#cp-reset')
+                    page.select_option('#cp-span','edmonton')
+                    assert page.locator('#cp-trend .cp-line').count()>12
                     check_finland(page)
                 assert not errors,errors;browser.close()
         finally:server.shutdown()

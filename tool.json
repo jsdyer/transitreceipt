@@ -1,7 +1,7 @@
 {
   "id": "transitreceipt",
   "title": "Transit Receipt",
-  "description": "Compare Halifax and Langley bus predictions with sightings, calculate extra waiting after a missed connection, follow Finnish trains and explore transit networks.",
+  "description": "Compare Winnipeg and Edmonton bus departures against the timetable, explore Halifax and Langley stop receipts and calculate missed connections.",
   "category": "places",
   "tags": [
     "transit",
@@ -36,7 +36,12 @@
     "Helsinki",
     "Digitraffic",
     "missed connection",
-    "transfer wait"
+    "transfer wait",
+    "Winnipeg",
+    "Edmonton",
+    "on-time performance",
+    "bus reliability",
+    "departures"
   ],
   "icon": "history",
   "url": "/transitreceipt/",
@@ -49,7 +54,7 @@
   },
   "data_info": {
     "mode": "mixed",
-    "detail": "Canadian stop receipts, route samples, transit directories and live Finnish train boards from Fintraffic.",
-    "cadence": "Hourly samples. Weekly timetable and directory checks. Finnish trains on request."
+    "detail": "Winnipeg GPS departure records, Edmonton timing-point rates, Canadian stop receipts, route samples, transit directories and live Finnish train boards from Fintraffic.",
+    "cadence": "Hourly samples. Monthly bus data checked daily during backfill, then weekly. Weekly timetable and directory checks. Finnish trains on request."
   }
 }

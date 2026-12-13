@@ -318,7 +318,7 @@ function showUK(d,requested){
   render(requested);
 }
 const tabs=[...document.querySelectorAll('#world-tabs a')];
-const panels=['connection','routes','networks','england','finland'];
+const panels=['compare','connection','routes','networks','england','finland'];
 const loaded=new Set();
 const originalURL=location.pathname+location.search+location.hash;
 const initial=new URLSearchParams(location.search);
@@ -334,6 +334,16 @@ async function open(id,p=new URLSearchParams()){
   }
   for(const panel of panels)$(panel).hidden=panel!==current;
   if(current==='receipts'||current==='connection'||loaded.has(current))return;
+  if(current==='compare'){
+    const status=$('cp-status');
+    try{
+      const [module,data]=await Promise.all([import('./compare.mjs'),read('performance')]);
+      if(current==='compare')module.showComparison({$,el,btn,opts,val,url,fmt},data,new URLSearchParams(location.search));
+    }catch{
+      status.replaceChildren('The saved bus comparison could not be opened. ',btn('Retry',()=>open('compare',p)));
+    }
+    return;
+  }
   loaded.add(current);
   if(current==='finland'){
     mountFinland({$,el,a,btn,list,opts,val},p);
@@ -358,7 +368,7 @@ for(const t of tabs)t.onclick=e=>{
   e.preventDefault();
   const id=t.dataset.view;
   const target=id==='receipts'?(initial.has('view')?location.pathname:originalURL):url({view:id,city:id==='routes'?city:null});
-  const link=id==='finland'&&!$('fi-board').hidden?$('fi-share').href:target;
+  const link=id==='compare'&&!$('cp-board').hidden?$('cp-share').href:id==='finland'&&!$('fi-board').hidden?$('fi-share').href:target;
   history.pushState(null,'',link);open(id);
 };
 function restore(){

@@ -1,17 +1,30 @@
 # Transit Receipt
 
-Save bus arrival estimates and compare them with later, explicitly labelled vehicle encounters at selected stops.
+Explore recorded bus departures in Winnipeg and Edmonton. Compare saved arrival estimates with later vehicle sightings at selected stops in Halifax and Langley.
 
 Open https://coolcode.ca/transitreceipt/.
 
 Each build opens with a dated stop example from the recent dashboard. When a saved prediction has a later vehicle sighting, the page links both archive receipts and opens the matching visit in the timing graph. The example uses the agency’s local time zone. The table and date picker use local stop time. Original timestamps remain available in UTC. The browser loads a compact catalogue and one stop-day at a time across the full archive. The older 14-day dashboard download remains available.
 
 <!-- coolcode:guide -->
+Open Compare cities to see how bus departures changed in Winnipeg and Edmonton over the same months. Try a year earlier, then choose a Winnipeg route and switch between weekdays and weekends. A trip can produce several stop records. Edmonton measures selected timing points and does not publish the sample size.
 Open a recent trip to see saved service alerts beside the vehicle sighting. Langley comparison downloads include the TransLink notice. Expand the full agency list to investigate other disruptions. Try the TransLink development cost charge calculator. Change a hypothetical building near Carvolth from 29 to 30 square metres per apartment and see how a qualifying exemption affects the developer’s total. Open a sampled Halifax or Carvolth Exchange stop. Compare the agency’s predicted arrival and the first saved vehicle sighting against the same scheduled arrival. A bus seen near a terminal may still be waiting. The report cannot establish when passengers boarded or when the bus left. Expand saved predictions for individual times or choose a sighting in the daily graph.
 Try Route monitor, choose Montréal and enter 55. Compare scheduled trips across seven days and check the saved stop predictions. Select London to search street names in service notices. Explore the World map by place or choose two towns in England timetables. One published file may cover several routes, so check the source for a direct connection. The separate Canadian transit-feed directory searches MobilityData catalogue entries by provider and community. The catalogue status is not a live availability check, and each agency sets the terms for its underlying feed. Choose a window around the timetable to count early, nearby and late sightings once per comparable visit.
 Open Finland trains, choose Tampere and follow a train through its route. Change the timing window to see how many recorded arrivals fall inside it. The striped bars show estimates.
 In Missed connection, try Late arrival. A four-minute delay takes the wait from two to thirteen minutes. The bus you catch leaves fifteen minutes later. Replace the example with your own times or start with a vehicle sighting.
 <!-- /coolcode:guide -->
+
+## [Compare cities](https://coolcode.ca/transitreceipt/?view=compare)
+
+Which share of recorded bus departures fell between one minute early and five minutes late? Choose a shared calendar month and a second reference month. The two cards show percentage-point changes within each city. The full Edmonton history also shows months without Winnipeg observations. A blank bar is missing information.
+
+The [City of Edmonton bus on-time series](https://data.edmonton.ca/d/sfwk-p9kr) publishes monthly fractions for bus trips at timing points. The [keyless JSON resource](https://data.edmonton.ca/resource/sfwk-p9kr.json) supplies the reporting period and proportion. Convert the proportion to a percentage. The source supplies neither a trip count nor separate early and late counts. Contains information licensed under the [Open Government Licence – Edmonton](https://data.edmonton.ca/stories/s/Open-Government-Licence-Edmonton/msh8-if28/).
+
+The [Winnipeg Transit archive](https://data.winnipeg.ca/d/cymk-nyei) has a [keyless file directory](https://data.winnipeg.ca/resource/cymk-nyei.json). Monthly ZIPs contain GPS departure logs. A positive deviation means early. Above 60 seconds counts as early, below −300 counts as late and both boundary seconds are inside the window. Count each usable stop departure once. Weight the system share by the number of departures. A bus can contribute many stops. Rows missing usable deviations or outside the local month are excluded. GPS and transmission errors may remain. Contains information licensed under the [Open Government Licence – Winnipeg](https://data.winnipeg.ca/open-data-licence).
+
+For the Winnipeg breakdown, route numbers and the first recorded route name in each monthly file identify the service. Saturday and Sunday are weekend days. The local scheduled time determines the band beginning at 00:00, 06:00, 10:00, 15:00 or 19:00. Comparing stop-level records with a timing-point series cannot establish a system ranking. No arrival predictions, Halifax or Langley sightings, or missed-connection assumptions enter either percentage.
+
+The existing hourly collection calls scripts/performance.py through scripts/world.py. Each due check refreshes Edmonton and adds the latest missing common Winnipeg month. The job checks daily during historical backfill and weekly once caught up. It downloads at most one Winnipeg month per check. The archive is validated against source row counts, day totals and route totals before publishing. A failed check leaves the previous edition in place. The independent data/world/performance.json has a UTC checked timestamp. Only monthly aggregates and route labels are committed. No new credentials are needed. The visitor loads that file on opening the tab and all filtering stays local. Shared URLs contain the month, reference month, chart range and optional route, day group, metric and time slot.
 
 ## [Missed connection](https://coolcode.ca/transitreceipt/?view=connection)
 

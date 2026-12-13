@@ -1,10 +1,11 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Transit Receipt · Bus arrivals, route history and transit networks · CoolCode</title><meta name="description" content="{{DESCRIPTION}}"><meta name="coolcode-tool" content="{{TOOL_ID}}"><link rel="icon" href="./ticket.svg"><link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./world.css">{{VISIT_COUNTER}}<link rel="canonical" href="https://coolcode.ca/transitreceipt/">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Transit Receipt · Bus arrivals, route history and transit networks · CoolCode</title><meta name="description" content="{{DESCRIPTION}}"><meta name="coolcode-tool" content="{{TOOL_ID}}"><link rel="icon" href="./ticket.svg"><link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./world.css"><link rel="stylesheet" href="./compare.css">{{VISIT_COUNTER}}<link rel="canonical" href="https://coolcode.ca/transitreceipt/">
 </head>
 <body><a class="skip" href="#explorer">Skip to receipts</a><header class="top"><a class="brand" href="https://coolcode.ca/">CoolCode<span>.ca</span></a><nav aria-label="Page"><a href="./feeds/">Canadian feed directory</a><a href="#method">Sources & method</a><a href="{{SOURCE_URL}}">Source code</a></nav></header>
 <main>
 <nav id="world-tabs" aria-label="Transit tools">
 <a data-view="receipts" href="./" aria-current="page">Stop receipts</a>
+<a data-view="compare" href="?view=compare">Compare cities</a>
 <a data-view="connection" href="?view=connection">Missed connection</a>
 <a data-view="routes" href="?view=routes">Route monitor</a>
 <a data-view="networks" href="?view=networks">World map</a>
@@ -51,6 +52,49 @@
 <section class="related"><h2>More receipts</h2><a href="https://coolcode.ca/transitreceipt/">Transit Receipt</a><a href="https://coolcode.ca/tidereceipt/">Tide Receipt</a><a href="https://coolcode.ca/gridreceipt/">Grid Receipt</a><a href="https://coolcode.ca/forecastreceipt/">Forecast Receipt</a><a href="https://coolcode.ca/releasereceipt/">Release Receipt</a></section>
 </div>
 <div id="world" hidden>
+<section id="compare" hidden>
+<p class="eyebrow">Transit Receipt · Compare cities</p>
+<h2>How often did buses leave on time?</h2>
+<p>Use the same window in both cities. A bus can leave up to <strong>one minute early</strong> or <strong>five minutes late</strong> and still count as on time.</p>
+<p class="date" role="status" id="cp-status">Reading the saved departure records…</p>
+<div id="cp-board" hidden>
+<div class="cp-tools">
+<label>Shared month<select id="cp-month"></select></label>
+<label>Compare with<select id="cp-base"></select></label>
+<div class="band"><button id="cp-year">A year earlier</button><button id="cp-latest">Latest pair</button></div>
+</div>
+<div class="cp-cards" id="cp-cards" aria-live="polite"></div>
+<p class="note">Winnipeg counts recorded departures at stops. Edmonton publishes a rate for departures at selected timing points. Different stops and counting methods make this a comparison of trends. It cannot rank entire transit systems.</p>
+<div class="sheet" id="cp-history">
+<h3>Did both cities change in the same direction?</h3>
+<p id="cp-insight"></p>
+<div class="band"><span class="cp-key">Winnipeg</span><span class="cp-key second">Edmonton</span><label>Show<select id="cp-span"><option value="12">Last 12 shared months</option><option value="all">All shared months</option><option value="edmonton">Full Edmonton series</option></select></label></div>
+<p class="note">Choose a shared month to explore it. Each bar runs from 0 to 100%. Missing records appear as a dash.</p>
+<div id="cp-trend"></div>
+</div>
+<div id="cp-detail" class="sheet">
+<p class="eyebrow">Winnipeg · Recorded stop departures</p>
+<h3>When does the schedule slip?</h3>
+<p id="cp-selected"></p>
+<div class="cp-tools"><label>Route<select id="cp-route"></select></label>
+<label>Days<select id="cp-days"><option value="both">Every day</option><option value="0">Monday to Friday</option><option value="1">Saturday and Sunday</option></select></label>
+<label>Highlight<select id="cp-highlight"><option value="late">More than 5 min late</option><option value="early">More than 1 min early</option><option value="inside">Inside the window</option></select></label></div>
+<div id="cp-summary" role="status"></div>
+<p id="cp-prior" class="note"></p>
+<div id="cp-times"></div>
+<p id="cp-mix"></p>
+<p class="note">Select a time band to see the split. A route number and name can cover different service patterns over time. Times follow local scheduled departure. A trip can contribute many stops. The route controls affect only this Winnipeg breakdown.</p>
+</div>
+<div class="band"><a id="cp-share">Link to this comparison</a><button id="cp-reset">Reset</button></div>
+</div>
+<details><summary>Where do these figures come from?</summary>
+<p>Winnipeg Transit records departure deviations using onboard GPS. Each usable row counts once. A deviation above 60 seconds means early. Below −300 means late. The dates are local calendar days, so a holiday on Monday belongs to the Monday to Friday group. Missing or invalid observations are excluded. GPS errors and transmission gaps can affect the result.</p>
+<p>Edmonton Transit Service publishes monthly percentages. The dataset does not supply the number of trips or separate early and late counts. The two columns use the same time window but sample different stops. Neither city series uses forecasts, passenger counts or the vehicle sightings in Stop receipts.</p>
+<p>Source files are collected by CoolCode. The filters work in this page. Shared links contain only the selected comparison settings.</p>
+<p><a href="https://data.winnipeg.ca/d/cymk-nyei">Winnipeg Transit On-Time Performance Data Archive</a> · Contains information licensed under the <a href="https://data.winnipeg.ca/open-data-licence">Open Government Licence – Winnipeg</a>.</p>
+<p><a href="https://data.edmonton.ca/d/sfwk-p9kr">Edmonton Bus On-Time Performance</a> · Contains information licensed under the <a href="https://data.edmonton.ca/stories/s/Open-Government-Licence-Edmonton/msh8-if28/">Open Government Licence – Edmonton</a>.</p>
+</details>
+</section>
 <section id="connection" hidden>
 <p class="eyebrow">MISSED CONNECTION</p>
 <h2>How much longer did you wait?</h2>
@@ -162,6 +206,6 @@
 <p>Each request asks for 15 recent and 15 upcoming trains in each direction. One train may serve multiple calls. For public stops we show arrivals or departures, plus the first departure and last arrival. We subtract scheduled time from the recorded time or current estimate. The time gained or lost compares the first and last recorded bars shown. This tab saves no history. Check <a href="https://junalahdot.fintraffic.fi/" rel="noreferrer">Fintraffic departures</a> before travelling.</p></details>
 <p class="note">© <a href="https://www.digitraffic.fi/en/railway-traffic/" rel="noreferrer">Fintraffic / digitraffic.fi</a> · <a href="https://creativecommons.org/licenses/by/4.0/" rel="noreferrer">CC BY 4.0</a>. CoolCode filters the passenger calls and calculates timing differences and counts. <a href="https://www.digitraffic.fi/en/terms-of-service/" rel="noreferrer">Source terms</a>.</p>
 </section>
-<p class="note">Route monitor, World map and England timetables use saved files from CoolCode. Finland trains requests live station data from Fintraffic. Shared links include public identifiers.</p>
+<p class="note">Compare cities, Route monitor, World map and England timetables use saved files from CoolCode. Finland trains requests live station data from Fintraffic. Shared links include public identifiers.</p>
 </div>
 </main><footer><span>By Jeffrey Dyer</span>{{ISSUE_LINK}}<a href="{{SOURCE_URL}}">Repository & setup</a></footer><script type="module" src="./app.mjs"></script><script type="module" src="./world.mjs"></script></body></html>

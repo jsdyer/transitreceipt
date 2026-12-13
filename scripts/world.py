@@ -272,6 +272,15 @@ def run():
             except Exception as exc:
                 # Never echo request URLs, headers, response bodies or exception messages.
                 print('::warning::Skipped', name, type(exc).__name__, getattr(exc,'code',0), flush=True)
+    # These two municipal series have their own clock and failure boundary.
+    try:
+        from performance import refresh
+        comparison = refresh(previous('performance'), request)
+        if comparison:
+            dump('performance', comparison)
+            print('Updated bus performance',len(comparison['rows']),flush=True)
+    except Exception as exc:
+        print('::warning::Keeping earlier bus performance',type(exc).__name__,flush=True)
     sources={}
     for k in ('nyc','london','stm','sto','directory','operators','england'):
         d=previous(k)
