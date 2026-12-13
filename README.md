@@ -10,7 +10,18 @@ Each build opens with a dated stop example from the recent dashboard. When a sav
 Open a recent trip to see saved service alerts beside the vehicle sighting. Langley comparison downloads include the TransLink notice. Expand the full agency list to investigate other disruptions. Try the TransLink development cost charge calculator. Change a hypothetical building near Carvolth from 29 to 30 square metres per apartment and see how a qualifying exemption affects the developer’s total. Open a sampled Halifax or Carvolth Exchange stop. Compare the agency’s predicted arrival and the first saved vehicle sighting against the same scheduled arrival. A bus seen near a terminal may still be waiting. The report cannot establish when passengers boarded or when the bus left. Expand saved predictions for individual times or choose a sighting in the daily graph.
 Try Route monitor, choose Montréal and enter 55. Compare scheduled trips across seven days and check the saved stop predictions. Select London to search street names in service notices. Explore the World map by place or choose two towns in England timetables. One published file may cover several routes, so check the source for a direct connection. The separate Canadian transit-feed directory searches MobilityData catalogue entries by provider and community. The catalogue status is not a live availability check, and each agency sets the terms for its underlying feed. Choose a window around the timetable to count early, nearby and late sightings once per comparable visit.
 Open Finland trains, choose Tampere and follow a train through its route. Change the timing window to see how many recorded arrivals fall inside it. The striped bars show estimates.
+In Missed connection, try Late arrival. A four-minute delay takes the wait from two to thirteen minutes. The bus you catch leaves fifteen minutes later. Replace the example with your own times or start with a vehicle sighting.
 <!-- /coolcode:guide -->
+
+## [Missed connection](https://coolcode.ca/transitreceipt/?view=connection)
+
+Compare the scheduled transfer with your actual journey. Enter local arrival and departure times and one walk or boarding allowance in whole minutes. If you missed the first bus, use the departure you eventually caught for the final time. The calculation treats being ready at the departure second as catching that bus. Try moving the arrival one minute either way or jumping to the last arrival that would make the connection.
+
+The scheduled wait runs from scheduled arrival plus walk until planned departure. Actual waiting runs from actual arrival plus walk to the departure caught. Extra waiting equals actual wait minus scheduled wait. Departure delay instead compares the actual departure caught with the scheduled one. The difference between these measures is the incoming arrival delay. A negative difference means less waiting or an earlier departure. A plan with no viable transfer or two missed departures requires corrected input.
+
+Choose a saved stop trip with a timetable and a later sighting, then use the button next to that trip to import its arrival times. The sighting is a proxy. The walk, first departure and later departure are editable assumptions. The archive cannot tell us if anyone boarded. Calculations stay in the tab. Time differences use one local clock, each interval under 12 hours, including trips across midnight. Avoid clock changes. No new provider, schedule or credential is needed.
+
+Edit the examples in web/connection-model.mjs or the default walk, buffer and service interval on fromReceipt. Run the test commands below and publish on main.
 
 ## Langley data
 

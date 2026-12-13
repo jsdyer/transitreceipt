@@ -1,3 +1,4 @@
+import {offerReceipt} from './connection.mjs';
 import {applies} from './alerts.mjs';
 import {sightingBand, matchRows, statistics, csv, comparisons, observedVisits, relativeTime, visitClocks, visitSummary} from './model.mjs';
 import config from './config.mjs';
@@ -92,6 +93,7 @@ function chooseDay(preferred={}) {
   return loadDay(preferred);
 }
 async function loadDay(preferred={}) {
+  offerReceipt(null);
   const request=++version;
   $('result').hidden=true;
   $('export').disabled=$('older').disabled=$('newer').disabled=true;
@@ -169,6 +171,12 @@ function compare(r,history,sighting) {
   const point=history.find(h=>h.s===r).p;
   const schedule=point.schedule;
   const seen=sighting && sighting.value>Date.parse(r.captured_at)/1000 ? sighting.value : null;
+  const seconds=stamp=>arrival(stamp).slice(0,8).split(':').reduce((n,x)=>60*n+Number(x),0);
+  offerReceipt(seen!==null && schedule ? {
+    due:seconds(schedule.value),seen:seconds(seen),
+    title:route(point)+' · '+stops[r.entity].name+' · '+new Intl.DateTimeFormat('en-CA',{timeZone:catalog.agencies[agency].timezone}).format(new Date(schedule.value*1000))+' local'+(schedule.approximate?' · Approximate timetable':''),
+    credit:catalog.agencies[agency].source_notice||''
+  }:null);
   const observed=seen!==null && schedule ? seen-schedule.value : null;
   text('trip-id',route(point)+' · trip '+point.trip);
   text('answer',visitSummary(point,seen));

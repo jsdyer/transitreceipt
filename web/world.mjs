@@ -318,7 +318,7 @@ function showUK(d,requested){
   render(requested);
 }
 const tabs=[...document.querySelectorAll('#world-tabs a')];
-const panels=['routes','networks','england','finland'];
+const panels=['connection','routes','networks','england','finland'];
 const loaded=new Set();
 const originalURL=location.pathname+location.search+location.hash;
 const initial=new URLSearchParams(location.search);
@@ -333,7 +333,7 @@ async function open(id,p=new URLSearchParams()){
     if(n.dataset.view===current)n.setAttribute('aria-current','page');else n.removeAttribute('aria-current');
   }
   for(const panel of panels)$(panel).hidden=panel!==current;
-  if(current==='receipts'||loaded.has(current))return;
+  if(current==='receipts'||current==='connection'||loaded.has(current))return;
   loaded.add(current);
   if(current==='finland'){
     mountFinland({$,el,a,btn,list,opts,val},p);

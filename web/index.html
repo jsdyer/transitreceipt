@@ -5,6 +5,7 @@
 <main>
 <nav id="world-tabs" aria-label="Transit tools">
 <a data-view="receipts" href="./" aria-current="page">Stop receipts</a>
+<a data-view="connection" href="?view=connection">Missed connection</a>
 <a data-view="routes" href="?view=routes">Route monitor</a>
 <a data-view="networks" href="?view=networks">World map</a>
 <a data-view="england" href="?view=england">England timetables</a>
@@ -32,6 +33,7 @@
 <div id="result" hidden>
 <div class="plot-panel"><p class="eyebrow">FOLLOW ONE BUS</p><h3 id="plot-title" tabindex="-1"></h3>
 <label>Trip on this receipt<select id="trip"></select></label>
+<button id="cx-open" disabled>Try a connection with this sighting</button>
 <div aria-live="polite" aria-atomic="true"><p class="caption" id="trip-id"></p><h4 id="answer"></h4><ul id="timing" aria-label="Times for this trip"></ul><p id="key" class="caption"></p><div class="verdict"><p id="accuracy"></p></div></div><details id="estimates"><summary id="estimate-label">Inspect saved predictions</summary><h4 id="bar-title"></h4><p class="caption" id="bar-help"></p>
 <div id="minutes"></div></details>
 <div id="schedule-source" class="caption"></div>
@@ -49,6 +51,36 @@
 <section class="related"><h2>More receipts</h2><a href="https://coolcode.ca/transitreceipt/">Transit Receipt</a><a href="https://coolcode.ca/tidereceipt/">Tide Receipt</a><a href="https://coolcode.ca/gridreceipt/">Grid Receipt</a><a href="https://coolcode.ca/forecastreceipt/">Forecast Receipt</a><a href="https://coolcode.ca/releasereceipt/">Release Receipt</a></section>
 </div>
 <div id="world" hidden>
+<section id="connection" hidden>
+<p class="eyebrow">MISSED CONNECTION</p>
+<h2>How much longer did you wait?</h2>
+<p>A late arrival can eat up part of your wait. Compare time at the stop with how much later you left.</p>
+<div class="band" id="cx-examples"></div>
+<p class="date" id="cx-source"></p>
+<div class="world-grid">
+<div class="sheet">
+<h3>Your transfer</h3>
+<div class="cx-fields">
+<label>Scheduled arrival<input type="time" id="cx-scheduled" required step="1"></label>
+<label>Actual arrival<input type="time" id="cx-actual" required step="1"></label>
+<label>Walk to next stop (min)<input type="number" id="cx-walk" min="0" max="720" step="1" required></label>
+<label>Planned departure<input type="time" id="cx-planned" required step="1"></label>
+<label>When that bus left<input type="time" id="cx-left" required step="1"></label>
+<label>Next departure if missed<input type="time" id="cx-next" required step="1"></label>
+</div>
+<p class="note">Enter local times for one journey. Include any boarding buffer in the walk. For a missed connection, enter the actual departure you caught in the last box.</p>
+<div class="band"><button id="cx-earlier">Arrive 1 min earlier</button><button id="cx-later">Arrive 1 min later</button><button id="cx-cutoff">Try the cutoff</button></div>
+</div>
+<div class="sheet" role="status" id="cx-result"></div>
+</div>
+<p id="cx-credit" class="note" hidden></p>
+<details><summary>Where these times come from</summary>
+<p>The planned and actual waits each start after the transfer walk and end at departure. Equal readiness and departure times count as a catch. The last box can stand for a later service if you missed several buses.</p>
+<p>Use a saved trip to borrow its scheduled arrival and the first later vehicle sighting. That sighting may happen before you step off. Outgoing bus times and the walk in that exercise are editable assumptions. Transit Receipt does not observe passenger transfers or confirm departures.</p>
+<p>Each leg must be shorter than 12 hours. We treat an earlier clock reading for the following bus as the next day. Avoid journeys spanning a clock change. Times stay in this tab and are cleared on reload.</p>
+</details>
+</section>
+
 <section id="routes" hidden>
 <p class="eyebrow">Transit Receipt · Route monitor</p><h2>What did the agency report?</h2>
 <div class="cities" id="cities" role="group" aria-label="Choose a network"></div>

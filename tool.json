@@ -1,7 +1,7 @@
 {
   "id": "transitreceipt",
   "title": "Transit Receipt",
-  "description": "Compare Halifax and Langley bus predictions with sightings, follow live Finnish trains and explore transit networks worldwide.",
+  "description": "Compare Halifax and Langley bus predictions with sightings, calculate extra waiting after a missed connection, follow Finnish trains and explore transit networks.",
   "category": "places",
   "tags": [
     "transit",
@@ -34,7 +34,9 @@
     "trains",
     "Fintraffic",
     "Helsinki",
-    "Digitraffic"
+    "Digitraffic",
+    "missed connection",
+    "transfer wait"
   ],
   "icon": "history",
   "url": "/transitreceipt/",
