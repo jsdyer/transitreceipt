@@ -1,3 +1,4 @@
+import {mountFinland} from './finland.mjs';
 import {fold,routes,byName,series,feedLabels,feeds,country,regionalCounts,nearest,files,sum,busCounts} from './world-model.mjs';
 const $=id=>document.getElementById(id), val=id=>$(id).value;
 const el=(tag,text,cls)=>{
@@ -317,7 +318,7 @@ function showUK(d,requested){
   render(requested);
 }
 const tabs=[...document.querySelectorAll('#world-tabs a')];
-const panels=['routes','networks','england'];
+const panels=['routes','networks','england','finland'];
 const loaded=new Set();
 const originalURL=location.pathname+location.search+location.hash;
 const initial=new URLSearchParams(location.search);
@@ -334,6 +335,10 @@ async function open(id,p=new URLSearchParams()){
   for(const panel of panels)$(panel).hidden=panel!==current;
   if(current==='receipts'||loaded.has(current))return;
   loaded.add(current);
+  if(current==='finland'){
+    mountFinland({$,el,a,btn,list,opts,val},p);
+    return;
+  }
   if(current==='routes'){
     await loadCity(Object.hasOwn(cities,p.get('city'))?p.get('city'):'stm',p.get('route'));
     return;
@@ -353,7 +358,8 @@ for(const t of tabs)t.onclick=e=>{
   e.preventDefault();
   const id=t.dataset.view;
   const target=id==='receipts'?(initial.has('view')?location.pathname:originalURL):url({view:id,city:id==='routes'?city:null});
-  history.pushState(null,'',target);open(id);
+  const link=id==='finland'&&!$('fi-board').hidden?$('fi-share').href:target;
+  history.pushState(null,'',link);open(id);
 };
 function restore(){
   const p=new URLSearchParams(location.search);

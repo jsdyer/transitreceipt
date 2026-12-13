@@ -8,6 +8,7 @@
 <a data-view="routes" href="?view=routes">Route monitor</a>
 <a data-view="networks" href="?view=networks">World map</a>
 <a data-view="england" href="?view=england">England timetables</a>
+<a data-view="finland" href="?view=finland" title="Opens a live Fintraffic board">Finland trains</a>
 </nav>
 <div id="original"><section class="hero"><div><p class="eyebrow" id="eyebrow">ARCHIVED BUS PREDICTIONS</p><h1><img class="ticket-mark" src="./ticket.svg" width="72" height="72" alt="">{{TITLE}}</h1><p class="intro">Compare the scheduled arrival, the agency’s prediction and the first vehicle report near the stop. A bus can be nearby before passengers board.</p><a href="?agency=halifax#explorer">Halifax stops</a> · <a href="?agency=translink#explorer">TransLink in Langley</a> · <a href="#service-history" id="open-alerts">Service alert history</a> · <a href="./stops/">All stops by date</a> · <a href="./development-charges/">What do developers pay TransLink?</a></div><aside class="ticket" aria-label="Example from the retained archive"><!-- stop-example --></aside></section>
 <section class="status-strip" aria-live="polite"><p id="status">Loading saved source data…</p><p id="coverage"></p></section>
@@ -44,7 +45,7 @@
 <div class="metrics"><article><span>Trips with sightings</span><strong id="matched">—</strong><small id="matched-help">Saved predictions with later evidence</small></article><article><span id="mae-label">Mean absolute difference</span><strong id="mae">—</strong><small id="mae-help">Available after outcomes arrive</small></article><article><span id="bias-label">Mean signed difference</span><strong id="bias">—</strong><small id="bias-help"></small></article></div>
 <label>Show trips<select id="filter"><option value="all">All trips</option><option value="matched">With a sighting</option><option value="pending">Without a sighting</option></select></label>
 <p id="empty" class="notice" hidden></p><div class="table-wrap"><table><caption id="table-caption">First sighting compared with each estimate</caption><thead><tr><th id="target-heading">Route and trip</th><th>Predicted</th><th id="observed-heading">Observed</th><th id="difference-heading">Difference</th><th>Time ahead</th><th>Evidence</th></tr></thead><tbody id="rows"></tbody></table></div><p id="table-note" class="caption"></p></div></div></section>
-<section id="method" class="method"><div><p class="eyebrow">READ THE RECEIPT</p><h2>What counts as a sighting?</h2><div id="explanation"></div></div><aside><h3>Sources & collection</h3><p><span id="archive-count"></span> · Archive opened <span id="archive-date"></span>. <a href="./data/archive.json" download>Download archive index</a></p><ul id="sources"></ul><p id="cadence"></p><p>Data is collected by the repository workflow. This page reads saved public data; choosing a stop and date loads that part of the archive. CoolCode records aggregate page opens, without filter values.</p><a href="./data/index.json" download>Download recent 14-day data</a></aside></section>
+<section id="method" class="method"><div><p class="eyebrow">READ THE RECEIPT</p><h2>What counts as a sighting?</h2><div id="explanation"></div></div><aside><h3>Sources & collection</h3><p><span id="archive-count"></span> · Archive opened <span id="archive-date"></span>. <a href="./data/archive.json" download>Download archive index</a></p><ul id="sources"></ul><p id="cadence"></p><p>The repository workflow collects the stop archive. Choosing a stop and date loads that part of the archive. The Finland trains tab contacts Fintraffic directly. CoolCode records aggregate page opens, without filter values.</p><a href="./data/index.json" download>Download recent 14-day data</a></aside></section>
 <section class="related"><h2>More receipts</h2><a href="https://coolcode.ca/transitreceipt/">Transit Receipt</a><a href="https://coolcode.ca/tidereceipt/">Tide Receipt</a><a href="https://coolcode.ca/gridreceipt/">Grid Receipt</a><a href="https://coolcode.ca/forecastreceipt/">Forecast Receipt</a><a href="https://coolcode.ca/releasereceipt/">Release Receipt</a></section>
 </div>
 <div id="world" hidden>
@@ -98,6 +99,37 @@
 </div>
 <p class="note">Department for Transport · <a href="https://data.bus-data.dft.gov.uk/timetable/">Bus Open Data Service</a>. Contains public sector information licensed under the <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/">Open Government Licence v3.0</a>. Check the operator’s timetable before travelling.</p>
 </section>
-<p class="note">Your filters stay in this tab. Only the saved files are requested from CoolCode. Shared links contain public route or feed identifiers. Source links open the publisher’s website.</p>
+<section id="finland" hidden>
+<p class="eyebrow">Transit Receipt · Finland trains</p><h2>Where did a train lose or make up time?</h2>
+<p>Choose a station and follow a passenger train from stop to stop. Compare recorded times with its timetable. Times are local to Finland.</p>
+<p class="note">Opening this tab loads the station list and a train board from Fintraffic. Only the station code goes into the train request. Text searches and filters stay in your browser.</p>
+<form id="fi-controls" hidden>
+<div class="query">
+<label>Find a station<input type="search" id="fi-search" placeholder="Try Turku or KAP" autocomplete="off"></label>
+<label>Passenger station<select id="fi-station"></select></label>
+<button type="submit" id="fi-load">Load trains</button>
+</div>
+<div class="band" id="fi-presets" role="group" aria-label="Quick station choices"></div>
+</form>
+<p class="date" id="fi-date" role="status"></p>
+<div id="fi-board" hidden>
+<div class="query">
+<label>Station board<select id="fi-event"><option value="ARRIVAL">Arrivals</option><option value="DEPARTURE">Departures</option></select></label>
+<label>Service<select id="fi-category"><option value="">Both train types</option><option>Commuter</option><option>Long-distance</option></select></label>
+<label>Count as close to schedule<select id="fi-window"><option value="1">Within 1 minute</option><option value="3">Within 3 minutes</option><option value="5" selected>Within 5 minutes</option><option value="10">Within 10 minutes</option></select></label>
+</div>
+<div class="band"><strong id="fi-summary" role="status"></strong><a id="fi-share">Link to this station board</a></div>
+<p class="note">Scroll up for earlier trains or down for later ones. Select a train to see its stops. The list shows scheduled times. Only recorded times count toward the summary. This small sample changes throughout the day.</p>
+<div class="split">
+<div id="fi-list" class="pick-list" role="group" aria-label="Trains calling at this station"></div>
+<article id="fi-card" class="sheet" tabindex="-1"></article>
+</div>
+</div>
+<details><summary>How do these times compare with Canadian bus receipts?</summary>
+<p>Start with the same question in both tabs. How many trips fall within your chosen number of minutes either side of the timetable? Fintraffic reports train events at stations. Halifax and Langley use saved bus sightings near stops. The samples and measurements differ, so avoid ranking the services.</p>
+<p>Each request asks for 15 recent and 15 upcoming trains in each direction. One train may serve multiple calls. For public stops we show arrivals or departures, plus the first departure and last arrival. We subtract scheduled time from the recorded time or current estimate. The time gained or lost compares the first and last recorded bars shown. This tab saves no history. Check <a href="https://junalahdot.fintraffic.fi/" rel="noreferrer">Fintraffic departures</a> before travelling.</p></details>
+<p class="note">© <a href="https://www.digitraffic.fi/en/railway-traffic/" rel="noreferrer">Fintraffic / digitraffic.fi</a> · <a href="https://creativecommons.org/licenses/by/4.0/" rel="noreferrer">CC BY 4.0</a>. CoolCode filters the passenger calls and calculates timing differences and counts. <a href="https://www.digitraffic.fi/en/terms-of-service/" rel="noreferrer">Source terms</a>.</p>
+</section>
+<p class="note">Route monitor, World map and England timetables use saved files from CoolCode. Finland trains requests live station data from Fintraffic. Shared links include public identifiers.</p>
 </div>
 </main><footer><span>By Jeffrey Dyer</span>{{ISSUE_LINK}}<a href="{{SOURCE_URL}}">Repository & setup</a></footer><script type="module" src="./app.mjs"></script><script type="module" src="./world.mjs"></script></body></html>

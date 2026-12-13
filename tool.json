@@ -1,7 +1,7 @@
 {
   "id": "transitreceipt",
   "title": "Transit Receipt",
-  "description": "Compare Halifax and Langley bus predictions with sightings, explore four more transit networks and find timetables around the world.",
+  "description": "Compare Halifax and Langley bus predictions with sightings, follow live Finnish trains and explore transit networks worldwide.",
   "category": "places",
   "tags": [
     "transit",
@@ -29,7 +29,12 @@
     "STM",
     "MTA",
     "England",
-    "BODS"
+    "BODS",
+    "Finland",
+    "trains",
+    "Fintraffic",
+    "Helsinki",
+    "Digitraffic"
   ],
   "icon": "history",
   "url": "/transitreceipt/",
@@ -41,8 +46,8 @@
     "title": "Canadian transit data feeds by provider"
   },
   "data_info": {
-    "mode": "snapshot",
-    "detail": "Canadian stop receipts, Québec timetables, New York bus counts, London service changes and directory data from MobilityData, Transitland and England’s Bus Open Data Service.",
-    "cadence": "Hourly samples. Weekly timetable and directory checks."
+    "mode": "mixed",
+    "detail": "Canadian stop receipts, route samples, transit directories and live Finnish train boards from Fintraffic.",
+    "cadence": "Hourly samples. Weekly timetable and directory checks. Finnish trains on request."
   }
 }

@@ -8,6 +8,48 @@ from playwright.sync_api import sync_playwright
 ROOT=Path(__file__).resolve().parents[1]
 class Quiet(SimpleHTTPRequestHandler):
     def log_message(self,*args):pass
+def check_finland(page):
+    # Test both recorded and projected calls without any upstream network access.
+    seen=[]
+    def trains(route):
+        seen.append(route.request.url)
+        if route.request.url.endswith('/stations'):
+            return route.fulfill(json=[dict(countryCode='FI',passengerTraffic=True,
+                stationName=name,stationShortCode=code) for code,name in [('HKI','Helsinki'),('KÄP','Käpylä')]])
+        assert route.request.headers['digitraffic-user'].startswith('CoolCode/')
+        def stop(code,t,kind='actualTime'):
+            return dict(stationShortCode=code,commercialStop=True,trainStopping=True,
+                type='DEPARTURE' if code=='HKI' else 'ARRIVAL',
+                scheduledTime='2026-06-01T10:'+t+':00Z',**{kind:'2026-06-01T10:'+t+':08Z'})
+        return route.fulfill(json=[dict(trainNumber=n,trainCategory='Commuter',trainType='HL',
+            timeTableRows=[stop('HKI','01'),stop('KÄP','12',kind)])
+            for n,kind in enumerate(['actualTime','liveEstimateTime'],1)])
+    api='https://rata.digitraffic.fi/**'
+    page.route(api,trains)
+    try:
+        page.click('[data-view=finland]')
+        page.wait_for_selector('#fi-board')
+        page.select_option('#fi-event','DEPARTURE')
+        page.wait_for_selector('#fi-card h3')
+        assert '2 of 2' in page.inner_text('#fi-summary')
+        page.fill('#fi-search','kapyla')
+        assert page.input_value('#fi-station')=='KÄP'
+        assert len(seen)==2
+        page.click('#fi-load')
+        page.wait_for_selector('#fi-date:has-text("Käpylä · Checked")')
+        page.select_option('#fi-event','ARRIVAL')
+        assert '1 of 1' in page.inner_text('#fi-summary')
+        page.locator('#fi-list button').last.click()
+        assert 'Estimate' in page.inner_text('#fi-card')
+        assert 'K%C3%84P' in seen[-1]
+        assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+        page.click('[data-view=routes]')
+        page.click('[data-view=finland]')
+        assert page.input_value('#fi-station')=='KÄP'
+        assert len(seen)==3
+    finally:
+        page.unroute(api,trains)
+
 def check_charges(page,base):
     for width in (320,1200):
         page.set_viewport_size({'width':width,'height':900})
@@ -162,6 +204,7 @@ def main():
                     page.locator('#route-card h3').wait_for()
                     assert 'London' in page.inner_text('#route-card h3')
                     assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+                    check_finland(page)
                 assert not errors,errors;browser.close()
         finally:server.shutdown()
 if __name__=='__main__':main()

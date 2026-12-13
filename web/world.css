@@ -56,3 +56,22 @@
 }
 
 #world .band input[type=checkbox]{width:1rem;display:inline-block;vertical-align:middle;margin-right:.45rem;accent-color:#0c6373}
+
+#fi-controls label, #finland label {min-width:0}
+#fi-controls #fi-load {min-height:2.75rem}
+#finland .fi-trail {margin:1rem 0;padding:0;list-style:none;font-variant-numeric:tabular-nums}
+#finland .fi-trail li {display:grid;grid-template-columns:minmax(0,1fr) minmax(3rem,1.15fr) minmax(0,1fr);gap:.6rem;align-items:center;padding:.65rem .4rem;margin:0;border-top:1px solid #dbe5eb;line-height:1.32}
+#finland .fi-trail .fi-here {background:#edf5f7;box-shadow:inset 3px 0 0 #157688}
+#finland .fi-trail small {display:block;margin-top:.15rem}
+#finland .fi-trail li div:last-child {text-align:right}
+#finland .fi-scale {position:relative;height:.92rem;background:#eff2f4}
+#finland .fi-scale::after {content:'';position:absolute;left:50%;height:140%;top:-20%;border-left:1px solid #173d50}
+#finland .fi-scale i {position:absolute;top:0;height:100%}
+#finland .early {background:#0b7786;right:50%}
+#finland .late {background:#b54a20;left:50%}
+#finland .estimate {background-image:repeating-linear-gradient(125deg,transparent 0 3px,#ffffffb0 3px 6px)}
+@media(max-width:760px){
+ #world-tabs a:last-child {grid-column:1/-1}
+ #finland .fi-trail li {grid-template-columns:1fr 1fr;font-size:.91rem}
+ #finland .fi-scale {grid-column:1/-1;grid-row:2;height:.63rem}
+}

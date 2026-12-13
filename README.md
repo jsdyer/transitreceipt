@@ -9,6 +9,7 @@ Each build opens with a dated stop example from the recent dashboard. When a sav
 <!-- coolcode:guide -->
 Open a recent trip to see saved service alerts beside the vehicle sighting. Langley comparison downloads include the TransLink notice. Expand the full agency list to investigate other disruptions. Try the TransLink development cost charge calculator. Change a hypothetical building near Carvolth from 29 to 30 square metres per apartment and see how a qualifying exemption affects the developer’s total. Open a sampled Halifax or Carvolth Exchange stop. Compare the agency’s predicted arrival and the first saved vehicle sighting against the same scheduled arrival. A bus seen near a terminal may still be waiting. The report cannot establish when passengers boarded or when the bus left. Expand saved predictions for individual times or choose a sighting in the daily graph.
 Try Route monitor, choose Montréal and enter 55. Compare scheduled trips across seven days and check the saved stop predictions. Select London to search street names in service notices. Explore the World map by place or choose two towns in England timetables. One published file may cover several routes, so check the source for a direct connection. The separate Canadian transit-feed directory searches MobilityData catalogue entries by provider and community. The catalogue status is not a live availability check, and each agency sets the terms for its underlying feed. Choose a window around the timetable to count early, nearby and late sightings once per comparable visit.
+Open Finland trains, choose Tampere and follow a train through its route. Change the timing window to see how many recorded arrivals fall inside it. The striped bars show estimates.
 <!-- /coolcode:guide -->
 
 ## Langley data
@@ -30,6 +31,14 @@ Review the linked bylaw register each January and the accounts on publication. U
 Once per sampling window the collector reads the [Halifax Transit alerts](https://gtfs.halifax.ca/realtime/Alert/Alerts.pb) and the [TransLink service alerts feed](https://www.translink.ca/about-us/doing-business-with-translink/app-developer-resources/gtfs/gtfs-realtime) where configured. A full feed issued within 24 hours is saved separately with its hash, issue time, capture time, selected English text, periods and restrictions. Each new prediction references its window’s snapshot. The archive retains revisions, including empty feeds. An unavailable feed leaves the bus sampling intact.
 
 The trip view checks the first later sighting, falling back to the prediction. It matches any complete selector with all its stated fields and an applicable period (inclusive start, exclusive end, unbounded where omitted). Unresolved selectors remain in the agency list. The list may include planned work. A match gives context only. Sampling can miss short notices, and older receipts have no retroactive alert coverage.
+
+## Finland trains
+
+[Open the Tampere board](https://coolcode.ca/transitreceipt/?view=finland&station=TPE). Opening this tab asks [Fintraffic / digitraffic.fi](https://www.digitraffic.fi/en/railway-traffic/) for the passenger station list and one current board. The board defaults to Helsinki when no station is specified. Load trains or choose a shortcut to request a new board. Other controls run locally. The station link preserves the station and direction, and shows current trains when reopened. Times use Europe/Helsinki even across midnight.
+
+The keyless browser client identifies itself with the Digitraffic-User header. It uses [station metadata](https://rata.digitraffic.fi/api/v1/metadata/stations) and the [station timetable endpoint](https://rata.digitraffic.fi/api/v1/live-trains/station/TPE?arrived_trains=15&arriving_trains=15&departed_trains=15&departing_trains=15&train_categories=Commuter,Long-distance). Requests cover recent and upcoming passenger trains in both directions. The result is a changing local sample. No polling, archive or repository credentials are used for these boards.
+
+© Fintraffic / digitraffic.fi, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), [terms](https://www.digitraffic.fi/en/terms-of-service/). CoolCode filters for commercial stops, converts timestamps, computes signed seconds against the schedule and counts recorded calls within a symmetric inclusive window. Cancellations, estimates and timetable-only rows are excluded from that count. Endpoints of each trip remain visible in either direction. Differences in sampling and stop evidence preclude treating the Canadian and Finnish counts as equivalent performance measures.
 
 ## Additional transit networks
 
@@ -98,7 +107,7 @@ The ten-minute transit sample requires a grace period longer than its execution 
 
 ## Privacy
 
-Visitors load public saved data from this site. Filtering and CSV export run in the browser without accounts, storage or upstream API calls. The shared CoolCode counter records aggregate page opens without filter values. Source collection happens in GitHub Actions.
+The archive and directories load saved public data collected by GitHub Actions. Opening Finland trains contacts Fintraffic from the visitor’s browser and sends the selected public station code, with no credentials or referrer. Typed text, filters and CSV export stay in the browser. The shared CoolCode counter records aggregate page opens without filter values.
 
 ## Sources and attribution
 
