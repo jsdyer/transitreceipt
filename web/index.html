@@ -1,24 +1,75 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Transit Receipt · Bus arrivals, route history and transit networks · CoolCode</title><meta name="description" content="{{DESCRIPTION}}"><meta name="coolcode-tool" content="{{TOOL_ID}}"><link rel="icon" href="./ticket.svg"><link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./world.css"><link rel="stylesheet" href="./compare.css"><link rel="stylesheet" href="./errors.css">{{VISIT_COUNTER}}<link rel="canonical" href="https://coolcode.ca/transitreceipt/">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Transit Receipt · Bus on-time performance by city · CoolCode</title><meta name="description" content="{{DESCRIPTION}}"><meta name="coolcode-tool" content="{{TOOL_ID}}"><link rel="icon" href="./ticket.svg"><link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./world.css"><link rel="stylesheet" href="./compare.css"><link rel="stylesheet" href="./errors.css"><link rel="stylesheet" href="./rider.css">{{VISIT_COUNTER}}<link rel="canonical" href="https://coolcode.ca/transitreceipt/">
 </head>
-<body><a class="skip" href="#explorer">Skip to receipts</a><header class="top"><a class="brand" href="https://coolcode.ca/">CoolCode<span>.ca</span></a><nav aria-label="Page"><a href="./feeds/">Canadian feed directory</a><a href="#method">Sources & method</a><a href="{{SOURCE_URL}}">Source code</a></nav></header>
+<body>
+<a class="skip" href="#explorer">Skip to bus times</a>
+<header class="top">
+  <a class="brand" href="https://coolcode.ca/">CoolCode<span>.ca</span></a>
+  <details id="more-tools">
+    <summary>More transit tools</summary>
+    <nav id="world-tabs" aria-label="Transit tools">
+      <a data-view="receipts" href="./" aria-current="page">Bus times</a>
+      <a data-view="compare" href="?view=compare">Compare cities</a>
+      <a data-view="connection" href="?view=connection">Missed connection calculator</a>
+      <a data-view="routes" href="?view=routes">Route monitor</a>
+      <a data-view="networks" href="?view=networks">World map</a>
+      <a data-view="england" href="?view=england">England timetables</a>
+      <a data-view="finland" href="?view=finland">Finland trains</a>
+      <a href="./stops/">Saved stop estimates</a>
+      <a href="./feeds/">Canadian feed directory</a>
+      <a href="./development-charges/">TransLink development charges</a>
+    </nav>
+  </details>
+</header>
 <main>
-<nav id="world-tabs" aria-label="Transit tools">
-<a data-view="receipts" href="./" aria-current="page">Stop receipts</a>
-<a data-view="compare" href="?view=compare">Compare cities</a>
-<a data-view="connection" href="?view=connection">Missed connection</a>
-<a data-view="routes" href="?view=routes">Route monitor</a>
-<a data-view="networks" href="?view=networks">World map</a>
-<a data-view="england" href="?view=england">England timetables</a>
-<a data-view="finland" href="?view=finland" title="Opens a live Fintraffic board">Finland trains</a>
-</nav>
-<div id="original"><section class="hero"><div><p class="eyebrow" id="eyebrow">ARCHIVED BUS PREDICTIONS</p><h1><img class="ticket-mark" src="./ticket.svg" width="72" height="72" alt="">{{TITLE}}</h1><p class="intro">Compare the scheduled arrival, the agency’s prediction and the first vehicle report near the stop. A bus can be nearby before passengers board.</p><a href="?agency=halifax#explorer">Halifax stops</a> · <a href="?agency=translink#explorer">TransLink in Langley</a> · <a href="#service-history" id="open-alerts">Service alert history</a> · <a href="./stops/">All stops by date</a> · <a href="./development-charges/">What do developers pay TransLink?</a></div><aside class="ticket" aria-label="Example from the retained archive"><!-- stop-example --></aside></section>
-<section class="status-strip" aria-live="polite"><p id="status">Loading saved source data…</p><p id="coverage"></p></section>
-<section id="explorer" class="explorer"><div class="section-head"><div><p class="eyebrow">STOP ARCHIVE</p><h2>Choose a stop and saved time</h2></div><button disabled id="export" type="button">Download comparison CSV</button></div>
-<p class="notice" id="translink-notice"><strong>Langley stop data</strong><br><span><!-- translink-notice --></span></p>
-<p><a id="error-example" href="?agency=halifax&amp;entity=halifax%3A6107&amp;day=2026-12-04&amp;bin=0#errors">How early or late was my bus?</a> Try 10 visits at Halifax stop 6107 on Dec 4, 2026.</p>
-<!-- timing-examples --><div id="agencies" role="group" aria-label="Transit agency"></div>
-<p id="scope"></p><p id="sample" class="caption"></p>
+<div id="original">
+<section id="explorer" class="rider" aria-labelledby="question">
+  <a class="identity" href="./"><img class="ticket-mark" src="./ticket.svg" width="36" height="36" alt="">{{TITLE}}</a>
+  <h1 id="question">How often did buses leave on time?</h1>
+  <nav class="city-choice" aria-label="Choose a city">
+    <a href="./" data-place="winnipeg">Winnipeg</a>
+    <a href="?city=edmonton" data-place="edmonton">Edmonton</a>
+    <a href="?agency=halifax" data-place="halifax">Halifax</a>
+    <a href="?agency=translink" data-place="translink">Langley</a>
+  </nav>
+  <p id="rider-status" role="status">Looking up bus times…</p>
+  <noscript>Enable JavaScript for the interactive results or <a href="./stops/">browse the saved stops</a>.</noscript>
+  <div id="departures" hidden>
+    <div class="pickers">
+      <label id="line-field">Bus route<select id="line"></select></label>
+      <label>Month<select id="period"></select></label>
+    </div>
+    <article class="answer-card" aria-live="polite" aria-atomic="true">
+      <p class="overline" id="result-label"></p>
+      <h2 id="headline"></h2>
+      <p id="window-rule">A bus counts as on time if it leaves up to <b>1 minute early</b> or <b>5 minutes late</b>.</p>
+      <div id="breakdown"></div>
+      <p id="coverage-note"></p>
+    </article>
+    <div class="after-card"><details id="about-results"><summary>Where do these numbers come from?</summary>
+      <p id="sample-note"></p><p id="source-note"></p>
+      <p id="rule-example">For a bus due at 8:00 am, departures from 7:59 through 8:05 count as on time.</p>
+      <p>These are historical results. They cannot predict your next bus.</p>
+      <p id="record-source"></p>
+    </details><a id="compare-more" href="?view=compare">Compare months and cities</a></div>
+  </div>
+  <div id="local-stops" hidden>
+    <article class="answer-card local-card">
+      <div id="local-answer" aria-live="polite" aria-atomic="true"></div>
+      <a id="agency-link" class="official" rel="noreferrer"></a>
+      <details id="estimate-info" hidden><summary>What did the estimate mean?</summary><div id="estimate-copy"></div></details>
+    </article>
+    <div class="after-card"><a id="open-alerts" href="#service-history">Past service alerts</a><a id="stop-directory" href="./stops/">Browse stops by date</a></div>
+    <p id="translink-notice" class="credit" hidden><span><!-- translink-notice --></span></p>
+  </div>
+</section>
+<details id="archive-tools" class="archive-tools" hidden>
+<summary>Explore saved estimates and vehicle reports</summary>
+<div class="archive-body">
+<p class="archive-note">These are historical estimates. A vehicle report tells us where a bus was at a particular moment. Neither tells us exactly when it arrived or left.</p>
+<section class="explorer" id="archive">
+<div class="section-head"><h2>Find a saved estimate</h2><button disabled id="export" type="button">Download CSV</button></div>
+<p id="load" role="status"></p>
 <details id="service-history"><summary>Browse saved service alerts</summary>
 <p>Choose a sampling window for the agency above. Search all notices in that snapshot, including future work. A linked bus is an example from the monitored stops. Gaps between checks can hide changes.</p>
 <div class="filters"><label>Snapshot saved (UTC)<select id="alert-date"></select></label><label>Find a notice, stop or route ID<input id="alert-search" type="search"></label><label><input type="checkbox" id="alert-hits"> With a matching bus example</label></div>
@@ -26,26 +77,29 @@
 <div id="browse" hidden>
 <div class="filters">
 <label>Stop or bay<select id="entity"></select></label>
-<label>Local date saved<select id="day"></select></label>
+<label>Date<select id="day"></select></label>
 <label>Hour<select id="hour"></select></label>
-<label>Saved time<select id="receipt"></select></label>
+<label>Estimate saved at<select id="receipt"></select></label>
 </div>
-<div class="step"><button id="older">← Older</button><button id="newer">Newer →</button><button id="jump">Find a bus with a sighting</button><a href="#errors">Compare predictions for this day</a><a id="permalink">Link to this receipt</a></div>
-<p id="observed-example"></p><p id="load" role="status"></p>
+<div class="step"><button id="older">← Older</button><button id="newer">Newer →</button><button id="jump">Find a bus with a vehicle report</button><a id="day-chart" href="#errors">Compare this day’s reports</a><a id="permalink">Share this trip</a></div>
+
 <div id="result" hidden>
-<div class="plot-panel"><p class="eyebrow">FOLLOW ONE BUS</p><h3 id="plot-title" tabindex="-1"></h3>
-<label>Trip on this receipt<select id="trip"></select></label>
-<button id="cx-open" disabled>Try a connection with this sighting</button>
-<div aria-live="polite" aria-atomic="true"><p class="caption" id="trip-id"></p><h4 id="answer"></h4><ul id="timing" aria-label="Times for this trip"></ul><p id="key" class="caption"></p><div class="verdict"><p id="accuracy"></p></div></div><details id="estimates"><summary id="estimate-label">Inspect saved predictions</summary><h4 id="bar-title"></h4><p class="caption" id="bar-help"></p>
+<div class="plot-panel"><p class="eyebrow">SAVED ESTIMATE</p><h3 id="plot-title" tabindex="-1"></h3>
+<label>Bus<select id="trip"></select></label>
+
+<div aria-live="polite" aria-atomic="true"><h4 id="answer"></h4><div class="verdict"><p id="accuracy"></p></div></div>
+<button id="cx-open" hidden disabled>Use this time in a hypothetical transfer</button>
+<details id="timing-detail"><summary>Timetable and estimate details</summary><p class="caption" id="trip-id"></p><ul id="timing" aria-label="Times for this trip"></ul><p id="key" class="caption"></p><details id="estimates"><summary id="estimate-label">Inspect saved predictions</summary><h4 id="bar-title"></h4><p class="caption" id="bar-help"></p>
 <div id="minutes"></div></details>
 <div id="schedule-source" class="caption"></div>
-<section id="alerts" aria-label="Archived service alerts"></section>
+
 <details id="history"><summary>How the arrival estimate changed</summary>
-<p id="trend" aria-live="polite"></p><div id="chart"></div><p class="caption" id="chart-caption"></p></details></div>
+<p id="trend" aria-live="polite"></p><div id="chart"></div><p class="caption" id="chart-caption"></p></details></details><details id="trip-alerts"><summary>Service alerts at the time</summary><section id="alerts" aria-label="Archived service alerts"></section></details></div>
+<details id="report-chart"><summary>Compare vehicle reports with estimates</summary>
 <section id="errors" aria-labelledby="error-title" tabindex="-1">
 <p class="eyebrow" id="error-stop"></p>
-<h3 id="error-title">How early or late was my bus?</h3>
-<p>Compare the first saved sighting with the prediction and timetable for the same visits. A bus seen at a terminal may still be waiting to board passengers.</p>
+<h3 id="error-title">When did the bus report its position?</h3>
+<p>A sighting is the first saved vehicle report at or near this stop. The chart compares its time with the agency’s estimate or timetable. This cannot measure actual arrival delays.</p>
 <div class="error-controls">
 <label>Prediction lead time<select id="error-lead"></select></label>
 <label>Stop on trip<select id="error-position"><option value="all">All visits</option><option value="later">Exclude sequence 1</option><option value="start">Sequence 1 only</option></select></label>
@@ -78,22 +132,28 @@
 </details>
 <div class="error-actions"><a id="error-share">Link to this chart</a><button id="error-reset">Reset filters</button></div>
 <details id="error-list"><summary id="error-selected"></summary><div id="error-rows"></div></details>
-</section>
-<section class="daily"><h3 id="day-title"></h3><p id="day-summary"></p><label>Count sightings within <select id="tolerance"><option value="0">the exact second</option><option value="1">1 minute</option><option value="3">3 minutes</option><option value="5" selected>5 minutes</option><option value="10">10 minutes</option></select> of schedule</label>
-<p id="window-summary"></p><div id="day-counts"></div><div id="visits"></div><p class="caption">Each visit counts once on this local capture date. Exact means the same second. The agency may use a wider on-time window. Missing sightings stay out of the comparison.</p><a id="stop-link">Other dates at this stop</a> · <a href="https://coolcode.ca/connections/transit-weather/">Compare bus timing with rain and snow</a></section>
-<div class="receipt-meta" id="receipt-meta"></div>
+</section></details>
+<details id="daily-report"><summary>More comparisons for this day</summary><section class="daily"><h3 id="day-title"></h3><p id="day-summary"></p><label>Count sightings within <select id="tolerance"><option value="0">the exact second</option><option value="1">1 minute</option><option value="3">3 minutes</option><option value="5" selected>5 minutes</option><option value="10">10 minutes</option></select> of schedule</label>
+<p id="window-summary"></p><div id="day-counts"></div><div id="visits"></div><p class="caption">Each visit counts once on this local capture date. Exact means the same second. The agency may use a wider on-time window. Missing sightings stay out of the comparison.</p><a id="stop-link">Other dates at this stop</a> · <a href="https://coolcode.ca/connections/transit-weather/">Compare bus timing with rain and snow</a></section></details>
+<details id="raw-data"><summary>Source records and calculations</summary><div class="receipt-meta" id="receipt-meta"></div>
 <h3>How close were the predictions at this saved time?</h3>
 <div class="metrics"><article><span>Trips with sightings</span><strong id="matched">—</strong><small id="matched-help">Saved predictions with later evidence</small></article><article><span id="mae-label">Mean absolute difference</span><strong id="mae">—</strong><small id="mae-help">Available after outcomes arrive</small></article><article><span id="bias-label">Mean signed difference</span><strong id="bias">—</strong><small id="bias-help"></small></article></div>
 <label>Show trips<select id="filter"><option value="all">All trips</option><option value="matched">With a sighting</option><option value="pending">Without a sighting</option></select></label>
-<p id="empty" class="notice" hidden></p><div class="table-wrap"><table><caption id="table-caption">First sighting compared with each estimate</caption><thead><tr><th id="target-heading">Route and trip</th><th>Predicted</th><th id="observed-heading">Observed</th><th id="difference-heading">Difference</th><th>Time ahead</th><th>Evidence</th></tr></thead><tbody id="rows"></tbody></table></div><p id="table-note" class="caption"></p></div></div></section>
+<p id="empty" class="notice" hidden></p><div class="table-wrap"><table><caption id="table-caption">First sighting compared with each estimate</caption><thead><tr><th id="target-heading">Route and trip</th><th>Predicted</th><th id="observed-heading">Observed</th><th id="difference-heading">Difference</th><th>Time ahead</th><th>Evidence</th></tr></thead><tbody id="rows"></tbody></table></div><p id="table-note" class="caption"></p></details></div></div></section>
+<details id="research"><summary>Examples, sources and collection notes</summary>
+<p><a id="error-example" href="?agency=halifax&amp;entity=halifax%3A6107&amp;day=2026-12-04&amp;bin=0#errors">Compare 10 vehicle reports with Halifax estimates</a></p>
+<div class="example-details"><!-- stop-example --></div>
+<!-- timing-examples -->
+<section class="status-strip"><p id="status"></p><p id="coverage"></p></section>
+<p id="scope"></p><p id="sample" class="caption"></p>
 <section id="method" class="method"><div><p class="eyebrow">READ THE RECEIPT</p><h2>What counts as a sighting?</h2><div id="explanation"></div></div><aside><h3>Sources & collection</h3><p><span id="archive-count"></span> · Archive opened <span id="archive-date"></span>. <a href="./data/archive.json" download>Download archive index</a></p><ul id="sources"></ul><p id="cadence"></p><p>The repository workflow collects the stop archive. Choosing a stop and date loads that part of the archive. The Finland trains tab contacts Fintraffic directly. CoolCode records aggregate page opens, without filter values.</p><a href="./data/index.json" download>Download recent 14-day data</a></aside></section>
-<section class="related"><h2>More receipts</h2><a href="https://coolcode.ca/transitreceipt/">Transit Receipt</a><a href="https://coolcode.ca/tidereceipt/">Tide Receipt</a><a href="https://coolcode.ca/gridreceipt/">Grid Receipt</a><a href="https://coolcode.ca/forecastreceipt/">Forecast Receipt</a><a href="https://coolcode.ca/releasereceipt/">Release Receipt</a></section>
+</details></div></details><details class="also"><summary>Related tools</summary><section class="related"><h2>More receipts</h2><a href="https://coolcode.ca/transitreceipt/">Transit Receipt</a><a href="https://coolcode.ca/tidereceipt/">Tide Receipt</a><a href="https://coolcode.ca/gridreceipt/">Grid Receipt</a><a href="https://coolcode.ca/forecastreceipt/">Forecast Receipt</a><a href="https://coolcode.ca/releasereceipt/">Release Receipt</a></section></details>
 </div>
 <div id="world" hidden>
 <section id="compare" hidden>
 <p class="eyebrow">Transit Receipt · Compare cities</p>
 <h2>How often did buses leave on time?</h2>
-<p>Use the same window in both cities. A bus can leave up to <strong>one minute early</strong> or <strong>five minutes late</strong> and still count as on time.</p>
+<p>Winnipeg counts a bus as on time if it leaves up to <strong>one minute early</strong> or <strong>five minutes late</strong>. Edmonton supplies its own percentage.</p>
 <p class="date" role="status" id="cp-status">Reading the saved departure records…</p>
 <div id="cp-board" hidden>
 <div class="cp-tools">
@@ -127,7 +187,7 @@
 </div>
 <details><summary>Where do these figures come from?</summary>
 <p>Winnipeg Transit records departure deviations using onboard GPS. Each usable row counts once. A deviation above 60 seconds means early. Below −300 means late. The dates are local calendar days, so a holiday on Monday belongs to the Monday to Friday group. Missing or invalid observations are excluded. GPS errors and transmission gaps can affect the result.</p>
-<p>Edmonton Transit Service publishes monthly percentages. The dataset does not supply the number of trips or separate early and late counts. The two columns use the same time window but sample different stops. Neither city series uses forecasts, passenger counts or the vehicle sightings in Stop receipts.</p>
+<p>Edmonton Transit Service publishes monthly percentages. The dataset does not supply the number of trips or separate early and late counts. The <a href="https://data.edmonton.ca/api/views/sfwk-p9kr.json">city’s notes</a> disagree on whether a bus may leave one minute early, so we show the percentage as published. Neither city series uses forecasts, passenger counts or the vehicle sightings in saved stop estimates.</p>
 <p>Source files are collected by CoolCode. The filters work in this page. Shared links contain only the selected comparison settings.</p>
 <p><a href="https://data.winnipeg.ca/d/cymk-nyei">Winnipeg Transit On-Time Performance Data Archive</a> · Contains information licensed under the <a href="https://data.winnipeg.ca/open-data-licence">Open Government Licence – Winnipeg</a>.</p>
 <p><a href="https://data.edmonton.ca/d/sfwk-p9kr">Edmonton Bus On-Time Performance</a> · Contains information licensed under the <a href="https://data.edmonton.ca/stories/s/Open-Government-Licence-Edmonton/msh8-if28/">Open Government Licence – Edmonton</a>.</p>
@@ -246,4 +306,4 @@
 </section>
 <p class="note">Compare cities, Route monitor, World map and England timetables use saved files from CoolCode. Finland trains requests live station data from Fintraffic. Shared links include public identifiers.</p>
 </div>
-</main><footer><span>By Jeffrey Dyer</span>{{ISSUE_LINK}}<a href="{{SOURCE_URL}}">Repository & setup</a></footer><script type="module" src="./app.mjs"></script><script type="module" src="./world.mjs"></script></body></html>
+</main><footer><span>By Jeffrey Dyer</span><a href="#method">Sources &amp; method</a>{{ISSUE_LINK}}<a href="{{SOURCE_URL}}">Repository & setup</a></footer><script type="module" src="./app.mjs"></script><script type="module" src="./world.mjs"></script></body></html>

@@ -7,7 +7,7 @@ from pathlib import Path
 import re
 import shutil
 import tempfile
-from urllib.parse import urlsplit
+from urllib.parse import urlencode, urlsplit
 from feed_pages import build_feeds
 from zoneinfo import ZoneInfo
 
@@ -45,7 +45,6 @@ def metadata(root=ROOT):
 
 def timing_examples(data, agencies):
     """Link a real early and late sighting when each exists in the recent edition."""
-    from urllib.parse import urlencode
     links = {}
     for receipt in data["receipts"]:
         agency = receipt["entity"].split(":", 1)[0]
@@ -65,7 +64,7 @@ def timing_examples(data, agencies):
                                    receipt=receipt["id"], target=point["target"]))
             label = f'{abs(gap)//60} min {abs(gap)%60} sec {direction}' if gap else 'Exact timetable match'
             label = label.replace(' early', ' before schedule').replace(' late', ' after schedule')
-            links[direction] = f'<a href="?{escape(query)}#explorer">{escape(settings["name"])} · {label} · {day}</a>'
+            links[direction] = f'<a href="?{escape(query)}#explorer">{escape(settings["name"])} · Vehicle report {label} · {day}</a>'
     return '<p class="examples"><strong>Try a recorded sighting</strong> '+ ' · '.join(
         links[k] for k in ("early","exact","late") if k in links) + '</p>' if links else ''
 
@@ -125,12 +124,15 @@ def example_markup(receipt, point, observed, agencies):
     if observed:
         source += f' · <a href="./{escape(observed["file"], quote=True)}">Vehicle sighting</a>'
     action = "Inspect this stop comparison" if observed else "Inspect this saved prediction"
+    local_day = datetime.fromisoformat(receipt["captured_at"].replace("Z","+00:00")).astimezone(zone).date()
+    query = urlencode(dict(agency=receipt["entity"].split(":", 1)[0], entity=receipt["entity"],
+                           day=local_day, receipt=receipt["id"], target=point["target"]))
     verified = "yes" if observed and point.get("schedule") else "no"
     return (
         f'<span class="ticket-label">SAVED STOP EXAMPLE · {day}</span>'
         f'<h2>{escape(receipt["label"])}</h2><p>{escape(text)}</p>'
-        f'<a id="open-example" data-observed="{verified}" href="#example-evidence" data-receipt="{escape(receipt["id"], quote=True)}" '
-        f'data-entity="{escape(receipt["entity"], quote=True)}" data-day="{datetime.fromisoformat(receipt["captured_at"].replace("Z","+00:00")).astimezone(zone).date()}" data-target="{escape(point["target"], quote=True)}">{action} ↓</a>'
+        f'<a id="open-example" data-observed="{verified}" href="?{escape(query)}#explorer" data-receipt="{escape(receipt["id"], quote=True)}" '
+        f'data-entity="{escape(receipt["entity"], quote=True)}" data-day="{local_day}" data-target="{escape(point["target"], quote=True)}">{action} ↓</a>'
         f'<details><summary>Source receipts</summary><p id="example-evidence">{source}</p></details>'
     )
 

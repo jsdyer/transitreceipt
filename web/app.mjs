@@ -1,3 +1,4 @@
+import {start,stopCity,showTrip,savedAnswer,archiveHash,exact} from './rider.mjs';
 import {showErrors} from './errors.mjs';
 import {offerReceipt} from './connection.mjs';
 import {applies} from './alerts.mjs';
@@ -27,6 +28,17 @@ async function read(file) {
 const fmt = n => n.toLocaleString('en-CA',{maximumFractionDigits:2});
 const utc = s => s?.replace('T',' ').slice(0,19)+' UTC';
 const example = $('open-example');
+const archive = $('archive-tools');
+const original = new URLSearchParams(location.search);
+let specificTrip = exact;
+// Expanding the archive or browsing service notices must not select a trip
+// for the rider. Only update the summary after a trip is deliberately chosen.
+archive.addEventListener('change',e=>{
+  if(e.target.matches('#entity,#day,#hour,#receipt,#trip')) specificTrip=true;
+},true);
+archive.addEventListener('click',e=>{
+  if(e.target.closest('#older,#newer,#jump,#visits button,#error-rows button,#open-example')) specificTrip=true;
+},true);
 let catalog, agency, stops, zone, data, rows=[], version=0;
 const current = id => $(id).value;
 const days = () => stops[current('entity')].days;
@@ -61,9 +73,8 @@ function chooseAgency(key, preferred={}) {
   agency=key;
   const a=catalog.agencies[key];
   stops=a.stops;
-  if($('service-history').open)loadWindows(preferred.alert);
   zone=new Intl.DateTimeFormat('en-GB',{timeZone:a.timezone,hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23',timeZoneName:'short'});
-  for (const b of $('agencies').children) b.setAttribute('aria-pressed',String(b.value===key));
+  if($('service-history').open)loadWindows(preferred.alert);
   const list=Object.entries(stops).sort((a,b)=>a[1].name.localeCompare(b[1].name,'en',{numeric:true}));
   const total=list.flatMap(([,s])=>s.days);
   const matched=sum(total,'matched');
@@ -76,8 +87,8 @@ function chooseAgency(key, preferred={}) {
   $('browse').hidden=!total.length;
   $('export').disabled=true;
   if (!total.length) return;
-  $('jump').disabled=!matched;
-  options('entity',list.map(([k,s])=>[k,s.name+(s.days.some(d=>d.comparison)?' · timetable sightings available':' · no timetable sightings')]),preferred.entity);
+  $('jump').hidden=!matched;
+  options('entity',list.map(([k,s])=>[k,s.name]),preferred.entity);
   if (!Object.hasOwn(stops,preferred.entity)) return selectLatest(Boolean(matched));
   else return chooseDay(preferred);
 }
@@ -90,7 +101,7 @@ function selectLatest(withMatch) {
 }
 function chooseDay(preferred={}) {
   const best=days().find(d=>d.comparison)||days().find(d=>d.matched);
-  options('day',days().map(d=>[d.day,d.day+' · '+(d.summary.compared?d.summary.compared+' visits compared':'no paired times')]),preferred.day||best?.day);
+  options('day',days().map(d=>[d.day,d.day]),preferred.day||best?.day);
   return loadDay(preferred);
 }
 async function loadDay(preferred={}) {
@@ -100,6 +111,7 @@ async function loadDay(preferred={}) {
   $('export').disabled=$('older').disabled=$('newer').disabled=true;
   $('permalink').removeAttribute('href');
   options('hour',[]); options('receipt',[]);
+  for (const id of ['timing-detail','trip-alerts','raw-data','daily-report']) $(id).open=false;
   text('load','Loading this stop…');
   try {
     const day=days().find(d=>d.day===current('day'));
@@ -111,6 +123,12 @@ async function loadDay(preferred={}) {
     data=result;
     const selected=data.receipts.find(r=>r.id===preferred.receipt) ||
       (preferred.withMatch && data.receipts.find(r=>r.hits)) || data.receipts.at(preferred.oldest ? -1 : 0);
+    if (preferred.receipt && (selected.id!==preferred.receipt ||
+        (preferred.target && !selected.items.some(p=>p.target===preferred.target)))) {
+      savedAnswer('This trip is unavailable.','Choose another date or check the agency’s schedule.');
+      text('load','This saved trip could not be found. Choose a stop or day.');
+      return false;
+    }
     const hours=[...new Set(data.receipts.map(hour))];
     options('hour',hours.map(h=>[h,h+':00–'+h+':59']),hour(selected));
     $('filter').value='all';
@@ -120,7 +138,12 @@ async function loadDay(preferred={}) {
       trend();
     }
     const localDate = new Intl.DateTimeFormat('en-CA',{timeZone:catalog.agencies[agency].timezone});
-    showErrors({data, day, agency, route, arrival, time, diff, signed, stop:stops[selected.entity].name,
+    const unavailable=!day.summary.compared;
+    $('report-chart').hidden=unavailable;
+    $('report-chart').open=!unavailable && location.hash==='#errors';
+    $('day-chart').hidden=unavailable;
+    $('daily-report').hidden=unavailable;
+    if(!unavailable) showErrors({data, day, agency, route, arrival, time, diff, signed, stop:stops[selected.entity].name,
       dateOf:seconds => localDate.format(new Date(seconds * 1000)),
       preferred, openVisit({receipt,point}) {
         $('hour').value=hour(receipt);
@@ -129,17 +152,21 @@ async function loadDay(preferred={}) {
         trend();
         $('plot-title').focus();
       }});
-    if (preferred.receipt && preferred.receipt!==selected.id) text('load','That receipt was unavailable. Showing another saved time.');
+
     return true;
   } catch (e) {
-    if (version===request) text('load','Could not open this stop. Try another date or reload the page.');
+    if (version===request) {
+      text('load','Could not open this stop. Try another date or reload the page.');
+      savedAnswer('This stop could not be loaded.','Try another date or check the agency’s schedule.');
+      console.error(e);
+    }
     return false;
   }
 }
 function chooseHour(id) {
   const list=data.receipts.filter(r=>hour(r)===current('hour'));
   id ||= list.find(r=>r.hits)?.id;
-  options('receipt',list.map(r=>[r.id,time(r.captured_at)+' · '+r.items.length+' trip'+(r.items.length===1?'':'s')+(r.hits?' · '+r.hits+' matched':'')]),id);
+  options('receipt',list.map(r=>[r.id,time(r.captured_at)+' · '+r.items.length+' trip'+(r.items.length===1?'':'s')]),id);
   render();
 }
 function step(delta) {
@@ -190,10 +217,13 @@ function compare(r,history,sighting) {
   }:null);
   const observed=seen!==null && schedule ? seen-schedule.value : null;
   text('trip-id',route(point)+' · trip '+point.trip);
-  text('answer',visitSummary(point,seen));
+  text('answer',seen===null?'Actual arrival time unknown':visitSummary(point,seen));
+  $('cx-open').hidden=seen===null||!schedule;
+  $('jump').hidden=!days().some(d=>d.matched)||seen!==null;
+  if (seen===null) $('estimates').open=false;
   const explanation=$('accuracy');
   if (seen===null) {
-    explanation.textContent='We have an arrival estimate. No later vehicle report matched this visit, so we cannot tell when the bus arrived or left. Gaps in sampling are common.';
+    explanation.textContent='This time came from the transit agency’s estimate. We didn’t record the bus at this stop. We can’t say whether it arrived early, on time or late.';
   } else {
     const vehicle=sighting.vehicle?'Bus '+sighting.vehicle:'The bus';
     const report=sighting.method==='GPS encounter'
@@ -213,13 +243,14 @@ function compare(r,history,sighting) {
   const graphRows=$('timing');
   graphRows.replaceChildren();
   for (const {kind,label,value,offset} of clocks) {
+    if (value===null) continue;
     const row=el('li'), clock=el('div');
     row.className='clock '+kind;
-    const day=value===null?'':date.format(new Date(value*1000));
-    const stamp=value===null?(kind==='seen'?'No match':'Unavailable'):(day===savedDay?'':day+' · ')+arrival(value);
+    const day=date.format(new Date(value*1000));
+    const stamp=(day===savedDay?'':day+' · ')+arrival(value);
     clock.append(el('span',label),el('strong',stamp));
     row.append(clock);
-    if (offset!==null) {
+    if (seen!==null && offset!==null) {
       const track=el('div'),bar=el('i');
       track.className='scale';
       track.setAttribute('aria-hidden','true');
@@ -230,10 +261,10 @@ function compare(r,history,sighting) {
     }
     graphRows.append(row);
   }
-  text('key',schedule?'The centre line marks scheduled arrival. Left is earlier and right is later.':'No matching timetable was available for this trip.');
+  text('key',seen===null?'These times describe the plan and the estimate only.':schedule?'The centre line marks scheduled arrival. Left is earlier and right is later.':'No matching timetable was available for this trip.');
   const bars=comparisons(history,point,seen).filter(b=>b.receipt);
   const identical=bars.length>1 && bars.every(b=>b.seconds===bars[0].seconds);
-  $('estimates').hidden=!bars.length;
+  $('estimates').hidden=seen===null||!bars.length;
   text('estimate-label',bars.length+' saved prediction'+(bars.length===1?'':'s')+(identical?' · all gave the same difference':'')+' · inspect individual times');
   text('bar-title',seen!==null?'Sighting compared with each prediction':'Predictions compared with the timetable');
   text('bar-help',seen!==null?'Each row compares the sighting with one estimate. Zero means that prediction matched the sighting. Positive means the sighting came later than predicted.':
@@ -310,13 +341,6 @@ function compare(r,history,sighting) {
     }})));
   }
   panel.append(el('p',fmt(summary.visits-summary.compared)+' visits lack a usable sighting and timetable pair and are excluded from the graph.'));
-  const examples=$('observed-example');
-  examples.replaceChildren();
-  if (observed===null) {
-    const nearest=days().find(d=>d.comparison);
-    if (nearest) examples.append(link('See a sighting at this stop on '+nearest.day,url({agency,entity:r.entity,day:nearest.day,...nearest.comparison})),document.createTextNode(' · '));
-    if (example?.dataset.observed==='yes') examples.append(link('Open the featured timetable sighting',url({agency:example.dataset.entity.split(':')[0],entity:example.dataset.entity,day:example.dataset.day,receipt:example.dataset.receipt,target:example.dataset.target})));
-  }
   $('stop-link').href='./stops/'+r.entity.replace(':','-')+'/';
   $('stop-link').nextElementSibling.href='https://coolcode.ca/connections/transit-weather/?'+new URLSearchParams({stop:r.entity});
 }
@@ -468,7 +492,7 @@ async function loadWindows(preferred) {
 $('alert-search').oninput = renderWindow;
 $('alert-hits').onchange = renderWindow;
 $('alert-date').onchange = () => loadWindow();
-$('open-alerts').onclick = () => ($('service-history').open = true);
+
 $('service-history').ontoggle = () => {
   if (agency && $('service-history').open) {
     const q = new URLSearchParams(location.search);
@@ -554,7 +578,17 @@ function trend() {
   const first=history[0].p.value, last=history.at(-1).p.value;
   const sighting=data.observations[r.entity+'|'+target];
   compare(r,history,sighting);
-  showAlerts(r,history.find(x=>x.s.id===r.id).p,sighting);
+  const point=history.find(x=>x.s.id===r.id).p;
+  const label=agency==='translink'&&!point.public_route?'':route(point);
+  if (specificTrip){
+    text('question','Was this bus on time?');
+    showTrip({r,point,observation:sighting,zone:catalog.agencies[agency].timezone,stop:stops[r.entity].name,route:label});
+  }
+  ++alertVersion;
+  $('alerts').replaceChildren();
+  const expand=()=>{if ($('trip-alerts').open && !$('alerts').childElementCount) showAlerts(r,point,sighting);};
+  $('trip-alerts').ontoggle=expand;
+  expand();
   text('trend',history.length===1?'One estimate saved on this local date.':
     history.length+' estimates on this local date. First to last, the arrival estimate was '+diff(last-first)+'.');
   const early=Math.min(...history.map(h=>h.p.value)), late=Math.max(...history.map(h=>h.p.value));
@@ -588,10 +622,10 @@ function render() {
   const i=data.receipts.indexOf(r);
   $('older').disabled=i===data.receipts.length-1 && current('day')===days().at(-1).day;
   $('newer').disabled=i===0 && current('day')===days()[0].day;
-  text('load','Receipt '+(i+1)+' of '+data.receipts.length+' on '+current('day')+', newest first.');
+  text('load','');
   text('plot-title',stops[r.entity].name+' · Predictions saved '+time(r.captured_at)+' on '+current('day').replaceAll('-','‑'));
   const ranked=[...all].sort((a,b)=>Number(b.observed!==null && !!b.schedule)-Number(a.observed!==null && !!a.schedule)||Number(b.observed!==null)-Number(a.observed!==null));
-  options('trip',ranked.map(p=>[p.target,route(p)+' · '+(p.observed===null?'no sighting':'sighting saved')+' · trip '+p.trip+' · predicted '+arrival(p.value)]),current('trip'));
+  options('trip',ranked.map(p=>[p.target,route(p)+' · estimated '+arrival(p.value)]),current('trip'));
   trend();
   text('matched',stats.count+' / '+stats.total);
   text('mae',stats.count?fmt(stats.mae)+' min':'—');
@@ -612,8 +646,8 @@ function render() {
     name.append(el('small','Trip '+p.trip+(p.public_route?' · feed ID '+p.route:'')));
     const evidence=el('td');
     if (p.evidence) evidence.append(link(p.evidence.method,'./'+p.evidence.file));
-    else evidence.textContent='No match';
-    const cells=[name,el('td',dated(p.value)),el('td',p.observed===null?'No sighting':dated(p.observed)),
+    else evidence.textContent='No vehicle report';
+    const cells=[name,el('td',dated(p.value)),el('td',p.observed===null?'Unknown':dated(p.observed)),
       el('td',p.error===null?'Unknown':p.error===0?'Same time':diff(p.observed-p.value)),el('td',fmt(p.lead*60)+' min'),evidence];
     cells.forEach((td,i)=>{td.dataset.label=headings[i];tr.append(td);});
     $('rows').append(tr);
@@ -622,6 +656,7 @@ function render() {
   text('empty','No trips match this filter. Choose All trips.');
   text('table-note','Times use the local stop clock. CSV includes timetable comparisons when available. The error column is sighting minus estimate in minutes. Lead is in hours.');
   $('result').hidden=false;
+
 }
 $('tolerance').onchange=trend;
 $('entity').onchange=()=>chooseDay();
@@ -647,28 +682,62 @@ async function init() {
   const checked=catalog.collection.checked_at;
   text('status',((Date.now()-Date.parse(checked))/3600000>config.staleHours?'Collection overdue. ':'')+'Last checked '+utc(checked));
   text('coverage',catalog.collection.providers.map(p=>p.name+' · '+p.status).join(' / '));
-  for (const [key,a] of Object.entries(catalog.agencies)) {
-    const b=el('button',a.name);
-    b.value=key;
-    b.append(el('small',fmt(sum(Object.values(a.stops).flatMap(s=>s.days),'count'))+' saved prediction receipts'));
-    b.onclick=()=>chooseAgency(key);
-    $('agencies').append(b);
+  const query=Object.fromEntries(original);
+  const a=catalog.agencies[stopCity];
+  if(!a)throw Error('Archive unavailable');
+  if ((original.has('receipt') || original.has('target')) &&
+      (!query.entity || !query.day || !query.receipt || (original.has('target') && !query.target))) {
+    savedAnswer('This trip link is incomplete.','Choose a stop and date from the stop directory.');
+    archive.hidden=true;
+    return;
   }
-  const query=Object.fromEntries(new URLSearchParams(location.search));
-  if (Object.hasOwn(catalog.agencies,query.agency)) chooseAgency(query.agency,query);
-  else chooseAgency(example?.dataset.entity.split(':')[0]||Object.keys(catalog.agencies)[0],example?.dataset);
+  if (query.entity && (!Object.hasOwn(a.stops,query.entity) ||
+      (query.day && !a.stops[query.entity].days.some(d=>d.day===query.day)))) {
+    savedAnswer('This stop or date is unavailable.','Choose a different date from the stop directory.');
+    archive.hidden=true;
+    return;
+  }
+  await chooseAgency(stopCity,query);
   if(location.hash==='#service-history'){
     $('service-history').open=true;
     $('service-history').scrollIntoView();
   }
+  if(location.hash==='#method')$('method').scrollIntoView();
+  if(location.hash==='#day-title' && !$('daily-report').hidden){
+    $('daily-report').open=true;
+    $('day-title').scrollIntoView();
+  }
   example?.addEventListener('click',async event=>{
-    event.preventDefault();
     const {entity,day,receipt,target}=example.dataset;
-    if (!await chooseAgency(entity.split(':')[0],{entity,day,receipt,target})) return;
-    const focus=$('plot-title');
-    focus.tabIndex=-1;
-    focus.focus({preventScroll:true});
-    focus.scrollIntoView({block:'center',behavior:'instant'});
+    if(entity.split(':')[0]!==agency)return;
+    event.preventDefault();
+    if (!await chooseAgency(agency,{entity,day,receipt,target})) return;
+    $('plot-title').focus();
   });
 }
-init().catch(error=>{console.error(error);text('status','The archive could not load. Reload or use the repository archive.');});
+start();
+const methodLink=document.querySelector('footer a[href="#method"]');
+if (stopCity) {
+  function load(){
+    init().catch(error=>{
+      console.error(error);
+      text('load','Could not load saved estimates. Please try again.');
+      savedAnswer('The archive is unavailable.','Check the agency’s schedule for current information.');
+    });
+  }
+  function reveal(){
+    if(archiveHash()){
+      archive.open=true;
+      if(location.hash==='#errors') $('report-chart').open=true;
+      if(location.hash==='#method') $('research').open=true;
+      if(location.hash==='#service-history') $('service-history').open=true;
+    }
+  }
+  reveal();
+  window.addEventListener('hashchange',reveal);
+  if(archive.open || specificTrip) load();
+  else archive.addEventListener('toggle',load,{once:true});
+} else {
+  methodLink.href='#about-results';
+  methodLink.onclick=()=>{$('about-results').open=true;};
+}

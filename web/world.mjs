@@ -317,18 +317,17 @@ function showUK(d,requested){
   };
   render(requested);
 }
-const tabs=[...document.querySelectorAll('#world-tabs a')];
+const tabs=[...document.querySelectorAll('#world-tabs a[data-view]')];
 const panels=['compare','connection','routes','networks','england','finland'];
 const loaded=new Set();
-const originalURL=location.pathname+location.search+location.hash;
-const initial=new URLSearchParams(location.search);
+let originalURL=location.pathname;
 let current;
 async function open(id,p=new URLSearchParams()){
   current=panels.includes(id)?id:'receipts';
   $('original').hidden=current!=='receipts';
   $('world').hidden=current==='receipts';
   document.querySelector('.skip').href=current==='receipts'?'#explorer':'#world';
-  document.querySelector('a[href="#method"]').hidden=current!=='receipts';
+  document.querySelector('footer a[href^="#"]').hidden=current!=='receipts';
   for(const n of tabs){
     if(n.dataset.view===current)n.setAttribute('aria-current','page');else n.removeAttribute('aria-current');
   }
@@ -366,10 +365,14 @@ async function open(id,p=new URLSearchParams()){
 for(const t of tabs)t.onclick=e=>{
   if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
   e.preventDefault();
+  $('more-tools').open=false;
   const id=t.dataset.view;
-  const target=id==='receipts'?(initial.has('view')?location.pathname:originalURL):url({view:id,city:id==='routes'?city:null});
+  if(current==='receipts')originalURL=location.pathname+location.search+location.hash;
+  const target=id==='receipts'?originalURL:url({view:id,city:id==='routes'?city:null});
   const link=id==='compare'&&!$('cp-board').hidden?$('cp-share').href:id==='finland'&&!$('fi-board').hidden?$('fi-share').href:target;
   history.pushState(null,'',link);open(id);
+  window.scrollTo({top:0,behavior:'instant'});
+  $('more-tools').querySelector('summary').focus({preventScroll:true});
 };
 function restore(){
   const p=new URLSearchParams(location.search);
@@ -377,3 +380,13 @@ function restore(){
   open(p.get('view'),p);
 }
 window.addEventListener('popstate',restore);restore();
+
+document.addEventListener('click',e=>{
+  if (!$('more-tools').contains(e.target)) $('more-tools').open=false;
+});
+$('more-tools').addEventListener('keydown',e=>{
+  if (e.key==='Escape') {
+    $('more-tools').open=false;
+    $('more-tools').querySelector('summary').focus();
+  }
+});

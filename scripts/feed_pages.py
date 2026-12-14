@@ -1,19 +1,23 @@
 """Create a source-attributed index of Canadian transit-feed providers."""
 from collections import defaultdict
-from common import TRANSLINK_NOTICE
+from datetime import date
 import hashlib
 from html import escape
 import json
 from pathlib import Path
+import re
+from urllib.parse import urlencode
 import xml.etree.ElementTree as ET
+
+from common import TRANSLINK_NOTICE
 
 BASE = 'https://coolcode.ca/transitreceipt/'
 NOTICE = f'<p class="notice">{escape(TRANSLINK_NOTICE)}</p>'
 
 
-def page(title, url, body, prefix, description=None):
+def page(title, url, body, prefix, description=None, *, styles=""):
     description = description or title + " in MobilityData’s transit feed catalogue."
-    return f'''<!doctype html><html lang="en-CA"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{escape(title)} · Transit Receipt</title><meta name="description" content="{escape(description, quote=True)}"><link rel="canonical" href="{url}"><link rel="icon" href="{prefix}ticket.svg"><link rel="stylesheet" href="{prefix}style.css"><script defer src="/assets/tool-metrics.js" referrerpolicy="no-referrer"></script></head><body data-tool-id="transitreceipt"><header class="directory-head"><a href="{prefix}"><img src="{prefix}ticket.svg" width="40" height="40" alt="">Transit Receipt</a><a href="https://coolcode.ca/">CoolCode.ca</a></header><main><section><h1>{escape(title)}</h1>{body}<p>No CoolCode account · No ads · <a href="/about/#our-commitments">How CoolCode works</a></p></section></main></body></html>'''
+    return f'''<!doctype html><html lang="en-CA"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{escape(title)} · Transit Receipt</title><meta name="description" content="{escape(description, quote=True)}"><link rel="canonical" href="{url}"><link rel="icon" href="{prefix}ticket.svg"><link rel="stylesheet" href="{prefix}style.css">{styles}<script defer src="/assets/tool-metrics.js" referrerpolicy="no-referrer"></script></head><body data-tool-id="transitreceipt"><header class="directory-head"><a href="{prefix}"><img src="{prefix}ticket.svg" width="40" height="40" alt="">Transit Receipt</a><a href="https://coolcode.ca/">CoolCode.ca</a></header><main><section><h1>{escape(title)}</h1>{body}<p>No CoolCode account · No ads · <a href="/about/#our-commitments">How CoolCode works</a></p></section></main></body></html>'''
 
 
 def build_feeds(root, stage):
@@ -30,11 +34,11 @@ def build_feeds(root, stage):
         folder = directory / slug
         folder.mkdir()
         details = ''.join(f'<li>{escape(row["type"])} · {escape(row["municipality"])} · {escape(row["province"])} · {escape(row["id"])}</li>' for row in records)
-        body = f'''<p>MobilityData lists {len(records)} active feed entries for this provider in the snapshot retrieved {escape(data['retrieved'])}.</p><ul>{details}</ul><p>A catalogue status is not a live availability check. A provider may require registration or impose its own terms for an underlying feed. GTFS describes schedules, GTFS-Realtime describes live transit updates, and GBFS describes shared mobility feeds.</p><p><a href="{escape(data['source'], quote=True)}">MobilityData catalogue and licence</a> · <a href="../">Search Canadian feeds</a> · <a href="../../">Compare saved bus predictions</a></p>'''
+        body = f'''<p>MobilityData lists {len(records)} active feed entries for this provider in the snapshot retrieved {escape(data['retrieved'])}.</p><ul>{details}</ul><p>A catalogue status is not a live availability check. A provider may require registration or impose its own terms for an underlying feed. GTFS describes schedules, GTFS-Realtime describes live transit updates, and GBFS describes shared mobility feeds.</p><p><a href="{escape(data['source'], quote=True)}">MobilityData catalogue and licence</a> · <a href="../">Search Canadian feeds</a> · <a href="../../">Transit Receipt</a></p>'''
         if provider == 'TransLink Vancouver':
-            body = '<p class="notice"><a href="../../?agency=translink#explorer">Follow saved bus estimates at Carvolth Exchange in Langley →</a> · <a href="../../development-charges/">What do developers pay TransLink?</a></p>' + body
+            body = '<p class="notice"><a href="../../?agency=translink#explorer">See past estimates at Carvolth Exchange in Langley</a> · <a href="../../development-charges/">What do developers pay TransLink?</a></p>' + body
         elif provider == 'Halifax Transit':
-            body = '<p class="notice"><a href="../../?agency=halifax#explorer">Compare Halifax bus estimates with vehicle sightings →</a></p>' + body
+            body = '<p class="notice"><a href="../../?agency=halifax#explorer">See past Halifax bus estimates</a></p>' + body
         url = BASE + 'feeds/'  + slug + '/'
         (folder / 'index.html').write_text(page(provider + ' transit data', url, body, '../../'), encoding='utf-8')
         routes.append(url)
@@ -47,47 +51,99 @@ def build_feeds(root, stage):
     ET.ElementTree(sitemap).write(Path(stage) / 'sitemap.xml', encoding='utf-8', xml_declaration=True)
 
 
+# These are standalone pages. Use ordinary links and month groups without requiring JS.
+STOP_STYLES = """<style>
+main {max-width:64rem}
+main h2 {font:700 1.25rem/1.3 system-ui,sans-serif;margin-top:1.6rem}
+main details {border-bottom:1px solid var(--line)}
+main summary {cursor:pointer;font-weight:650;padding:.7rem 0}
+main .choices {list-style:none;display:grid;gap:.5rem;padding:0;margin:.25rem 0 1rem;
+  grid-template-columns:repeat(auto-fill,minmax(min(100%,16rem),1fr))}
+main .dates {grid-template-columns:repeat(auto-fill,minmax(min(100%,8rem),1fr));text-align:center}
+main ul.choices li {margin:0}
+.choices a {display:block;height:100%;padding:.65rem;background:white;border:1px solid var(--line);
+  color:var(--accent);font-weight:600;border-radius:.4rem;overflow-wrap:anywhere}
+.choices a:hover {background:var(--accent-light)}
+</style>"""
+
+# Only link to current service through the agency. Archive links use local save dates.
+AGENCY_PAGES = {
+    'halifax': ('Halifax Transit', 'Halifax Transit schedules',
+                'https://www.halifax.ca/transportation/halifax-transit/routes-schedules'),
+    'translink': ('TransLink', 'TransLink Next Bus', 'https://www.translink.ca/next-bus'),
+}
+
+
+def date_links(agency, entity, days):
+    months = defaultdict(list)
+    for day in sorted(days, key=lambda d: d['day'], reverse=True):
+        if not day.get('count'):
+            continue
+        local = date.fromisoformat(day['day'])
+        query = dict(agency=agency, entity=entity, day=day['day'])
+        query.update(day.get('comparison') or day.get('example') or {})
+        href = '../../?' + escape(urlencode(query)) + '#explorer'
+        label = f'{local:%A, %B} {local.day}, {local.year}'
+        months[local.strftime('%B %Y')].append(
+            f'<li><a href="{href}" aria-label="{label}"><time datetime="{local}">'
+            f'{local:%a, %b} {local.day}</time></a></li>')
+    if not months:
+        return '<p>No arrival estimates have been saved for this stop yet.</p>'
+    groups = []
+    for month, links in months.items():
+        expanded = ' open' if not groups else ''
+        groups.append(f'<details{expanded}><summary>{month}</summary>'
+                      f'<ul class="choices dates">{"".join(links)}</ul></details>')
+    return '<h2>When was the estimate saved?</h2><p>Choose a date in local time.</p>' + ''.join(groups)
+
+
+def stop_order(pair):
+    # Sort Bay 2 before Bay 11, and keep similarly named stops together.
+    return re.sub(r'\d+', lambda match: match.group().zfill(8), pair[1]['name'].casefold())
+
+
 def stop_pages(stage):
-    """One indexable, stable stop page with links back to local day comparisons."""
-    from urllib.parse import urlencode
-    catalog = json.loads((stage/'data/browse.json').read_text())
-    routes, links = [], []
+    """Retain each stop's public address without interpreting estimates as arrivals."""
+    catalog = json.loads((stage / 'data/browse.json').read_text())
+    routes, groups = [], []
+    index = stage / 'stops'
+    index.mkdir(exist_ok=True)
     for agency, a in catalog['agencies'].items():
-        for entity, stop in sorted(a['stops'].items()):
-            slug = entity.replace(':','-')
-            path = 'stops/'+slug+'/'
-            folder = stage/path
-            folder.mkdir(parents=True,exist_ok=True)
-            title = a['name']+' · '+stop['name']+' bus arrivals'
-            description = 'Explore saved arrival estimates at '+stop['name']+' and see where vehicle sightings can be compared with the published timetable.'
-            days = []
-            for day in stop['days']:
-                s = day['summary']
-                query = dict(agency=agency,entity=entity,day=day['day'])
-                if day.get('comparison'):
-                    query.update(day['comparison'])
-                elif day.get('example'):
-                    query.update(day['example'])
-                href = '../../?'+escape(urlencode(query))+'#explorer'
-                result = (f"{s['early']} earlier, {s['equal']} exact, {s['late']} later than timetable"
-                          if s['compared'] else 'No timetable and sighting pair')
-                days.append(f'<li><a href="{href}">{day["day"]} · {day["count"]} receipts</a> · '
-                            f'{s["compared"]} of {s["visits"]} visits compared · {result}</li>')
-            body = (f'<p>{escape(description)}</p><h2>Choose a local date</h2>'
-                    '<p>Each visit counts once per date the prediction was saved. A sighting is a sampled vehicle report. '
-                    'Gaps are common and a first sighting can follow the actual arrival. Exact means the same second. '
-                    'The transit agency may use a different on-time window.</p><ul>'+''.join(days)+'</ul>'
-                    '<p><a href="../">All sampled stops</a> · <a href="../../#method">Sources and matching rules</a></p>')
-            if agency=='translink':
-                body=NOTICE+body
-                body+='<p><a href="../../development-charges/">How much could a development near Carvolth Exchange pay TransLink?</a></p>'
-            (folder/'index.html').write_text(page(title,BASE+path,body,'../../',description))
-            routes.append(BASE+path)
-            links.append(f'<li><a href="./{slug}/">{escape(title)}</a> · {len(days)} dates</li>')
-    title = 'Halifax and TransLink bus arrival history by stop'
-    description = 'Browse sampled Halifax stops and Carvolth Exchange bays by local date. Compare bus estimates, timetables and first vehicle sightings.'
-    body = '<p>'+description+'</p><ul>'+''.join(links)+'</ul><a href="../feeds/">Canadian transit feed directory</a>'
+        provider, label, url = AGENCY_PAGES.get(agency, (a['name'], '', ''))
+        today = f'<p>Travelling today? <a href="{url}">{label}</a></p>' if url else ''
+        links = []
+        for entity, stop in sorted(a['stops'].items(), key=stop_order):
+            slug = entity.replace(':', '-')
+            path = 'stops/' + slug + '/'
+            folder = stage / path
+            folder.mkdir(exist_ok=True)
+            name = stop['name']
+            title = name + ' · past bus estimates'
+            description = f'Browse arrival estimates that {provider} published for {name} by local date.'
+            body = (f'<p>These are {escape(provider)}’s past arrival estimates. '
+                    'We only saved occasional updates, so we can’t confirm when the bus actually arrived. Choose a date to see one saved trip.</p>'
+                    + today + date_links(agency, entity, stop['days'])
+                    + '<p><a href="../">Choose another stop</a> · '
+                      f'<a href="../../?agency={escape(agency)}#method">How the archive works</a></p>')
+            if agency == 'translink':
+                body += ('<p><a href="../../development-charges/">TransLink development charges</a></p>'
+                         + NOTICE)
+            (folder / 'index.html').write_text(page(title, BASE + path, body, '../../', description,
+                                                     styles=STOP_STYLES), encoding='utf-8')
+            routes.append(BASE + path)
+            if any(day.get('count') for day in stop['days']):
+                links.append(f'<li><a href="./{escape(slug)}/">{escape(name)}</a></li>')
+        if links:
+            heading = 'Langley · TransLink' if agency == 'translink' else provider
+            groups.append(f'<h2>{escape(heading)}</h2>{today}<ul class="choices">{"".join(links)}</ul>')
+    title = 'Past bus estimates by stop'
+    description = 'Find the arrival estimates Halifax Transit and TransLink published for selected stops in Halifax and Langley.'
+    body = ('<p>Choose a stop to see what the agency predicted on a past date. '
+            'These saved estimates can’t tell you whether a bus was late.</p>'
+            + (''.join(groups) or '<p>No dates are available yet.</p>')
+            + '<p><a href="../feeds/">Canadian transit feed directory</a></p>')
     if 'translink' in catalog['agencies']:
-        body=NOTICE+body
-    (stage/'stops/index.html').write_text(page(title,BASE+'stops/',body,'../',description))
-    return [BASE+'stops/']+routes
+        body += NOTICE
+    (index / 'index.html').write_text(page(title, BASE + 'stops/', body, '../', description,
+                                            styles=STOP_STYLES), encoding='utf-8')
+    return [BASE + 'stops/'] + routes

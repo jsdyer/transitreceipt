@@ -1,7 +1,7 @@
 {
   "id": "transitreceipt",
   "title": "Transit Receipt",
-  "description": "Compare Winnipeg and Edmonton bus departures against the timetable, explore Halifax and Langley stop receipts and calculate missed connections.",
+  "description": "See how often buses left on time in Winnipeg and Edmonton. Look up saved arrival estimates for Halifax and Langley.",
   "category": "places",
   "tags": [
     "transit",
@@ -56,7 +56,7 @@
   },
   "data_info": {
     "mode": "mixed",
-    "detail": "Winnipeg GPS departure records, Edmonton timing-point rates, Canadian stop receipts, route samples, transit directories and live Finnish train boards from Fintraffic.",
+    "detail": "Winnipeg GPS departure records, Edmonton’s citywide on-time rate, Halifax Transit and TransLink estimates, route samples, transit directories and live Finnish train boards from Fintraffic.",
     "cadence": "Hourly samples. Monthly bus data checked daily during backfill, then weekly. Weekly timetable and directory checks. Finnish trains on request."
   }
 }

@@ -54,10 +54,10 @@ for(const [id,change] of [['earlier',-60],['later',60],['cutoff',0]]){
   $(id).onclick=()=>{$('actual').value=clock(change?model.arrival+change:model.cutoff);custom();};
 }
 const load=create('button','Use selected stop receipt');
-load.disabled=true;
+load.hidden=load.disabled=true;
 $('examples').append(load);
 export function offerReceipt(receipt){
-  selected=receipt;load.disabled=!receipt;
+  selected=receipt;load.hidden=load.disabled=!receipt;
   $('open').disabled=!receipt;
   load.title=receipt?receipt.title:'Choose a stop receipt with a timetable and a later sighting.';
   $('open').title=load.title;
@@ -70,6 +70,6 @@ load.onclick=useReceipt;
 $('open').onclick=()=>{
   useReceipt();
   const tab=document.querySelector('[data-view="connection"]');
-  tab.click();tab.focus();tab.scrollIntoView({block:'start'});
+  tab.click();
 };
 populate(examples[0][1],'Example · Late arrival · Replace any time with your own.');

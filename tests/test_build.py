@@ -39,7 +39,7 @@ class BuildTests(unittest.TestCase):
         for entity in ("halifax-6107", "translink-11810"):
             self.assertIn("/stops/"+entity+"/", sitemap)
             stop = (self.root / "dist/stops" / entity / "index.html").read_text()
-            self.assertIn("visits compared", stop)
+            self.assertIn("arrival estimates", stop)
             self.assertIn("#explorer", stop)
         self.assertEqual(catalog["archive_began"], dashboard["archive_began"])
         agency = catalog["agencies"]["translink"]

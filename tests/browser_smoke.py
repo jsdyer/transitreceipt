@@ -8,6 +8,80 @@ from playwright.sync_api import sync_playwright
 ROOT=Path(__file__).resolve().parents[1]
 class Quiet(SimpleHTTPRequestHandler):
     def log_message(self,*args):pass
+def menu(page,name):
+    expand(page,'more-tools')
+    page.click(f'[data-view={name}]')
+
+def expand(page,*ids):
+    for name in ids:
+        if not page.locator('#'+name).evaluate('n=>n.open'):
+            page.click('#'+name+'>summary')
+
+def check_rider(page,base):
+    for width in (320,1280):
+        page.set_viewport_size({'width':width,'height':850})
+        page.goto(base)
+        page.wait_for_selector('#headline')
+        assert page.locator('#headline').bounding_box()['y']<680
+        assert not page.is_visible('#archive-tools') and not page.is_visible('#world-tabs')
+        assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+        page.select_option('#period','2026-10')
+        assert '72.6%' in page.inner_text('#headline')
+        assert '3,728,887' in page.inner_text('#coverage-note')
+        assert '5 minutes late' in page.inner_text('#window-rule')
+        page.select_option('#line','22')
+        assert 'Route 22' in page.inner_text('#result-label')
+        assert 'route=22' in page.url
+        page.reload()
+        page.wait_for_selector('#headline')
+        assert page.input_value('#line')=='22'
+        assert page.is_visible('#breakdown') and '76.5%' in page.inner_text('#headline')
+        menu(page,'compare')
+        page.wait_for_selector('#cp-cards article')
+        menu(page,'receipts')
+        assert 'route=22' in page.url and page.input_value('#line')=='22'
+        page.click('[data-place=edmonton]')
+        page.wait_for_selector('#headline')
+        page.select_option('#period','2026-10')
+        assert '84.4%' in page.inner_text('#headline')
+        assert not page.is_visible('#window-rule')
+        assert not page.is_visible('#line') and not page.is_visible('#breakdown')
+        for agency in ('halifax','translink'):
+            page.click(f'[data-place={agency}]')
+            page.wait_for_selector('#local-answer')
+            assert 'enough recorded arrivals' in page.inner_text('#local-answer')
+            assert not page.is_visible('#headline') and not page.is_visible('#browse')
+            assert page.locator('#agency-link').get_attribute('href').startswith('https://')
+            assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+        page.click('#open-alerts')
+        page.locator('#alert-list a').first.wait_for()
+        assert 'enough recorded arrivals' in page.inner_text('#local-answer')
+        query='?agency=translink&entity=translink%3A11799&day=2026-12-10&receipt=2f7263b1b042324ea713&target=15496655%7C20261210%7C%7C11799%7C1#explorer'
+        page.goto(base+query.split('&receipt=')[0]+'#explorer')
+        page.wait_for_selector('#local-answer:has-text("One saved trip")')
+        assert 'Bay 9' in page.inner_text('#local-answer')
+        page.goto(base+query)
+        page.wait_for_selector('#estimate-info')
+        answer=page.inner_text('#local-answer')
+        assert 'Actual arrival time unknown' in answer and 'Route 555' in answer
+        assert '6:59 am' in answer and '21' not in answer
+        assert not page.is_visible('#estimate-copy') and not page.is_visible('#trip')
+        expand(page,'estimate-info')
+        text=page.inner_text('#estimate-copy')
+        assert all(part in text for part in ('6:58:14 am','6:59:21 am','6:59:00 am','21 seconds later','TransLink'))
+        assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+        expand(page,'archive-tools','timing-detail')
+        assert not page.is_visible('#cx-open') and not page.is_visible('#jump')
+        assert not page.is_visible('#report-chart') and not page.locator('#timing .scale').count()
+        assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+        page.goto(base+query.replace('2f7263b1b042324ea713','unavailable'))
+        page.wait_for_selector('#local-answer:has-text("unavailable")')
+        assert not page.is_visible('#estimate-info')
+        for key in ('receipt','target'):
+            page.goto(base+'?agency=translink&'+key+'=incomplete#explorer')
+            page.wait_for_selector('#local-answer:has-text("incomplete")')
+            assert not page.is_visible('#estimate-info')
+
 def check_finland(page):
     # Test both recorded and projected calls without any upstream network access.
     seen=[]
@@ -27,7 +101,7 @@ def check_finland(page):
     api='https://rata.digitraffic.fi/**'
     page.route(api,trains)
     try:
-        page.click('[data-view=finland]')
+        menu(page,'finland')
         page.wait_for_selector('#fi-board')
         page.select_option('#fi-event','DEPARTURE')
         page.wait_for_selector('#fi-card h3')
@@ -43,8 +117,8 @@ def check_finland(page):
         assert 'Estimate' in page.inner_text('#fi-card')
         assert 'K%C3%84P' in seen[-1]
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
-        page.click('[data-view=routes]')
-        page.click('[data-view=finland]')
+        menu(page,'routes')
+        menu(page,'finland')
         assert page.input_value('#fi-station')=='KÄP'
         assert len(seen)==3
     finally:
@@ -55,6 +129,7 @@ def check_charges(page,base):
         page.set_viewport_size({'width':width,'height':900})
         page.goto(base)
         assert page.locator('.ticket-mark').evaluate('img => img.naturalWidth > 0')
+        expand(page,'more-tools')
         page.click('a[href="./development-charges/"]')
         total=page.locator('#answer strong')
         assert total.inner_text()=='$191,800'
@@ -76,7 +151,8 @@ def check_charges(page,base):
 def check_prediction_errors(page,base):
     for width in (320,1240):
         page.set_viewport_size({'width':width,'height':850})
-        page.goto(base)
+        page.goto(base+'?agency=halifax#archive')
+        expand(page,'research')
         page.click('#error-example')
         page.wait_for_selector('#error-bars [aria-pressed=true]')
         assert '10 visits from 30' in page.inner_text('#error-sample')
@@ -125,7 +201,13 @@ def main():
             with sync_playwright() as p:
                 import os
                 browser=p.chromium.launch(executable_path=os.environ.get("CHROME_BIN"));page=browser.new_page(viewport={'width':1280,'height':900});errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
-                page.goto(f'http://127.0.0.1:{server.server_port}/{slug}/');page.locator('#receipt option').first.wait_for(state='attached');page.locator('#rows tr').first.wait_for()
+                base=f'http://127.0.0.1:{server.server_port}/{slug}/'
+                check_rider(page,base)
+                page.goto(base+'#day-title')
+                page.wait_for_selector('#day-title')
+                page.wait_for_selector('#result')
+                expand(page,'raw-data','timing-detail','daily-report')
+                page.locator('#rows tr').first.wait_for()
                 assert page.locator('#chart button[aria-pressed=true]').count()==1
                 assert page.locator('#minutes button[aria-pressed=true]').count()==1
                 assert 'sighting' in page.inner_text('#answer').lower()
@@ -148,7 +230,7 @@ def main():
                 assert 'Made it exactly' in page.inner_text('#cx-result')
                 page.fill('#cx-walk','9')
                 assert 'longer than' in page.inner_text('#cx-result')
-                page.click('[data-view=receipts]')
+                menu(page,'receipts')
                 assert page.locator('#stop-link').get_attribute('href').startswith('./stops/')
                 page.select_option('#filter','pending');page.select_option('#filter','all')
                 with page.expect_download() as info:page.click('#export')
@@ -158,9 +240,10 @@ def main():
                     page.select_option('#entity',index=1)
                     page.locator('#result').wait_for()
                     assert page.locator('#rows tr').count()>0
-                page.click('#agencies button[value=translink]')
+                page.click('[data-place=translink]')
+                expand(page,'archive-tools')
                 page.locator('#result').wait_for()
-                assert 'Pacific time' in page.inner_text('#scope')
+                assert 'Pacific time' in page.text_content('#scope')
                 assert page.is_visible('#translink-notice')
                 with page.expect_download() as info:page.click('#export')
                 csv_text = info.value.path().read_text()
@@ -175,16 +258,19 @@ def main():
                     assert page.input_value('#receipt')!=old
                 saved=page.input_value('#receipt')
                 page.click('#permalink')
-                page.locator('#result').wait_for()
+                page.wait_for_selector('#estimate-info')
                 assert page.input_value('#receipt')==saved
                 page.set_viewport_size({'width':320,'height':720})
                 assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+                page.goto(base)
+                page.wait_for_selector('#headline')
                 page.set_viewport_size({'width':1280,'height':900})
                 page.screenshot(path=str(shots/'desktop.png'),full_page=True)
                 page.set_viewport_size({'width':390,'height':844});assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth');page.screenshot(path=str(shots/'mobile.png'),full_page=True)
-                page.goto(f'http://127.0.0.1:{server.server_port}/{slug}/')
+                assert page.locator('#headline').bounding_box()['y'] < 844
+                page.goto(base+'?agency=halifax#archive')
+                expand(page,'research')
                 example=page.locator('#open-example')
-                assert example.bounding_box()['y'] < 844
                 page.locator('#receipt option').first.wait_for(state='attached')
                 example.click()
                 page.wait_for_function("document.activeElement.matches('#plot-title') && document.querySelector('#trip').value === document.querySelector('#open-example').dataset.target")
@@ -193,6 +279,9 @@ def main():
                 # This archived terminal example has a GPS encounter on one trip
                 # and no matching sighting on the other, despite two predictions.
                 page.goto(f'http://127.0.0.1:{server.server_port}/{slug}/?agency=halifax&entity=halifax%3A7601&day=2026-12-06&receipt=dea86d8a5e2ec6c819c1&target=4696810%7C20261206%7C%7C7601%7C1#explorer')
+                page.wait_for_selector('#local-answer:has-text("GPS put the bus near")')
+                expand(page,'archive-tools','timing-detail','trip-alerts')
+                page.wait_for_selector('#alerts:has-text("older receipt")')
                 page.locator('#timing .seen .early').wait_for()
                 assert 'older receipt' in page.inner_text('#alerts')
                 assert '09:20:14' in page.inner_text('#plot-title')
@@ -202,9 +291,10 @@ def main():
                 assert '7 min 4 sec earlier' in page.inner_text('#accuracy')
                 assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
                 page.select_option('#trip',index=1)
-                assert 'No matching sighting' in page.inner_text('#answer')
+                assert 'Actual arrival time unknown' in page.inner_text('#answer')
                 assert not page.locator('#accuracy a, #timing .seen .scale').count()
-                assert 'after schedule' in page.inner_text('#timing .estimate')
+                assert 'after schedule' not in page.inner_text('#timing .estimate')
+                assert not page.locator('#timing .scale').count()
                 check_charges(page,f'http://127.0.0.1:{server.server_port}/{slug}/')
                 page.set_viewport_size({"width":320,"height":844})
                 windows=json.loads((ROOT/'dist/data/alerts/index.json').read_text())
@@ -222,11 +312,13 @@ def main():
                     if page.locator('#alert-list details').count():
                         page.locator('#alert-list summary').first.click()
                         page.locator('#alert-list details a').first.click()
+                        expand(page,'archive-tools','trip-alerts')
                         page.locator('#alerts details[open]').first.wait_for()
                     visits=json.loads((ROOT/'dist/data/alerts'/f'{uid}.json').read_text())['visits']
                     if visits:
                         params={key:visits[0][key] for key in ('entity','day','receipt','target')}
                         page.goto(f'http://127.0.0.1:{server.server_port}/{slug}/?'+urlencode(dict(agency=agency,**params))+'#explorer')
+                        expand(page,'archive-tools','trip-alerts')
                         page.locator('#alerts a[href*="service-history"]').click()
                         page.locator('#alert-list a').first.wait_for()
                         assert page.input_value('#alert-date')==uid
@@ -241,22 +333,22 @@ def main():
                         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
                         page.select_option('#route-kind','')
                     page.fill('#route-search','55')
-                    page.locator('[data-view=networks]').click()
+                    menu(page,'networks')
                     page.wait_for_selector('#net-board')
                     page.fill('#net-search','Montreal')
                     assert page.locator('#net-list button').count()
-                    page.click('[data-view=england]')
+                    menu(page,'england')
                     page.click('#uk-demo')
                     assert 'Ely' == page.input_value('#uk-b')
                     page.click('#uk-reset')
                     page.locator('#uk-card h3').wait_for()
-                    page.click('[data-view=routes]')
+                    menu(page,'routes')
                     assert page.input_value('#route-search')=='55'
                     page.locator('#cities button').last.click()
                     page.locator('#route-card h3').wait_for()
                     assert 'London' in page.inner_text('#route-card h3')
                     assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
-                    page.click('[data-view=compare]')
+                    menu(page,'compare')
                     page.wait_for_selector('#cp-cards article')
                     assert page.locator('#cp-cards article').count()==2
                     assert 'Edmonton' in page.inner_text('#cp-cards')
@@ -273,8 +365,8 @@ def main():
                     assert '19:00' in page.inner_text('#cp-mix')
                     url=page.locator('#cp-share').get_attribute('href')
                     assert 'view=compare' in url and 'slot=4' in url
-                    page.click('[data-view=routes]')
-                    page.click('[data-view=compare]')
+                    menu(page,'routes')
+                    menu(page,'compare')
                     page.wait_for_selector('#cp-cards article')
                     assert page.input_value('#cp-highlight')=='early'
                     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
