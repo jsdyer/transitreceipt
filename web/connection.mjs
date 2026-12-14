@@ -40,6 +40,10 @@ function populate(values,note,credit=''){
   for(const id of ids)$(id).value=values[id];
   calculate();
 }
+export function testTimetable(values,note,credit=''){
+  populate(values,note,credit);
+  document.querySelector('[data-view="connection"]').click();
+}
 function custom(){
   if(!source.startsWith('Edited'))source='Edited times · '+source;
   calculate();

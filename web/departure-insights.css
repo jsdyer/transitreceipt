@@ -1,0 +1,75 @@
+#departure-insights {
+  display:grid; gap:16px; grid-template-columns:repeat(2,minmax(0,1fr));
+  margin-top:16px; font-variant-numeric:tabular-nums;
+  --di-border:#d9e4e9; --di-tone:#08685f;
+}
+#departure-insights section {
+  padding:clamp(15px,2vw,22px);
+  background:white; border:1px solid #c8d9df; border-radius:16px;
+  min-width:0; overflow-wrap:anywhere;
+}
+#departure-insights section:only-child,#di-routes { grid-column:1/-1 }
+#departure-insights .di-head {
+  display:flex; justify-content:space-between; flex-wrap:wrap;
+  align-items:center; gap:6px; margin-bottom:10px; min-height:40px;
+}
+#departure-insights h3 {
+  font:720 1.22rem/1.22 system-ui,sans-serif; letter-spacing:-.025em; color:var(--navy);
+}
+#departure-insights select {
+  width:auto; max-width:100%; font-size:.91rem; padding:7px 30px 7px 10px;
+  background-position:right 9px center; background-size:14px; border-radius:7px;
+}
+#departure-insights p { margin:0; font-size:.92rem; line-height:1.5; color:var(--muted) }
+#departure-insights .di-detail { padding-top:11px; margin-top:10px; border-top:1px solid var(--di-border) }
+#departure-insights small { display:block; margin-top:3px; font-size:.83rem }
+#departure-insights button {
+  border:0; font-size:.94rem; color:var(--navy); background:none;
+  border-radius:7px; padding:5px 8px; min-height:44px; line-height:1.32;
+}
+#departure-insights button:hover { background:#f0f5f8 }
+#departure-insights button[data-month][aria-pressed=false]>span:first-child,
+#di-routes button[data-route][aria-pressed=false] b {
+  color:#135b7d; text-decoration:underline; text-decoration-color:#90b5c6; text-underline-offset:3px;
+}
+#departure-insights button:focus-visible { outline-offset:1px }
+#departure-insights [data-colour=early] { --di-tone:#46698d }
+#departure-insights [data-colour=late] { --di-tone:#ab451f }
+#departure-insights .di-bar {
+  display:grid; grid-template-columns:6.15rem minmax(1rem,1fr) 3.65rem;
+  gap:8px; align-items:center; text-align:left; width:100%;
+}
+#departure-insights .di-bar[aria-pressed=true],#di-routes .di-route[aria-pressed=true] {
+  background:#edf4f6; font-weight:700; box-shadow:inset 3px 0 var(--di-tone);
+}
+#departure-insights .di-track { border-radius:3px; height:10px; background:#e3ebef; overflow:hidden }
+#departure-insights .di-track span { display:block; height:100%; background:var(--di-tone); border-radius:inherit }
+#departure-insights strong { color:var(--di-tone); text-align:right }
+#departure-insights .di-link { padding:0; min-height:0; font-size:inherit; color:#135b7d; font-weight:650; text-decoration:underline; text-underline-offset:3px }
+#departure-insights .di-tabs {
+  display:flex; gap:3px; border-radius:8px; background:#e8f0f3; padding:3px; margin-bottom:5px;
+}
+#di-times .di-tabs button { flex:1; font-size:.9rem; padding:7px 2px; font-weight:630; min-height:36px }
+#di-times .di-tabs [aria-pressed=true] { color:white; background:var(--navy) }
+#di-routes .di-route {
+  width:100%; display:grid; grid-template-columns:minmax(0,1fr) 7rem 5rem; gap:8px;
+  align-items:center; text-align:right; padding:8px 10px;
+}
+#di-routes .di-route>:first-child { text-align:left }
+#di-routes .di-name { display:flex; align-items:baseline; gap:10px }
+#di-routes .di-name b { min-width:3rem; color:var(--navy); font-weight:780 }
+#di-routes .di-labels { margin-top:12px; color:var(--muted); font-size:.86rem; border-block:1px solid var(--di-border) }
+#di-routes .di-pager { display:flex; gap:7px; align-items:center; justify-content:space-between; margin-top:8px; font-size:.9rem; color:var(--muted) }
+#di-routes .di-pager button { color:#135b7d; font-weight:650 }
+@media (max-width:780px) {
+  #departure-insights { grid-template-columns:minmax(0,1fr) }
+}
+@media (max-width:480px) {
+  #departure-insights .di-bar { grid-template-columns:5.8rem minmax(0,1fr) 3.35rem; padding-inline:6px; font-size:.88rem; gap:5px }
+  #di-routes .di-name { flex-direction:column; gap:2px }
+  #di-routes .di-name span { font-size:.82rem; color:var(--muted) }
+  #di-routes .di-route { grid-template-columns:minmax(0,1fr) 5.15rem 3.3rem; font-size:.87rem; padding-inline:6px; gap:6px }
+  #di-routes .di-labels { font-size:.81rem }
+  #di-routes .di-pager { gap:3px; font-size:.83rem }
+  #di-routes .di-pager button { padding:3px; font-size:.84rem }
+}

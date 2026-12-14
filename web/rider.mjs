@@ -1,4 +1,7 @@
 import {availableMonths,departureResult,estimatedGap,reportMeaning} from './rider-model.mjs';
+import {byTime,times,baseline,series} from './departure-model.mjs';
+import {renderInsights} from './departure-insights.mjs';
+import {mountBoard,useTrip} from './board.mjs';
 import {percent} from './compare-model.mjs';
 
 const $=id=>document.getElementById(id);
@@ -69,6 +72,18 @@ export async function loadDepartures(){
       note='Edmonton publishes one citywide percentage. It does not separate early and late departures.';
       sample='Edmonton measures buses at selected stops along each route. Its published notes disagree about whether a bus can leave one minute early. We show the city’s own percentage.';
     }
+    const insight=$('rush-note');
+    insight.replaceChildren();
+    if(v?.split){
+      const {rows,peak}=byTime(selected,route,'both','late');
+      if(peak>=0&&rows[peak].late>0){
+        insight.append(create('b',times[peak]+' · '),percent(rows[peak].late)+' left over 5 minutes late, the highest share of the day.');
+      }
+    }else if(v){
+      const other=baseline(series(months,selected,city),selected.month);
+      if(other)insight.append(create('b',month(other.month)+' · '),percent(other.rate)+' were on time.');
+    }
+    insight.hidden=!insight.textContent;
     write('coverage-note',note);
     write('sample-note',sample);
     write('source-note',(isWin?'Winnipeg Transit uses GPS to record departures at stops. ':'')+'CoolCode checked the monthly records on '+data.checked.slice(0,10)+'.');
@@ -76,6 +91,9 @@ export async function loadDepartures(){
     ref.href=source;
     const licence=create('a','Open Government Licence – '+name);
     licence.href=isWin?'https://data.winnipeg.ca/open-data-licence':'https://data.edmonton.ca/stories/s/Open-Government-Licence-Edmonton/msh8-if28/';
+    renderInsights({months,selected,city,route,
+      chooseMonth:m=>{period.value=m;period.onchange();},
+      chooseRoute:r=>{line.value=r;line.onchange();}});
     $('record-source').replaceChildren(ref,' · Contains information licensed under the ',licence,'.');
   }
   function routes(preferred){
@@ -102,13 +120,16 @@ export async function loadDepartures(){
 }
 
 export function savedAnswer(title,body,detail=locationName){
+  $('saved-result').hidden=false;
+  $('same-trip').hidden=true;
+  $('record-history').replaceChildren();
   const top=create('p',detail);top.className='overline';
   $('local-answer').replaceChildren(top,create('h2',title),create('p',body));
   $('estimate-info').open=false;
   $('estimate-info').hidden=true;
   $('estimate-copy').replaceChildren();
 }
-export function showTrip({r,point,observation,zone,stop,route}){
+export function showTrip({r,point,observation,zone,stop,route,history}){
   const date=seconds=>new Date(seconds*1000);
   const calendar=seconds=>date(seconds).toLocaleDateString('en-CA',{day:'numeric',month:'short',year:'numeric',timeZone:zone});
   const saved=Date.parse(r.captured_at)/1000;
@@ -125,6 +146,16 @@ export function showTrip({r,point,observation,zone,stop,route}){
     status==='near'?'GPS put the bus near this stop at '+clock(observation.value)+'. It may have been waiting or passing nearby.':
     'We only have an estimate from '+name+'. We don’t know when the bus arrived or left.';
   savedAnswer(status==='stopped'?'The bus was at the stop.':'Actual arrival time unknown',expected+position,place);
+  useTrip({entity:r.entity,route:point.public_route || String(point.route),scheduled:plan?.value});
+  if(history.length>1){
+    const first=history[0].p.value,last=history.at(-1).p.value;
+    const same=history.every(h=>h.p.value===first);
+    const info=$('record-history');
+    const from=clock(Date.parse(history[0].s.captured_at)/1000),to=clock(Date.parse(history.at(-1).s.captured_at)/1000);
+    info.append(create('strong',same?'All '+history.length+' updates gave the same estimate.':'The arrival estimate changed.'));
+    info.append(create('p',same?'Between '+from+' and '+to+', the agency kept showing '+clock(first)+' for this stop.':
+      'First estimate at '+from+' → '+clock(first,true)+'. Last estimate at '+to+' → '+clock(last,true)+'.'));
+  }
   const copy=$('estimate-copy');
   copy.append(create('p','At '+clock(saved,true)+', CoolCode saved an update from '+name+'. It estimated the bus would arrive at '+clock(point.value,true)+'. The update didn’t say how '+name+' calculated that estimate.'));
   const gap=estimatedGap(point);
@@ -143,7 +174,7 @@ export function start(){
     });
     return;
   }
-  write('question',exact?'Was this bus on time?':'Were buses on time?');
+  write('question',exact?'Was this bus on time?':'How often was my bus on time?');
   $('rider-status').hidden=true;
   $('local-stops').hidden=false;
   $('agency-link').href=source;
@@ -152,5 +183,7 @@ export function start(){
   $('open-alerts').href='?agency='+city+'#service-history';
   $('archive-tools').hidden=false;
   if(exact)savedAnswer('Checking this trip…','');
-  else savedAnswer('We can’t tell from the available data.',name+' provides estimates of when buses should arrive. We don’t have enough recorded arrivals here to say how often they were on time.');
+  mountBoard({city,initial}).catch(()=>{
+    write('board-status','The timetable is unavailable. Check the agency’s site for departures.');
+  });
 }

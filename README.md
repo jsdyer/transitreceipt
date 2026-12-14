@@ -1,16 +1,28 @@
 # Transit Receipt
 
-[Transit Receipt](https://coolcode.ca/transitreceipt/) opens with a question a rider can answer from city data. How often did buses leave on time? Choose a Winnipeg route and month, or switch to Edmonton for the citywide figure. The address bar keeps the selection. More transit tools opens the trend comparison, transfer calculator, route monitor and other tools.
+[Transit Receipt](https://coolcode.ca/transitreceipt/) shows how often buses ran on time and when they were busiest. Choose Winnipeg for departures by route, time of day and month, or Edmonton for citywide trends. Choose [Langley](https://coolcode.ca/transitreceipt/?agency=translink) or [Halifax](https://coolcode.ca/transitreceipt/?agency=halifax) to see published route results alongside the timetable for a particular stop. The date and definition of on-time service differ by agency.
 
-Halifax and Langley have a different kind of data. CoolCode periodically saves the arrival time that the agency forecasts in its GTFS Realtime trip update. The feed does not give the calculation behind each estimate. The timetable comes from the agency's static GTFS arrival field. A vehicle position can confirm a bus was nearby without telling us exactly when it arrived or left. Neither a missing report nor repeated forecasts prove the bus was late, on time or cancelled.
+For Halifax and Langley, CoolCode periodically saves the arrival time that the agency forecasts in its GTFS Realtime trip update. The feed does not give the calculation behind each estimate. The timetable comes from the agency's static GTFS arrival field. A vehicle position can confirm a bus was nearby without telling us exactly when it arrived or left. Neither a missing report nor repeated forecasts prove the bus was late, on time or cancelled.
 
 [Route 555 on December 10](https://coolcode.ca/transitreceipt/?agency=translink&entity=translink%3A11799&day=2026-12-10&receipt=2f7263b1b042324ea713&target=15496655%7C20261210%7C%7C11799%7C1#explorer) illustrates why. At 6:58:14 am TransLink’s estimate was 6:59:21 am, 21 seconds after the 6:59 am timetable. The actual arrival is unknown. Expand “What did the estimate mean?” for the exact times. The optional archive includes the old stop and date selectors, service notices, comparisons and downloads. Times use the local stop clock.
 
 <!-- coolcode:guide -->
-Choose Winnipeg and a month, then try Route 22. See how often the bus left early, on time or late. Each departure at a stop counts separately. Edmonton publishes a citywide percentage for selected stops.
-Choose Halifax or Langley for official service links and saved estimates. A prediction gives the time the agency expected a bus. A GPS report only places it near a stop. Neither proves the arrival time.
-Open More transit tools to compare monthly trends, try a missed connection with your own times or explore route schedules.
+Choose Langley and Route 555 to see how often it ran on time. Pick a departure from Carvolth Exchange to find out how long you would wait if you missed it. Compare passenger counts by direction and time of day.
+In Halifax, compare weekday and rush-hour results. In Winnipeg, pick a route and see what time of day had the most late departures. In Edmonton, compare the same month across years.
+A timetable shows the plan. A saved estimate shows what the agency expected. Neither tells us exactly when one bus arrived.
 <!-- /coolcode:guide -->
+
+## Route reports, scheduled pickups and passenger counts
+
+The timetable covers seven Halifax stops and nine Carvolth Exchange bays. Choose a route, stop, destination, date and local time. Each button starts a new search from that departure. If service ends for the day, the next option includes its date. A transfer example uses two scheduled departures and editable assumptions about the incoming bus and walk. The timetable link includes the public selections. The browser handles the calculations locally. A saved trip can link to the next pickup when the timetable still covers its date and matches its route, stop and time.
+
+The existing collector reuses the agency GTFS downloads to refresh the rolling timetable in `web/data/world/stop-schedule.json` daily. The builder in `scripts/stop_schedule.py` applies calendar exceptions, overnight service and pickup restrictions. A failed refresh keeps the previous validated schedule. The earlier of the two successful checks appears in `data/schedule-status.json` under `oldest`. The offline build also generates `data/forecast-changes.json` from saved forecasts. For trips with multiple updates at the same stop, it compares the first and last estimates and counts shifts of at least two minutes. This measures how much the forecast changed. It cannot measure punctuality.
+
+The agency reports are dated snapshots. To update `web/data/agency-records.json`, download the annual bus indicators from the [TransLink service performance review](https://www.translink.ca/tspr). Read `On_Time_Performance_Percentage` by `Lineno_renamed` and `CalendarYear`, rounded to one decimal place. Preserve combined route numbers and omit routes missing the final year. Keep regional results separate. For Halifax see [pages 25–30 of the August 2025 report](https://cdn.halifax.ca/sites/default/files/documents/city-hall/standing-committees/250821tsc1312.pdf#page=25). Record the reporting period, weekday, peak and express figures and leave blanks null. A new citywide percentage or a qualitative change does not replace an older route percentage.
+
+For `web/data/crowding.json`, use the [TransLink peak passenger load CSV](https://www.translink.ca/-/media/translink/documents/plans-and-projects/managing-the-transit-network/tspr/csv-data/2025/tspr2025_bus_peakload_yearlinedaytypeseasontimerangedirection.csv) for routes 388, 501, 509, 555, 562 and 595. Select the report year and group by route, direction, day type, season and time band. Keep non-null `Average_Peak_Passenger_Load` values. This is an average count at the busiest point of a trip. It cannot tell riders how many seats are free now. Update source URLs, dates and tests with each edition. These reports require no new API key.
+
+Contains information licensed under the [Open Government Licence - TransLink](https://www.translink.ca/-/media/translink/documents/plans-and-projects/managing-the-transit-network/tspr/open-government-license-translink-tspr.pdf).
 
 ## [How close were vehicle reports to the estimates?](https://coolcode.ca/transitreceipt/?agency=halifax&entity=halifax%3A6107&day=2026-12-04&bin=0#errors)
 

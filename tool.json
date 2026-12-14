@@ -1,7 +1,7 @@
 {
   "id": "transitreceipt",
   "title": "Transit Receipt",
-  "description": "See how often buses left on time in Winnipeg and Edmonton. Look up saved arrival estimates for Halifax and Langley.",
+  "description": "Compare on-time bus service by route or month. Check schedules in Halifax and Langley, see the gap to the next bus and explore crowding on TransLink routes.",
   "category": "places",
   "tags": [
     "transit",
@@ -56,7 +56,7 @@
   },
   "data_info": {
     "mode": "mixed",
-    "detail": "Winnipeg GPS departure records, Edmonton’s citywide on-time rate, Halifax Transit and TransLink estimates, route samples, transit directories and live Finnish train boards from Fintraffic.",
-    "cadence": "Hourly samples. Monthly bus data checked daily during backfill, then weekly. Weekly timetable and directory checks. Finnish trains on request."
+    "detail": "City and agency performance reports, TransLink passenger counts, Halifax and Langley timetables, saved forecasts, regional route samples and Finnish train updates.",
+    "cadence": "Hourly samples. Stop schedules updated daily. Monthly series checked daily during backfill, then weekly. Historical route reports are dated snapshots. Finnish trains on request."
   }
 }

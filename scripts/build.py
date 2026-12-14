@@ -172,6 +172,17 @@ def build(root=ROOT):
             raise ValueError("Unresolved template placeholder in web/index.html")
         from build_data import assemble
         data = assemble(root, stage)
+        from forecast_changes import write_changes
+        write_changes(stage / 'data')
+        schedule = stage / 'data/world/stop-schedule.json'
+        if schedule.exists():
+            from stop_schedule import verify
+            boards = json.loads(schedule.read_bytes())
+            verify(boards)
+            stamps = {k: v['checked'] for k,v in boards.items() if k != 'checked'}
+            # Check the older of the two local timetables independently from the hourly feed.
+            stamps['oldest'] = min(stamps.values())
+            (stage / 'data/schedule-status.json').write_text(json.dumps(stamps)+'\n')
         agencies = json.loads((root / "config.json").read_text(encoding="utf-8"))
         page = page.replace("<!-- stop-example -->", stop_example(data, agencies))
         page = page.replace("<!-- timing-examples -->", timing_examples(data, agencies))

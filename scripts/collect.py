@@ -6,6 +6,7 @@ from urllib.parse import urlencode
 from zoneinfo import ZoneInfo
 from google.transit import gtfs_realtime_pb2 as gtfs
 from timetable import Timetable
+from stop_schedule import refresh as refresh_stop_schedule
 from alerts import capture
 from common import ROOT,download,now,iso,date,digest,record,save,status
 
@@ -139,4 +140,8 @@ def main():
         if sample+1<args.samples:time.sleep(args.interval)
     states += [{'name':c['name'],'status':'collected','sample':counts[a]} for a,(c,k) in active.items()]
     status(states)
+    try:
+        refresh_stop_schedule(configs, metadata)
+    except (OSError, ValueError, KeyError, TypeError, zipfile.BadZipFile, csv.Error) as error:
+        print(f'::warning::Scheduled departures unavailable ({type(error).__name__}). Keeping the last validated board.')
 if __name__=='__main__':main()

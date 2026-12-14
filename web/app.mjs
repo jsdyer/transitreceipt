@@ -582,7 +582,7 @@ function trend() {
   const label=agency==='translink'&&!point.public_route?'':route(point);
   if (specificTrip){
     text('question','Was this bus on time?');
-    showTrip({r,point,observation:sighting,zone:catalog.agencies[agency].timezone,stop:stops[r.entity].name,route:label});
+    showTrip({r,point,history,observation:sighting,zone:catalog.agencies[agency].timezone,stop:stops[r.entity].name,route:label});
   }
   ++alertVersion;
   $('alerts').replaceChildren();

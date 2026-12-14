@@ -29,6 +29,14 @@ def check_rider(page,base):
         assert '72.6%' in page.inner_text('#headline')
         assert '3,728,887' in page.inner_text('#coverage-note')
         assert '5 minutes late' in page.inner_text('#window-rule')
+        assert '23.9%' in page.inner_text('#di-times')
+        page.click('#di-times [data-metric=early]')
+        page.select_option('#di-days','1')
+        assert page.locator('#di-times [data-slot]').count()==5
+        assert 'early' in page.inner_text('#di-times .di-detail')
+        page.select_option('#di-sort','late')
+        page.locator('#di-routes [data-route]').first.click()
+        assert page.input_value('#line')
         page.select_option('#line','22')
         assert 'Route 22' in page.inner_text('#result-label')
         assert 'route=22' in page.url
@@ -46,16 +54,57 @@ def check_rider(page,base):
         assert '84.4%' in page.inner_text('#headline')
         assert not page.is_visible('#window-rule')
         assert not page.is_visible('#line') and not page.is_visible('#breakdown')
+        page.locator('#di-history [data-month="2026-09"]').first.click()
+        assert page.input_value('#period')=='2026-09'
+        assert page.locator('#di-years [data-month]').count()>1
         for agency in ('halifax','translink'):
             page.click(f'[data-place={agency}]')
-            page.wait_for_selector('#local-answer')
-            assert 'enough recorded arrivals' in page.inner_text('#local-answer')
+            page.wait_for_selector('#agency-records h2')
+            assert not page.is_visible('#local-answer')
+            assert page.is_visible('#board')
+            if agency=='halifax':
+                assert '67%' in page.inner_text('#ar-title')
+                assert page.input_value('#bus-route')=='1'
+                assert '6107' in page.inner_text('#board-place')
+                page.select_option('#bus-route','2')
+                page.wait_for_selector('#ar-title:has-text("76%")')
+            else:
+                assert '91.5%' in page.inner_text('#ar-title')
+                assert page.input_value('#bus-route')=='555'
+                assert 'Bay 9' in page.inner_text('#board-place')
+                page.wait_for_selector('#crowding-result:has-text("70.8")')
+                page.select_option('#crowding-direction','EAST')
+                assert '81.3' in page.inner_text('#crowding-result')
+                assert page.locator('#crowding-bars li').count()>1
+                expand(page,'agency-records details')
+                page.select_option('#ar-compare','501')
+                assert 'Route 501' in page.inner_text('#ar-comparison')
+                page.select_option('#bus-route','501')
+                assert page.locator('#bus-way option').count()>1
+                page.select_option('#bus-way',index=1)
+                page.select_option('#bus-route','555')
+            page.wait_for_selector('#moves .move-example a')
+            page.locator('#moves .move-buttons button').last.click()
+            assert 'receipt=' in page.locator('#moves .move-example a').get_attribute('href')
+            page.fill('#bus-time','06:00')
+            page.locator('#bus-time').press('Tab')
+            page.wait_for_selector('#next-buses button')
+            page.locator('#next-buses button').nth(1).click()
+            assert 'after=' in page.locator('#service-link').get_attribute('href')
+            expand(page,'all-times')
+            assert page.locator('#day-times button').count()>0
+            assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+            page.locator('#day-times button').first.click()
+            if agency=='translink':
+                page.click('#test-walk')
+                assert 'Route 555' in page.inner_text('#cx-source')
+                menu(page,'receipts')
             assert not page.is_visible('#headline') and not page.is_visible('#browse')
             assert page.locator('#agency-link').get_attribute('href').startswith('https://')
             assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
         page.click('#open-alerts')
         page.locator('#alert-list a').first.wait_for()
-        assert 'enough recorded arrivals' in page.inner_text('#local-answer')
+        assert not page.is_visible('#local-answer') and page.input_value('#bus-route')=='555'
         query='?agency=translink&entity=translink%3A11799&day=2026-12-10&receipt=2f7263b1b042324ea713&target=15496655%7C20261210%7C%7C11799%7C1#explorer'
         page.goto(base+query.split('&receipt=')[0]+'#explorer')
         page.wait_for_selector('#local-answer:has-text("One saved trip")')
@@ -65,6 +114,9 @@ def check_rider(page,base):
         answer=page.inner_text('#local-answer')
         assert 'Actual arrival time unknown' in answer and 'Route 555' in answer
         assert '6:59 am' in answer and '21' not in answer
+        assert '7 updates' in page.inner_text('#record-history')
+        page.wait_for_selector('#ar-title:has-text("91.5%")')
+        assert page.input_value('#bus-route')=='555'
         assert not page.is_visible('#estimate-copy') and not page.is_visible('#trip')
         expand(page,'estimate-info')
         text=page.inner_text('#estimate-copy')

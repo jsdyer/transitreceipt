@@ -1,0 +1,23 @@
+#crowding { margin-block:16px; font-variant-numeric:tabular-nums }
+#crowding h2 { font-size:clamp(1.4rem,3vw,1.92rem) }
+#crowding .crowding-filters { display:grid; grid-template-columns:1fr 1.2fr .82fr; gap:10px; margin:16px 0 }
+#crowding label { display:grid; grid-template-columns:minmax(0,1fr); min-width:0; gap:5px }
+#crowding select { min-width:0; width:100%; padding-block:8px; font-size:1rem }
+#crowding label b { padding-block:9px; font-size:1rem }
+#crowding-result { color:var(--navy) }
+#crowding-bars { display:grid; grid-template-columns:auto minmax(0,1fr) auto; list-style:none; margin:13px 0; gap:7px 12px; padding:0; font-size:.95rem; line-height:1.4 }
+#crowding-bars li { display:contents }
+#crowding-bars b { text-align:right }
+#crowding-bars span[aria-hidden] { background:#edf2f6; border-radius:4px; height:12px; overflow:hidden; align-self:center }
+#crowding-bars i { background:#597997; display:block; height:100% }
+#crowding-bars .busiest { color:var(--ocean); font-weight:700 }
+#crowding-bars .busiest i { background:currentColor }
+#crowding details { border-top:1px solid #dce6eb; padding-top:10px; font-size:.94rem }
+#crowding summary { padding-block:4px }
+#crowding details p { font-size:.94rem; margin-top:9px }
+@media(max-width:560px) {
+  #crowding .crowding-filters { grid-template-columns:1.25fr 1fr }
+  #crowding label:nth-child(2) { grid-column:1/-1; grid-row:2 }
+  #crowding-bars { gap:7px; font-size:.87rem }
+  #crowding select { padding-inline:5px }
+}

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Transit Receipt · Bus on-time performance by city · CoolCode</title><meta name="description" content="{{DESCRIPTION}}"><meta name="coolcode-tool" content="{{TOOL_ID}}"><link rel="icon" href="./ticket.svg"><link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./world.css"><link rel="stylesheet" href="./compare.css"><link rel="stylesheet" href="./errors.css"><link rel="stylesheet" href="./rider.css">{{VISIT_COUNTER}}<link rel="canonical" href="https://coolcode.ca/transitreceipt/">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Transit Receipt · Bus reliability and stop schedules · CoolCode</title><meta name="description" content="{{DESCRIPTION}}"><meta name="coolcode-tool" content="{{TOOL_ID}}"><link rel="icon" href="./ticket.svg"><link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./world.css"><link rel="stylesheet" href="./compare.css"><link rel="stylesheet" href="./errors.css"><link rel="stylesheet" href="./rider.css"><link rel="stylesheet" href="./departure-insights.css"><link rel="stylesheet" href="./agency-records.css"><link rel="stylesheet" href="./crowding.css"><link rel="stylesheet" href="./board.css">{{VISIT_COUNTER}}<link rel="canonical" href="https://coolcode.ca/transitreceipt/">
 </head>
 <body>
 <a class="skip" href="#explorer">Skip to bus times</a>
@@ -44,8 +44,9 @@
       <h2 id="headline"></h2>
       <p id="window-rule">A bus counts as on time if it leaves up to <b>1 minute early</b> or <b>5 minutes late</b>.</p>
       <div id="breakdown"></div>
-      <p id="coverage-note"></p>
+      <p id="rush-note" hidden></p><p id="coverage-note"></p>
     </article>
+    <div id="departure-insights"></div>
     <div class="after-card"><details id="about-results"><summary>Where do these numbers come from?</summary>
       <p id="sample-note"></p><p id="source-note"></p>
       <p id="rule-example">For a bus due at 8:00 am, departures from 7:59 through 8:05 count as on time.</p>
@@ -54,11 +55,45 @@
     </details><a id="compare-more" href="?view=compare">Compare months and cities</a></div>
   </div>
   <div id="local-stops" hidden>
-    <article class="answer-card local-card">
+    <article class="answer-card local-card" id="saved-result" hidden>
       <div id="local-answer" aria-live="polite" aria-atomic="true"></div>
-      <a id="agency-link" class="official" rel="noreferrer"></a>
+      <div id="record-history"></div><a id="same-trip" href="#board" hidden></a>
       <details id="estimate-info" hidden><summary>What did the estimate mean?</summary><div id="estimate-copy"></div></details>
     </article>
+    <section id="bus-guide" aria-label="Route results and timetable">
+      <p id="board-status" role="status">Looking up this route…</p>
+      <div id="bus-controls" class="pickers" hidden>
+        <label>Bus route<select id="bus-route"></select></label>
+        <label id="way-picker">Stop and direction<select id="bus-way"></select></label>
+      </div>
+      <nav id="route-links" aria-label="Jump to a result">
+        <a href="#agency-records">On time</a><a href="#board">Timetable</a><a href="#crowding">Crowding</a><a href="#moves">Estimate changes</a>
+      </nav>
+      <section id="agency-records" class="answer-card" hidden></section>
+      <section class="answer-card" id="board" hidden>
+        <p class="overline" id="board-place"></p>
+        <h2>When can I catch the bus?</h2>
+        <p class="fine" id="board-note"></p>
+        <div class="board-when">
+          <label>Date<select id="bus-day"></select></label>
+          <label>From<input type="time" id="bus-time" required></label>
+          <button id="bus-now" type="button">Now</button>
+        </div>
+        <div id="bus-summary" aria-live="polite" aria-atomic="true">
+          <div id="next-buses"></div>
+          <p id="bus-gap"></p>
+          <p id="bus-span" class="fine"></p>
+        </div>
+        <div class="bus-actions">
+          <details id="all-times"><summary>See the day’s timetable</summary><div id="day-times"></div></details>
+          <button id="test-walk" hidden>What if I’m 3 minutes late?</button>
+        </div>
+        <p id="board-source" class="fine"></p>
+      </section>
+      <div class="board-links"><a id="agency-link" rel="noreferrer"></a><a id="service-link" hidden>Link to this timetable</a></div>
+      <section id="crowding" class="answer-card" hidden></section>
+      <section id="moves" class="answer-card" hidden></section>
+    </section>
     <div class="after-card"><a id="open-alerts" href="#service-history">Past service alerts</a><a id="stop-directory" href="./stops/">Browse stops by date</a></div>
     <p id="translink-notice" class="credit" hidden><span><!-- translink-notice --></span></p>
   </div>
@@ -147,7 +182,14 @@
 <section class="status-strip"><p id="status"></p><p id="coverage"></p></section>
 <p id="scope"></p><p id="sample" class="caption"></p>
 <section id="method" class="method"><div><p class="eyebrow">READ THE RECEIPT</p><h2>What counts as a sighting?</h2><div id="explanation"></div></div><aside><h3>Sources & collection</h3><p><span id="archive-count"></span> · Archive opened <span id="archive-date"></span>. <a href="./data/archive.json" download>Download archive index</a></p><ul id="sources"></ul><p id="cadence"></p><p>The repository workflow collects the stop archive. Choosing a stop and date loads that part of the archive. The Finland trains tab contacts Fintraffic directly. CoolCode records aggregate page opens, without filter values.</p><a href="./data/index.json" download>Download recent 14-day data</a></aside></section>
-</details></div></details><details class="also"><summary>Related tools</summary><section class="related"><h2>More receipts</h2><a href="https://coolcode.ca/transitreceipt/">Transit Receipt</a><a href="https://coolcode.ca/tidereceipt/">Tide Receipt</a><a href="https://coolcode.ca/gridreceipt/">Grid Receipt</a><a href="https://coolcode.ca/forecastreceipt/">Forecast Receipt</a><a href="https://coolcode.ca/releasereceipt/">Release Receipt</a></section></details>
+</details></div></details>
+<nav class="next-questions" aria-label="More ways to explore transit">
+  <h2>More transit questions</h2>
+  <a href="?view=connection">What if I miss a connection?<span>Calculate the extra wait →</span></a>
+  <a href="?view=routes&amp;city=stm&amp;route=55">How crowded is the 55?<span>Explore Montréal routes →</span></a>
+  <a href="?view=compare">How do two cities compare?<span>Winnipeg and Edmonton →</span></a>
+</nav>
+<details class="also"><summary>Related tools</summary><section class="related"><h2>More receipts</h2><a href="https://coolcode.ca/transitreceipt/">Transit Receipt</a><a href="https://coolcode.ca/tidereceipt/">Tide Receipt</a><a href="https://coolcode.ca/gridreceipt/">Grid Receipt</a><a href="https://coolcode.ca/forecastreceipt/">Forecast Receipt</a><a href="https://coolcode.ca/releasereceipt/">Release Receipt</a></section></details>
 </div>
 <div id="world" hidden>
 <section id="compare" hidden>

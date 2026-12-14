@@ -1,0 +1,25 @@
+#agency-records { margin-block:16px; font-variant-numeric:tabular-nums }
+#agency-records h2 { font-size:clamp(1.4rem,3vw,1.92rem); margin:6px 0 12px }
+#agency-records .ar-bars { display:grid; grid-template-columns:auto minmax(0,1fr) auto; list-style:none; margin:0 0 12px; gap:6px 14px; padding:0; font-size:.96rem; line-height:1.4 }
+#agency-records .ar-bars li { display:contents }
+#agency-records .ar-bars b { text-align:right }
+#agency-records .ar-track { background:#edf2f6; border-radius:4px; height:12px; overflow:hidden; align-self:center }
+#agency-records .ar-track i { background:#597997; display:block; height:100% }
+#agency-records .ar-bars li:first-child .ar-track i { background:var(--ocean) }
+#agency-records .ar-bars li:first-child { font-weight:680; color:var(--ocean) }
+#agency-records .ar-rule { max-width:74ch; font-size:.97rem }
+#agency-records details { border-top:1px solid #dce6eb; padding-top:10px; margin-top:13px; font-size:.94rem }
+#agency-records summary { padding-block:4px }
+#agency-records details p { margin-top:10px; font-size:.94rem }
+#agency-records .ar-credit { color:var(--muted); font-size:.87rem; margin-top:5px }
+#agency-records .ar-compare { padding:14px; background:#f4f8fa; border-radius:9px; margin-block:10px }
+#agency-records label { display:grid; grid-template-columns:minmax(0,1fr); gap:6px }
+#agency-records select { min-width:0; padding-block:9px; font-size:1rem; width:100% }
+#ar-comparison:not(:empty) { margin-top:12px }
+#ar-comparison strong { display:block; margin-bottom:10px }
+@media(max-width:520px) {
+  #agency-records .ar-bars { gap:7px 8px; font-size:.87rem }
+  #agency-records .ar-bars li>span:first-child { max-width:8em }
+  #agency-records .ar-track { height:10px }
+  #agency-records .ar-compare { padding:10px }
+}

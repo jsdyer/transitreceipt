@@ -41,6 +41,11 @@ class BuildTests(unittest.TestCase):
             stop = (self.root / "dist/stops" / entity / "index.html").read_text()
             self.assertIn("arrival estimates", stop)
             self.assertIn("#explorer", stop)
+        schedule = json.loads((self.root / "dist/data/schedule-status.json").read_bytes())
+        self.assertEqual(schedule["oldest"], min(schedule["halifax"], schedule["translink"]))
+        changes = json.loads((self.root / "dist/data/forecast-changes.json").read_bytes())
+        self.assertEqual(changes["source_notice"], dashboard["source_notice"])
+        self.assertIn("555", changes["agencies"]["translink"]["routes"])
         self.assertEqual(catalog["archive_began"], dashboard["archive_began"])
         agency = catalog["agencies"]["translink"]
         self.assertEqual(agency["timezone"], "Etc/GMT+7")
