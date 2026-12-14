@@ -72,7 +72,8 @@ def check_rider(page,base):
                 assert '81.9%' in page.inner_text('#ar-title')
                 assert page.input_value('#bus-route')=='99'
                 assert page.locator('#bus-route option').count()>200
-                assert 'TransLink' in page.inner_text('[data-place=translink]')
+                assert page.inner_text('[data-place=translink]') == 'Vancouver'
+                assert 'TransLink' in page.inner_text('#agency-records')
                 page.wait_for_selector('#board-place:has-text("Commercial-Broadway")')
                 assert 'Route and arrival data' in page.inner_text('#board-credit')
                 page.fill('#bus-search','Metrotown')

@@ -1,7 +1,7 @@
 {
   "id": "transitreceipt",
   "title": "Transit Receipt",
-  "description": "Search TransLink buses by route, stop number or street. Check departures, on-time results and crowding. Explore bus service in Halifax, Winnipeg and Edmonton.",
+  "description": "Search Metro Vancouver’s TransLink buses by route, stop number or street. Check departures, on-time results and crowding. Explore bus service in Halifax, Winnipeg and Edmonton.",
   "category": "places",
   "tags": [
     "transit",
