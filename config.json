@@ -25,6 +25,7 @@
     "trips": "https://gtfsapi.translink.ca/v3/gtfsrealtime",
     "vehicles": "https://gtfsapi.translink.ca/v3/gtfsposition",
     "key_env": "TRANSLINK_API_KEY",
+    "network_bus": true,
     "stop_name_contains": [
       "carvolth exchange"
     ],

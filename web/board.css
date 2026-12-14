@@ -108,3 +108,36 @@
   #route-links { gap:7px 11px; font-size:.86rem }
   #moves .change-strip span { font-size:.78rem }
 }
+
+/* Network-wide bus finder. Results use normal buttons, including on a keyboard. */
+#network-search { margin:0 0 14px; position:relative }
+.network-heading { display:flex; flex-wrap:wrap; gap:4px 15px; justify-content:space-between; align-items:baseline; margin-bottom:6px }
+.network-heading label { display:block; color:var(--navy); font-weight:680 }
+#network-size { color:var(--ocean); font-size:.93rem; font-weight:620 }
+#bus-search { width:100%; padding:11px 14px; background:white; border-radius:8px; border:1px solid #819cac; color:var(--navy); font:500 1rem system-ui }
+#bus-search:focus { outline:3px solid #98631b; outline-offset:2px }
+#bus-matches { background:white; color:var(--navy); border:1px solid #a8c3cd; box-shadow:0 5px 12px #1c365414; padding:10px 14px; margin-top:5px; max-height:min(48vh,425px); overflow:auto; border-radius:8px }
+#bus-matches p { font-weight:630; font-size:.94rem; margin:3px 0 10px }
+#bus-matches>div>div,#serving { display:flex; flex-wrap:wrap; align-items:center; gap:6px; padding:8px 0; border-top:1px solid var(--line); font-size:.94rem }
+#bus-matches span { flex:1 0 55% }
+#serving { padding:10px 0 0; border:0 }
+#serving span { color:var(--muted); margin-right:5px }
+#bus-matches button,#serving button { font-size:.94rem; font-weight:680; color:#075c65; background:#e4f3f1; padding:8px 12px; text-align:left; border:1px solid transparent; border-radius:7px }
+#bus-matches button:hover,#serving button:hover { border-color:var(--ocean) }
+#bus-controls.network-controls { grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) minmax(0,1.46fr) }
+#board-credit { margin:10px 0 0; font-size:.85rem; line-height:1.48 }
+@media (min-width:1020px) {
+  #bus-guide #agency-records,#bus-guide #board { grid-row:auto }
+  #bus-guide:has(#crowding:not([hidden])) #crowding,#bus-guide:has(#crowding:not([hidden])) #moves { grid-row:auto }
+  #bus-guide:has(#moves[hidden]) #crowding { grid-column:1/-1 }
+  #bus-guide:has(#agency-records[hidden]) #board { grid-column:1/-1 }
+  #bus-guide:has(#board[hidden]) #agency-records { grid-column:1/-1 }
+}
+@media (max-width:820px) {
+  #bus-controls.network-controls { grid-template-columns:minmax(0,.86fr) minmax(0,1.14fr); gap:8px }
+  .network-controls #way-picker { grid-column:1/-1 }
+  #network-size { font-size:.84rem }
+  #network-search { margin-bottom:10px }
+  #bus-matches span { flex-basis:100% }
+  #bus-controls.network-controls select { height:45px; padding:8px 24px 8px 9px; background-position:right 4px center }
+}

@@ -30,7 +30,7 @@
     <a href="./" data-place="winnipeg">Winnipeg</a>
     <a href="?city=edmonton" data-place="edmonton">Edmonton</a>
     <a href="?agency=halifax" data-place="halifax">Halifax</a>
-    <a href="?agency=translink" data-place="translink">Langley</a>
+    <a href="?agency=translink" data-place="translink">TransLink</a>
   </nav>
   <p id="rider-status" role="status">Looking up bus times…</p>
   <noscript>Enable JavaScript for the interactive results or <a href="./stops/">browse the saved stops</a>.</noscript>
@@ -62,10 +62,17 @@
     </article>
     <section id="bus-guide" aria-label="Route results and timetable">
       <p id="board-status" role="status">Looking up this route…</p>
+      <div id="network-search" hidden>
+        <div class="network-heading"><label for="bus-search">Find a bus or stop</label><span id="network-size"></span></div>
+        <input type="search" autocomplete="off" id="bus-search" placeholder="Try 99, Metrotown or #50913" aria-controls="bus-matches">
+        <div id="bus-matches" hidden aria-live="polite"></div>
+      </div>
       <div id="bus-controls" class="pickers" hidden>
         <label>Bus route<select id="bus-route"></select></label>
-        <label id="way-picker">Stop and direction<select id="bus-way"></select></label>
+        <label id="towards-picker" hidden>Towards<select id="bus-direction"></select></label>
+        <label id="way-picker"><span id="pickup-label">Stop and direction</span><select id="bus-way"></select></label>
       </div>
+      <div id="serving" hidden></div>
       <nav id="route-links" aria-label="Jump to a result">
         <a href="#agency-records">On time</a><a href="#board">Timetable</a><a href="#crowding">Crowding</a><a href="#moves">Estimate changes</a>
       </nav>
@@ -89,12 +96,13 @@
           <button id="test-walk" hidden>What if I’m 3 minutes late?</button>
         </div>
         <p id="board-source" class="fine"></p>
+        <p id="board-credit" class="fine" hidden></p>
       </section>
       <div class="board-links"><a id="agency-link" rel="noreferrer"></a><a id="service-link" hidden>Link to this timetable</a></div>
       <section id="crowding" class="answer-card" hidden></section>
       <section id="moves" class="answer-card" hidden></section>
     </section>
-    <div class="after-card"><a id="open-alerts" href="#service-history">Past service alerts</a><a id="stop-directory" href="./stops/">Browse stops by date</a></div>
+    <div class="after-card"><a id="open-alerts" href="#service-history">Past service alerts</a><a id="stop-directory" href="./stops/">Browse archived stops by date</a></div>
     <p id="translink-notice" class="credit" hidden><span><!-- translink-notice --></span></p>
   </div>
 </section>
@@ -186,7 +194,7 @@
 <nav class="next-questions" aria-label="More ways to explore transit">
   <h2>More transit questions</h2>
   <a href="?view=connection">What if I miss a connection?<span>Calculate the extra wait →</span></a>
-  <a href="?view=routes&amp;city=stm&amp;route=55">How crowded is the 55?<span>Explore Montréal routes →</span></a>
+  <a href="?view=routes&amp;city=stm&amp;route=55">How crowded is Montréal’s 55?<span>Explore Montréal routes →</span></a>
   <a href="?view=compare">How do two cities compare?<span>Winnipeg and Edmonton →</span></a>
 </nav>
 <details class="also"><summary>Related tools</summary><section class="related"><h2>More receipts</h2><a href="https://coolcode.ca/transitreceipt/">Transit Receipt</a><a href="https://coolcode.ca/tidereceipt/">Tide Receipt</a><a href="https://coolcode.ca/gridreceipt/">Grid Receipt</a><a href="https://coolcode.ca/forecastreceipt/">Forecast Receipt</a><a href="https://coolcode.ca/releasereceipt/">Release Receipt</a></section></details>

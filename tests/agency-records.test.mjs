@@ -67,3 +67,30 @@ test('new source editions may extend history and report an actual zero, but cann
   extended.translink.routes[1][3]=null;
   assert.equal(routeRecord(extended,'translink','1'),null);
 });
+
+test('TransLink distinguishes padded regular line numbers, pairs, RapidBus and NightBus',()=>{
+  const report=code=>routeRecord(data,'translink',code);
+  assert.equal(report('099').rate,81.9);
+  assert.deepEqual(report('099'),report('99'));
+  assert.equal(report('R1').rate,84.1);
+  assert.equal(report('R6').rate,93.2);
+  assert.equal(report('N9'),null);
+  assert.equal(report('N19'),null);
+  assert.equal(report('N10'),null);
+  assert.equal(report('001'),null);
+  assert.equal(report('0005'),null);
+  assert.equal(report('5A'),null);
+  for (const key of Object.keys(data.translink.routes).filter(k=>k.includes('/'))) {
+    const group=report(key);
+    assert.match(group.scope,/Combined/);
+    for (const member of key.split('/')) {
+      assert.deepEqual(report(member),group);
+      assert.deepEqual(report(String(Number(member))),group);
+    }
+  }
+  assert.equal(report('5').scope,'TransLink · Routes 5 and 6 · Combined');
+  const conflict={translink:{years:[2027],routes:{'005/006':[75],'005/009':[80]}}};
+  assert.equal(routeRecord(conflict,'translink','5'),null);
+  conflict.translink.routes['5']=[93];
+  assert.equal(routeRecord(conflict,'translink','5').rate,93);
+});

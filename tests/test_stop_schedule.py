@@ -23,6 +23,7 @@ class ScheduleTest(unittest.TestCase):
         self.cache.mkdir()
         self.config = json.loads((ROOT / 'config.json').read_text())
         self.checked = date('2026-12-13T20:00:00Z')
+        self.config['translink']['network_bus'] = False  # Local sample fixtures only
         self.stops = {'s': {'name':'Carvolth Exchange @ Bay 9'}, 'u': {'name':'Unloading Only'}}
 
     def fixture(self, key='translink', first='20261210', last='20261216',

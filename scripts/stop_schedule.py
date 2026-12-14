@@ -31,7 +31,7 @@ def headsign(route, raw, numbers):
     via, sep, destination = label.partition('/To ')
     if sep:
         label = f'{destination} via {via}'
-    if label.isupper():
+    if label.isupper() and label not in {"UBC","SFU","YVR","BCIT"}:
         label = re.sub(r'\b(To|Via)\b', lambda m: m[0].lower(), label.title())
     return label
 
@@ -163,6 +163,7 @@ def refresh(configs, metadata, root=ROOT, checked=None):
     data = json.loads(path.read_text()) if path.exists() else {}
     checked = checked or now()
     changed = False
+    network = None
     for key, selected in metadata.items():
         table = configs[key]['table']
         zone = ZoneInfo(table.zone)
@@ -171,6 +172,9 @@ def refresh(configs, metadata, root=ROOT, checked=None):
                 date(previous['checked']).astimezone(zone).date() == checked.astimezone(zone).date()):
             continue
         board = agency_board(key, root/'.cache'/(key+'.zip'), table, selected, checked)
+        if key=='translink' and configs[key].get('network_bus'):
+            from translink_network import pack
+            network = pack(root/'.cache'/'translink.zip', table, board)
         data[key] = board
         changed = True
     if changed:
@@ -179,4 +183,7 @@ def refresh(configs, metadata, root=ROOT, checked=None):
         path.parent.mkdir(parents=True, exist_ok=True)
         tmp = path.with_suffix('.tmp')
         tmp.write_text(json.dumps(data, ensure_ascii=False, separators=(',',':'))+'\n')
+        if network is not None:
+            from translink_network import save
+            save(network, root)
         tmp.replace(path)

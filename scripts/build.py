@@ -179,6 +179,15 @@ def build(root=ROOT):
             from stop_schedule import verify
             boards = json.loads(schedule.read_bytes())
             verify(boards)
+            if 'translink' in boards:
+                from translink_network import split
+                from network_samples import empty, verify as verify_samples
+                split(stage, boards['translink'])
+                samples = stage / 'data/world/network-samples.json'
+                if samples.exists():
+                    verify_samples(json.loads(samples.read_bytes()))
+                else:
+                    samples.write_text(json.dumps(empty())+'\n')
             stamps = {k: v['checked'] for k,v in boards.items() if k != 'checked'}
             # Check the older of the two local timetables independently from the hourly feed.
             stamps['oldest'] = min(stamps.values())

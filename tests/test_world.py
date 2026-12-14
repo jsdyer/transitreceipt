@@ -11,7 +11,15 @@ from publish_receipts import validate_world, WORLD
 class ServiceTests(unittest.TestCase):
     def test_world_exports(self):
         for path in WORLD:
-            obj=json.loads((DATA.parents[2]/path).read_text())
+            source=DATA.parents[2]/path
+            if path=='web/data/world/network-samples.json' and not source.exists():
+                # No file until a real multi-sample collection. The build-only
+                # placeholder must never pass collector publication checks.
+                from network_samples import empty
+                with self.assertRaises(ValueError):
+                    validate_world(path,empty())
+                continue
+            obj=json.loads(source.read_text())
             validate_world(path,obj)
         status=json.loads((DATA/'status.json').read_text())
         for key,source in status['sources'].items():

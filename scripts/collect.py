@@ -8,6 +8,7 @@ from google.transit import gtfs_realtime_pb2 as gtfs
 from timetable import Timetable
 from stop_schedule import refresh as refresh_stop_schedule
 from alerts import capture
+from network_samples import Window as NetworkWindow
 from common import ROOT,download,now,iso,date,digest,record,save,status
 
 def distance(a,b):
@@ -100,6 +101,7 @@ def main():
     if not active:raise ValueError('No transit sources configured')
     counts = {a:dict(vehicle_reports=0, with_stop=0, monitored_stop=0, identifiable_fresh=0, encounters=0) for a in active}
     alerts = {a:capture(a,c,k) for a,(c,k) in active.items()}
+    network = NetworkWindow(configs['translink']) if 'translink' in active and args.samples > 1 else None
     for sample in range(args.samples):
         records=[]
         for agency,(config,key) in active.items():
@@ -107,6 +109,8 @@ def main():
                 source=config[field];url=source+('?'+urlencode({'apikey':key}) if key else '')
                 raw=download(url,limit=8_000_000);captured=now();message=feed(raw,captured)
                 groups=parser_func(message,metadata[agency],captured,config['timezone'])
+                if network and agency == 'translink' and kind == 'forecast':
+                    network.add(message, captured)
                 if kind == 'observation':
                     c = counts[agency]
                     for e in message.entity:
@@ -140,6 +144,11 @@ def main():
         if sample+1<args.samples:time.sleep(args.interval)
     states += [{'name':c['name'],'status':'collected','sample':counts[a]} for a,(c,k) in active.items()]
     status(states)
+    if network:
+        try:
+            network.save(ROOT)
+        except (OSError, ValueError, KeyError, TypeError) as error:
+            print(f'::warning::Bus forecast changes unavailable ({type(error).__name__}). Keeping the previous summary.')
     try:
         refresh_stop_schedule(configs, metadata)
     except (OSError, ValueError, KeyError, TypeError, zipfile.BadZipFile, csv.Error) as error:

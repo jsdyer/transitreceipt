@@ -1,7 +1,21 @@
 // Agency-level measures are independent of the stop timetable and the forecast archive.
 const valid = n => Number.isFinite(n) && n >= 0 && n <= 100;
 const pct = n => n + '%';
-const routeLabel = route => (route.includes('/') ? 'Routes ' : 'Route ') + route;
+// The current GTFS file uses 005 and 099 where public signs show 5 and 99.
+// Never turn a RapidBus or NightBus code into a regular route number.
+const number = value => /^\d{1,3}$/.test(value) ? String(Number(value)) : value;
+export const routeLabel = route => route.includes('/') ?
+  'Routes ' + (/^\d+\/\d+$/.test(route) ? route.split('/').map(number).join(' and ') : route) : 'Route ' + number(route);
+
+export function translinkRoute(rows, route) {
+  const code = String(route ?? '').trim();
+  if (Object.hasOwn(rows, code)) return code;
+  if (!/^\d{1,3}$/.test(code)) return;
+  // Only match a named member of a published pair. Do not guess an old code
+  // from a nearby stop, similar route name or a shared section of road.
+  const matches = Object.keys(rows).filter(key => key.split('/').map(number).includes(number(code)));
+  return matches.length === 1 ? matches[0] : undefined;
+}
 
 function halifaxRoute(rows, code) {
   if (Object.hasOwn(rows, code)) return code;
@@ -18,13 +32,14 @@ export function routeRecord(data, city, route) {
   const code = String(route ?? '').trim();
   if (city === 'translink') {
     const {routes, years, csv} = data.translink;
-    if (!Object.hasOwn(routes, code)) return null;
-    const rates = routes[code];
+    const group = translinkRoute(routes, code);
+    if (!group) return null;
+    const rates = routes[group];
     const rate = rates.at(-1);
     if (!valid(rate)) return null;
     return {
-      code, rate, period:String(years.at(-1)), measure:'annual',
-      scope:'TransLink · ' + routeLabel(code) + ' · Whole route',
+      code:group, rate, period:String(years.at(-1)), measure:'annual',
+      scope:'TransLink · ' + routeLabel(group) + (group.includes('/') ? ' · Combined' : ' · Whole route'),
       caption:'TransLink counts departures at stops along the route. Its guide allows up to 1 minute early or 3 minutes late.',
       rows:years.map((year,i) => [String(year),rates[i]]).filter(([,value]) => valid(value)).reverse(),
       url:csv
@@ -79,14 +94,14 @@ function bars(rows) {
 
 function comparison(data,city,record) {
   const box = el('div', null, 'ar-compare');
-  const label = el('label', 'Compare with another route');
+  const label = el('label', record ? 'Compare with another route' : 'See results for another route');
   const select = el('select');
   select.id = 'ar-compare';
   const output = el('div');
   output.id = 'ar-comparison';
   output.setAttribute('aria-live','polite');
   const routes = city === 'halifax' ? data.halifax.historical.routes : data.translink.routes;
-  const codes = Object.keys(routes).filter(key => key !== record.code)
+  const codes = Object.keys(routes).filter(key => key !== record?.code)
     .sort((a,b)=>a.localeCompare(b,'en',{numeric:true}));
   select.add(new Option('Choose a route',''));
   for (const code of codes) select.add(new Option(routeLabel(code),code));
@@ -96,7 +111,7 @@ function comparison(data,city,record) {
     if (!other) return;
     // Avoid a direct ranking of express service against a weekday sample.
     output.append(el('strong',other.scope), bars(other.rows));
-    if (record.measure !== other.measure)
+    if (record && record.measure !== other.measure)
       output.append(el('p','The report separates express and weekday services. These cover different trips.'));
     output.append(link('Source for '+routeLabel(other.code),other.url));
     if (other.peakURL) output.append(' · ',link('Peak hours',other.peakURL));
@@ -106,14 +121,14 @@ function comparison(data,city,record) {
   return box;
 }
 
-function translinkSources(panel,source,record) {
+function translinkSources(panel,source) {
   const {regional} = source;
   const note = el('p');
   note.append('For a separate regional measure, ',link('TransLink’s service quality chart',regional.url),
     ' reports '+pct(regional.rate)+' of departures on time in '+regional.period+
     ' across Metro Vancouver on services spaced more than 12 minutes apart. This figure covers many routes.');
   const links = el('p');
-  links.append(link('Annual route data (CSV)',record.url),' · ',link('Service review',source.source),
+  links.append(link('Annual route data (CSV)',source.csv),' · ',link('Service review',source.source),
     ' · ',link('2019 measurement guide, p. 8',source.guide));
   const credit = el('p',null,'ar-credit');
   credit.append(link(source.attribution,source.licence));
@@ -144,15 +159,21 @@ function halifaxSources(panel,source,record) {
   panel.append(update,links);
 }
 
-function display(data,city,record) {
+function sourceDetails(data,city,record) {
   const section = el('details');
-  section.append(el('summary','Compare routes and see sources'),comparison(data,city,record));
+  section.append(el('summary',record ? 'Compare routes and see sources' : 'Sources'));
+  if (record) section.append(comparison(data,city,record));
   if (city === 'halifax') halifaxSources(section,data.halifax,record);
-  else translinkSources(section,data.translink,record);
-  section.append(el('p','Sources checked '+data.checked+'.','ar-credit'));
+  else translinkSources(section,data.translink);
+  const checked = data[city].checked || data.checked;
+  section.append(el('p','Sources checked '+checked+'.','ar-credit'));
+  return section;
+}
+
+function display(data,city,record) {
   const headline = el('h2', pct(record.rate)+' on time in '+record.period);
   headline.id = 'ar-title';
-  return [el('p',record.scope,'overline'),headline,bars(record.rows),el('p',record.caption,'ar-rule'),section];
+  return [el('p',record.scope,'overline'),headline,bars(record.rows),el('p',record.caption,'ar-rule'),sourceDetails(data,city,record)];
 }
 
 let current = 0, pending;
@@ -172,7 +193,16 @@ export async function showRecords(city, route) {
     if (request !== current) return;
     const record = routeRecord(data,city,route);
     if (!record) {
-      panel.replaceChildren(el('p',routeLabel(route)+' · No separate on-time rate appears in this report.','ar-rule'));
+      if (city === 'translink') {
+        const year = data.translink.years.at(-1);
+        const title = el('h2','No on-time rate for '+routeLabel(String(route))+' in '+year);
+        title.id = 'ar-title';
+        panel.append(el('p','TransLink · '+year+' report','overline'),title,
+          comparison(data,city,null),sourceDetails(data,city,null));
+        panel.setAttribute('aria-labelledby','ar-title');
+      } else {
+        panel.append(el('p',routeLabel(route)+' · No separate on-time rate appears in this report.','ar-rule'));
+      }
       panel.hidden=false;
       return;
     }

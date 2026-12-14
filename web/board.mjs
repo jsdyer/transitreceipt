@@ -3,6 +3,9 @@ import {testTimetable} from './connection.mjs';
 import {showCrowding} from './crowding.mjs';
 import {showRecords} from './agency-records.mjs';
 
+import {networkGroups,publicCode,selectGroup,finder} from './translink.mjs';
+import {showNetworkMoves} from './network-samples.mjs';
+
 const $=id=>document.getElementById(id);
 const make=(tag,text,cls)=>Object.assign(document.createElement(tag),{textContent:text||'',className:cls||''});
 const number=n=>n.toLocaleString('en-CA');
@@ -15,14 +18,17 @@ const read=async path=>{
   return res.json();
 };
 
-function showMoves(city,changes,route,entity){
+function showMoves(city,changes,route,entity,network){
   const panel=$('moves');
   panel.replaceChildren();
   panel.hidden=true;
   const group=changes?.agencies[city];
   const data=group?.routes[route]?.stops?.[entity];
   const summary=changeSummary(data);
-  if(!summary)return;
+  if(!summary){
+    if(city==='translink')showNetworkMoves(panel,network,route);
+    return;
+  }
   const clock=localClock(group.timezone),{earlier,steady,later,changed,total}=summary;
   const label=make('p','Route '+route+' · '+data.name,'overline');
   const heading=make('h2','Did the arrival estimate change?');
@@ -79,47 +85,38 @@ export function useTrip(trip){
 }
 
 export async function mountBoard({city,initial}){
-  const langley=city==='translink';
-  const wanted=langley?'555':'1',home=langley?'translink:11799':'halifax:6107';
+  const metro=city==='translink';
+  const wanted=metro?'99':'1',home=metro?'translink:11606':'halifax:6107';
   const route=$('bus-route'),way=$('bus-way'),day=$('bus-day'),after=$('bus-time'),status=$('board-status');
+  const toward=$('bus-direction'),serving=$('serving');
   const snapshots=read('forecast-changes').catch(()=>null);
-  const board=await read('world/stop-schedule').catch(()=>null);
-  const data=board?.[city];
-  const groups=data?services(data):[];
-  if(!groups.length){
-    status.textContent='This stop timetable is unavailable. Check the agency for departures.';
-    const changes=await snapshots;
-    const group=changes?.agencies[city];
-    const choices=Object.keys(group?.routes||{});
-    if(choices.length){
-      route.replaceChildren(...choices.map(k=>new Option(k,k)));
-      route.value=choices.includes(wanted)?wanted:choices[0];
-      const fallback=()=>{
-        const stops=group.routes[route.value].stops;
-        way.replaceChildren(...Object.entries(stops).map(([v,s])=>new Option(s.name,v)));
-        showRecords(city,route.value);
-        way.onchange=()=>showMoves(city,changes,route.value,way.value);
-        way.onchange();
-      };
-      route.onchange=fallback;
-      fallback();
-      $('bus-controls').hidden=false;
-    }
-    return;
-  }
+  const samples=metro?read('world/network-samples').catch(()=>null):Promise.resolve(null);
+  const data=metro?await read('world/translink/index'):(await read('world/stop-schedule'))[city];
+  let groups=metro?[]:services(data);
+  const codes=metro?Object.keys(data.routes).sort((a,b)=>a.localeCompare(b,'en',{numeric:true}))
+    :[...new Set(groups.map(g=>g.route))];
+  if(!codes.length)throw Error('No routes available');
   const clock=localClock(data.timezone),localNow=()=>clock(Date.now()/1000);
   const fixedDay=initial.get('date'),fixedAfter=initial.get('after');
-  const codes=[...new Set(groups.map(g=>g.route))];
-  let current,automatic=false,changes=null,active=null;
-  route.replaceChildren(...codes.map(code=>new Option(code,code)));
+  const routes=new Map();
+  let current,automatic=false,changes=null,network=null,active=null,request=0,clearSearch=()=>{};
+  route.replaceChildren(...codes.map(code=>new Option(metro?code+' · '+data.routes[code].replaceAll('/',' / '):code,code)));
+  if(metro){
+    $('towards-picker').hidden=false;
+    $('pickup-label').textContent='Board at';
+    $('bus-controls').classList.add('network-controls');
+    $('stop-directory').textContent='Saved stop records at Carvolth and in Halifax';
+    $('board-credit').textContent=data.source_notice;
+    $('board-credit').hidden=false;
+  }
   const hasDate=d=>data.days.includes(d);
   day.replaceChildren(...data.days.map(d=>new Option(dayLabel(d),d)));
   const when=t=>(t.approximate?'≈ ':'')+localTime(clock(t.at));
-  const stopName=g=>g.name.replace('Carvolth Exchange @ ','');
-  const selection=()=>new URLSearchParams({agency:city,line:current.route,stop:current.entity,to:current.headsign,date:day.value,after:after.value});
+  const selection=()=>new URLSearchParams({agency:city,line:current.route,stop:current.entity,to:current.headsign,...(metro?{dir:current.did}:{}),date:day.value,after:after.value});
   function updateLink(save){
     const url='?'+selection();
     $('service-link').href=url+'#bus-guide';
+    $('open-alerts').href=url+'#service-history';
     if(save&&$('saved-result').hidden&&!$('original').hidden&&!$('archive-tools').open)
       history.replaceState(null,'',url);
   }
@@ -134,6 +131,7 @@ export async function mountBoard({city,initial}){
   }
   function render(save=false,at=null){
     const g=current;
+    if(!g)return;
     if(!after.value)after.value='00:00';
     const today=localNow().day,expired=!hasDate(today);
     const from=automatic&&!expired?Date.now()/1000:at;
@@ -142,7 +140,7 @@ export async function mountBoard({city,initial}){
     $('bus-now').hidden=expired;
     $('board-place').textContent='Route '+g.route+' · '+g.name+' → '+g.headsign;
     $('board-note').textContent=(expired?'Saved schedule only. Current dates are unavailable. ':'')+
-      (langley?'Langley':'Halifax')+' local time · Scheduled departures only. Delays and cancellations can change these times.';
+      (metro?'Metro Vancouver':'Halifax')+' local time · Scheduled departures only. Delays and cancellations can change these times.';
     const grid=$('next-buses');
     grid.replaceChildren();
     for(const [i,t] of shown.entries()){
@@ -163,7 +161,7 @@ export async function mountBoard({city,initial}){
     }else{
       if(first.day!==day.value)msg.append('The first option is on '+dayLabel(first.day)+'. ');
       msg.append('Miss the '+when(first)+' bus? The next '+g.route+' to this destination is scheduled ',
-        make('strong',duration(gap)+' later'),'.');
+        make('strong',(first.approximate||second.approximate?'about '+duration(Math.max(1,Math.round(gap/60))*60):duration(gap))+' later'),'.');
     }
     const label=dayLabel(day.value);
     const approx=daily.some(t=>t.approximate)||shown.some(t=>t.approximate);
@@ -187,19 +185,83 @@ export async function mountBoard({city,initial}){
     $('service-link').hidden=false;
     updateLink(save);
   }
+  function moves(){
+    if(current)showMoves(city,changes,current.route,current.entity,network);
+  }
   function choose(g,save=false){
+    const prev=current;
     current=g;
     route.value=g.route;
-    const options=groups.filter(r=>r.route===g.route);
-    way.replaceChildren(...options.map(r=>new Option(stopName(r)+' → '+r.headsign,String(groups.indexOf(r)))));
+    if(metro){
+      const options=[...new Map(groups.map(v=>[v.way,v])).values()];
+      toward.replaceChildren(...options.map(v=>new Option(
+        v.headsign+(options.some(t=>t!==v&&t.headsign===v.headsign)?' · '+v.bearing.toLowerCase()+'bound':''),v.way)));
+      toward.value=String(g.way);
+      const stops=groups.filter(v=>v.way===g.way);
+      way.replaceChildren(...stops.map(v=>new Option(v.name+' · #'+v.code,String(groups.indexOf(v)))));
+      serving.replaceChildren();
+      const other=g.lines.filter(line=>line!==g.route);
+      serving.hidden=!other.length;
+      if(other.length){
+        serving.append(make('span','Also at stop #'+g.code));
+        for(const code of other){
+          const link=make('button',code);
+          link.type='button';
+          link.setAttribute('aria-label','Route '+code+' at stop '+g.code);
+          link.onclick=()=>changeRoute(code,g.entity);
+          serving.append(link);
+        }
+      }
+      if(prev?.route!==g.route||prev.bearing!==g.bearing)showCrowding(g.route,g.bearing);
+    }else{
+      way.replaceChildren(...groups.filter(r=>r.route===g.route)
+        .map(r=>new Option(r.name+' → '+r.headsign,String(groups.indexOf(r)))));
+    }
     way.value=String(groups.indexOf(g));
     if(active!==g.route){
       active=g.route;
-      if(langley)showCrowding(g.route);
-      showRecords(city,g.route).catch(()=>{$('agency-records').hidden=true;});
+      showRecords(city,g.route);
     }
-    showMoves(city,changes,g.route,g.entity);
+    $('all-times').open=false;
+    $('bus-controls').hidden=$('board').hidden=false;
+    way.disabled=toward.disabled=false;
+    moves();
     render(save);
+  }
+  // Never leave another route's numbers on screen while a download is pending.
+  async function load(code){
+    if(!metro)return true;
+    const token=++request;
+    if(groups[0]?.route===code)return true;
+    current=null;
+    groups=[];
+    route.value=code;
+    way.disabled=toward.disabled=true;
+    way.replaceChildren();toward.replaceChildren();
+    for(const name of ['board','serving','moves','service-link','agency-records'])$(name).hidden=true;
+    active=null;
+    showCrowding(null);
+    status.hidden=false;
+    status.textContent='Loading Route '+code+'…';
+    try{
+      if(!routes.has(code))routes.set(code,read('world/translink/'+code));
+      const raw=await routes.get(code);
+      if(token!==request)return false;
+      if(raw.route!==code)throw Error('Route mismatch');
+      groups=networkGroups(data,raw);
+      if(!groups.length)throw Error('Missing route');
+      status.hidden=true;
+      return true;
+    }catch(error){
+      routes.delete(code);
+      if(token===request){
+        status.hidden=false;
+        const retry=make('button','Try again');
+        retry.onclick=()=>changeRoute(code);
+        status.replaceChildren('The timetable for Route '+code+' is unavailable. ',retry);
+      }
+      return false;
+    }
   }
   function now(){
     const local=localNow();
@@ -207,31 +269,44 @@ export async function mountBoard({city,initial}){
     day.value=automatic?local.day:data.days.at(-1);
     after.value=automatic?local.clock:'06:00';
   }
-  now();
-  const preferred=initial.get('line')||wanted;
-  const chosen=direction(groups,preferred,initial.get('stop')||home,initial.get('to'));
-  if(hasDate(fixedDay)&&/^([01]\d|2[0-3]):[0-5]\d$/.test(fixedAfter)){
-    automatic=false;day.value=fixedDay;after.value=fixedAfter;
-  }
-  const notice=[];
-  if(fixedDay&&!hasDate(fixedDay))notice.push('That date is outside the saved timetable. Showing '+shortDay(day.value)+'.');
-  if(!chosen || initial.has('stop') && (chosen.entity!==initial.get('stop')||chosen.headsign!==initial.get('to') && initial.has('to')))
-    notice.push('The linked route or direction isn’t in this edition. Check the selection below.');
-  status.hidden=!notice.length;
-  status.textContent=notice.join(' ');
-  const link=make('a','Agency timetable (ZIP)');
-  link.href=data.source;
-  $('board-source').replaceChildren(link,' · Checked '+shortDay(clock(Date.parse(data.checked)/1000).day)+'. Regular pickups at selected stops only.'+(langley?'':' '+data.source_notice));
-  choose(chosen||direction(groups,wanted,home)||groups[0]);
-  $('bus-controls').hidden=$('board').hidden=false;
-  function changeService(g){
+  function leaveTrip(){
     status.hidden=true;
     $('saved-result').hidden=true;
     $('question').textContent='How often was my bus on time?';
-    choose(g,true);
+    clearSearch();
   }
-  route.onchange=()=>changeService(direction(groups,route.value,current.entity));
-  way.onchange=()=>changeService(groups[Number(way.value)]);
+  function chooseMetro(code,entity,to,did){
+    const stop=entity||(!to&&(code==='555'?'translink:11799':code===wanted?home:null));
+    return selectGroup(groups,stop,to,did);
+  }
+  async function changeRoute(code,entity){
+    leaveTrip();
+    if(metro){
+      if(await load(code))choose(chooseMetro(code,entity),true);
+    }else choose(direction(groups,code,current.entity),true);
+  }
+  if(metro){
+    clearSearch=finder(data,(code,id)=>changeRoute(code,id));
+    $('bus-controls').hidden=false;
+    toward.onchange=()=>{
+      leaveTrip();
+      choose(selectGroup(groups.filter(v=>v.way===Number(toward.value)),current.entity),true);
+    };
+  }
+  route.onchange=()=>changeRoute(route.value);
+  way.onchange=()=>{leaveTrip();choose(groups[Number(way.value)],true);};
+  now();
+  const preferred=metro?publicCode(initial.get('line')||(initial.has('entity')?'555':wanted)):initial.get('line')||wanted;
+  const line=codes.includes(preferred)?preferred:codes.includes(wanted)?wanted:codes[0];
+  if(hasDate(fixedDay)&&/^([01]\d|2[0-3]):[0-5]\d$/.test(fixedAfter)){
+    automatic=false;day.value=fixedDay;after.value=fixedAfter;
+  }
+  const link=make('a','Agency timetable (ZIP)');
+  link.href=data.source;
+  $('board-source').replaceChildren(link,' · Checked '+shortDay(clock(Date.parse(data.checked)/1000).day)+
+    (metro?'. Regular bus pickups only.':'. Regular pickups at selected stops only. '+data.source_notice));
+  snapshots.then(d=>{changes=d;moves();});
+  samples.then(d=>{network=d;moves();});
   day.onchange=after.onchange=()=>{automatic=false;status.hidden=true;render(true);};
   $('bus-now').onclick=()=>{now();status.hidden=true;render(true);};
   // Never leave a "now" selection frozen while the page sits open.
@@ -242,11 +317,20 @@ export async function mountBoard({city,initial}){
   };
   setInterval(tick,15000);
   document.addEventListener('visibilitychange',tick);
-  snapshots.then(data=>{changes=data;showMoves(city,changes,current.route,current.entity);});
-  onTrip=({entity,route,scheduled})=>{
+  onTrip=async ({entity,route,scheduled})=>{
+    if(metro){
+      route=publicCode(route);
+      if(!codes.includes(route)){
+        status.textContent='This archived route is outside the current timetable. Choose a bus to explore.';
+        status.hidden=false;
+        return;
+      }
+      if(!await load(route))return;
+    }
     const exact=Number.isFinite(scheduled)?groups.find(g=>g.route===route&&g.entity===entity&&g.trips.some(t=>t.at===scheduled)):null;
-    const g=exact||direction(groups,route,entity);
+    const g=exact||(metro?selectGroup(groups,entity):direction(groups,route,entity));
     if(!g||g.entity!==entity){
+      if(metro&&g)choose(g);
       status.textContent='This saved trip has no matching pickup here. The controls below explore another service.';
       status.hidden=false;
       return;
@@ -264,6 +348,19 @@ export async function mountBoard({city,initial}){
     }else now();
     choose(g);
   };
-  if(selectedTrip)onTrip(selectedTrip);
+  if(await load(line)){
+    const stop=initial.get('stop');
+    const entity=metro&&stop&&!stop.includes(':')?'translink:'+Object.keys(data.stops).find(k=>data.stops[k][0]===stop):stop;
+    const chosen=metro?chooseMetro(line,entity,initial.get('to'),initial.get('dir')):
+      direction(groups,line,entity||home,initial.get('to'));
+    const notice=[];
+    if(fixedDay&&!hasDate(fixedDay))notice.push('That date is outside the saved timetable. Showing '+shortDay(day.value)+'.');
+    if(line!==preferred || (entity&&chosen.entity!==entity) || (initial.has('to')&&chosen.headsign!==initial.get('to')))
+      notice.push('The linked route, stop or destination isn’t in this timetable. Check the selection below.');
+    status.hidden=!notice.length;
+    status.textContent=notice.join(' ');
+    choose(chosen);
+    if(selectedTrip)await onTrip(selectedTrip);
+  }
   if(location.hash==='#bus-guide')$('bus-guide').scrollIntoView();
 }
