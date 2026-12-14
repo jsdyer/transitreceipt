@@ -1,3 +1,4 @@
+import {showErrors} from './errors.mjs';
 import {offerReceipt} from './connection.mjs';
 import {applies} from './alerts.mjs';
 import {sightingBand, matchRows, statistics, csv, comparisons, observedVisits, relativeTime, visitClocks, visitSummary} from './model.mjs';
@@ -118,6 +119,16 @@ async function loadDay(preferred={}) {
       $('trip').value=preferred.target;
       trend();
     }
+    const localDate = new Intl.DateTimeFormat('en-CA',{timeZone:catalog.agencies[agency].timezone});
+    showErrors({data, day, agency, route, arrival, time, diff, signed, stop:stops[selected.entity].name,
+      dateOf:seconds => localDate.format(new Date(seconds * 1000)),
+      preferred, openVisit({receipt,point}) {
+        $('hour').value=hour(receipt);
+        chooseHour(receipt.id);
+        $('trip').value=point.target;
+        trend();
+        $('plot-title').focus();
+      }});
     if (preferred.receipt && preferred.receipt!==selected.id) text('load','That receipt was unavailable. Showing another saved time.');
     return true;
   } catch (e) {

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Transit Receipt · Bus arrivals, route history and transit networks · CoolCode</title><meta name="description" content="{{DESCRIPTION}}"><meta name="coolcode-tool" content="{{TOOL_ID}}"><link rel="icon" href="./ticket.svg"><link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./world.css"><link rel="stylesheet" href="./compare.css">{{VISIT_COUNTER}}<link rel="canonical" href="https://coolcode.ca/transitreceipt/">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Transit Receipt · Bus arrivals, route history and transit networks · CoolCode</title><meta name="description" content="{{DESCRIPTION}}"><meta name="coolcode-tool" content="{{TOOL_ID}}"><link rel="icon" href="./ticket.svg"><link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./world.css"><link rel="stylesheet" href="./compare.css"><link rel="stylesheet" href="./errors.css">{{VISIT_COUNTER}}<link rel="canonical" href="https://coolcode.ca/transitreceipt/">
 </head>
 <body><a class="skip" href="#explorer">Skip to receipts</a><header class="top"><a class="brand" href="https://coolcode.ca/">CoolCode<span>.ca</span></a><nav aria-label="Page"><a href="./feeds/">Canadian feed directory</a><a href="#method">Sources & method</a><a href="{{SOURCE_URL}}">Source code</a></nav></header>
 <main>
@@ -16,6 +16,7 @@
 <section class="status-strip" aria-live="polite"><p id="status">Loading saved source data…</p><p id="coverage"></p></section>
 <section id="explorer" class="explorer"><div class="section-head"><div><p class="eyebrow">STOP ARCHIVE</p><h2>Choose a stop and saved time</h2></div><button disabled id="export" type="button">Download comparison CSV</button></div>
 <p class="notice" id="translink-notice"><strong>Langley stop data</strong><br><span><!-- translink-notice --></span></p>
+<p><a id="error-example" href="?agency=halifax&amp;entity=halifax%3A6107&amp;day=2026-12-04&amp;bin=0#errors">How early or late was my bus?</a> Try 10 visits at Halifax stop 6107 on Dec 4, 2026.</p>
 <!-- timing-examples --><div id="agencies" role="group" aria-label="Transit agency"></div>
 <p id="scope"></p><p id="sample" class="caption"></p>
 <details id="service-history"><summary>Browse saved service alerts</summary>
@@ -29,7 +30,7 @@
 <label>Hour<select id="hour"></select></label>
 <label>Saved time<select id="receipt"></select></label>
 </div>
-<div class="step"><button id="older">← Older</button><button id="newer">Newer →</button><button id="jump">Find a bus with a sighting</button><a id="permalink">Link to this receipt</a></div>
+<div class="step"><button id="older">← Older</button><button id="newer">Newer →</button><button id="jump">Find a bus with a sighting</button><a href="#errors">Compare predictions for this day</a><a id="permalink">Link to this receipt</a></div>
 <p id="observed-example"></p><p id="load" role="status"></p>
 <div id="result" hidden>
 <div class="plot-panel"><p class="eyebrow">FOLLOW ONE BUS</p><h3 id="plot-title" tabindex="-1"></h3>
@@ -41,6 +42,43 @@
 <section id="alerts" aria-label="Archived service alerts"></section>
 <details id="history"><summary>How the arrival estimate changed</summary>
 <p id="trend" aria-live="polite"></p><div id="chart"></div><p class="caption" id="chart-caption"></p></details></div>
+<section id="errors" aria-labelledby="error-title" tabindex="-1">
+<p class="eyebrow" id="error-stop"></p>
+<h3 id="error-title">How early or late was my bus?</h3>
+<p>Compare the first saved sighting with the prediction and timetable for the same visits. A bus seen at a terminal may still be waiting to board passengers.</p>
+<div class="error-controls">
+<label>Prediction lead time<select id="error-lead"></select></label>
+<label>Stop on trip<select id="error-position"><option value="all">All visits</option><option value="later">Exclude sequence 1</option><option value="start">Sequence 1 only</option></select></label>
+<label>Scheduled arrival (local)<select id="error-slot"></select></label>
+</div>
+<div class="error-layout">
+<div>
+<div class="error-toggle" role="group" aria-label="Measure sighting against">
+<button data-reference="prediction" aria-pressed="true">Prediction</button>
+<button data-reference="timetable" aria-pressed="false">Timetable</button>
+</div>
+<h4 id="error-count" aria-live="polite"></h4>
+<div id="error-plot">
+<div class="error-directions"><span>− Earlier</span><span>Later +</span></div>
+<div id="error-bars" role="group" aria-label="Visits by difference in minutes"></div>
+<p class="caption">Minutes from reference · 0 means exact to the second. Select a bar to see its receipts.</p>
+</div>
+</div>
+<div class="error-summary">
+<p id="error-range"></p><p id="error-wins"></p>
+<p id="error-starts" class="caption"></p>
+</div>
+</div>
+<p><strong id="error-coverage"></strong></p><p id="error-sample"></p>
+<details id="error-method"><summary>How were visits selected?</summary>
+<p>For each trip and stop sequence on the local capture date, use the last prediction in your lead range saved before the sighting. Lead runs from capture to predicted arrival. Both charts require one consistent timetable time. Select a scheduled half hour to narrow both charts together.</p>
+<p id="error-excluded"></p>
+<p>The middle half runs from the 25th to the 75th percentile, interpolated between neighbouring values. The closer time has the smaller absolute gap in seconds. Sequence 1 flags possible trip starts. Other numbering schemes can hide a start. Approximate and retrospective schedules can affect the comparison.</p>
+<a id="error-data">Stop-day data (JSON)</a> · <a href="#method">Sources and sampling</a>
+</details>
+<div class="error-actions"><a id="error-share">Link to this chart</a><button id="error-reset">Reset filters</button></div>
+<details id="error-list"><summary id="error-selected"></summary><div id="error-rows"></div></details>
+</section>
 <section class="daily"><h3 id="day-title"></h3><p id="day-summary"></p><label>Count sightings within <select id="tolerance"><option value="0">the exact second</option><option value="1">1 minute</option><option value="3">3 minutes</option><option value="5" selected>5 minutes</option><option value="10">10 minutes</option></select> of schedule</label>
 <p id="window-summary"></p><div id="day-counts"></div><div id="visits"></div><p class="caption">Each visit counts once on this local capture date. Exact means the same second. The agency may use a wider on-time window. Missing sightings stay out of the comparison.</p><a id="stop-link">Other dates at this stop</a> · <a href="https://coolcode.ca/connections/transit-weather/">Compare bus timing with rain and snow</a></section>
 <div class="receipt-meta" id="receipt-meta"></div>

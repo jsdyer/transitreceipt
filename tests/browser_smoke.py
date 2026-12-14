@@ -73,6 +73,49 @@ def check_charges(page,base):
         page.fill('#area','-1')
         assert not page.is_visible('#share') and not total.count()
 
+def check_prediction_errors(page,base):
+    for width in (320,1240):
+        page.set_viewport_size({'width':width,'height':850})
+        page.goto(base)
+        page.click('#error-example')
+        page.wait_for_selector('#error-bars [aria-pressed=true]')
+        assert '10 visits from 30' in page.inner_text('#error-sample')
+        assert '266 without' in page.inner_text('#error-coverage')
+        assert '−1.09 min' in page.inner_text('#error-range')
+        assert 'Prediction 5' in page.inner_text('#error-wins')
+        assert page.locator('#error-rows article').count()==3
+        assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+        page.locator('#error-rows button').first.click()
+        assert page.input_value('#receipt')=='cb264db962f0b3b8ab44'
+        assert page.input_value('#trip')=='4690430|20261204||6107|7'
+        assert '4 min 42 sec earlier' in page.inner_text('#accuracy')
+        page.click('[data-reference=timetable]')
+        assert 'timetable' in page.inner_text('#error-count')
+        assert page.locator('#error-rows article').count()==10
+        page.select_option('#error-position','later')
+        assert page.locator('#error-rows article').count()==7
+        page.select_option('#error-slot','09:00')
+        assert page.locator('#error-rows article').count()==1
+        page.goto(page.locator('#error-share').evaluate('a=>a.href'))
+        page.wait_for_selector('[data-reference=timetable][aria-pressed=true]')
+        assert page.input_value('#error-slot')=='09:00'
+        assert page.input_value('#error-position')=='later'
+        page.select_option('#error-lead','900')
+        assert 'No paired visits' in page.inner_text('#error-range')
+        assert not page.is_visible('#error-bars')
+        page.click('#error-reset')
+        assert page.locator('#error-rows article').count()==10
+        page.goto(base+'?agency=halifax&entity=halifax%3A8435&day=2026-12-05&lead=0#errors')
+        page.locator('#error-bars button').last.press('Enter')
+        page.wait_for_selector('#error-list[open]')
+        assert 'at least 3 minutes later' in page.inner_text('#error-selected')
+        assert page.locator('#error-rows article').count()==1
+        assert '4691834' in page.inner_text('#error-rows')
+        page.click('#error-rows button')
+        assert '3 min 21 sec later' in page.inner_text('#accuracy')
+        assert page.input_value('#receipt')=='a7df5c58cc679e289f7d'
+        assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+
 def main():
     slug=json.loads((ROOT/'tool.json').read_text())['id'];shots=ROOT/'browser-checks';shots.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory() as temp:
@@ -239,6 +282,7 @@ def main():
                     page.select_option('#cp-span','edmonton')
                     assert page.locator('#cp-trend .cp-line').count()>12
                     check_finland(page)
+                check_prediction_errors(page,f'http://127.0.0.1:{server.server_port}/{slug}/')
                 assert not errors,errors;browser.close()
         finally:server.shutdown()
 if __name__=='__main__':main()
