@@ -1,26 +1,19 @@
 {
-  "checked_at": "2026-12-15T14:04:14Z",
+  "checked_at": "2026-12-15T15:10:13Z",
   "providers": [
+    {
+      "name": "TransLink \u00b7 Metro Vancouver",
+      "status": "collected"
+    },
     {
       "name": "Halifax",
       "status": "collected",
       "sample": {
-        "vehicle_reports": 1420,
-        "with_stop": 1420,
-        "monitored_stop": 113,
-        "identifiable_fresh": 113,
-        "encounters": 0
-      }
-    },
-    {
-      "name": "TransLink \u00b7 Carvolth",
-      "status": "collected",
-      "sample": {
-        "vehicle_reports": 10143,
-        "with_stop": 10143,
-        "monitored_stop": 26,
-        "identifiable_fresh": 21,
-        "encounters": 0
+        "vehicle_reports": 1358,
+        "with_stop": 1358,
+        "monitored_stop": 96,
+        "identifiable_fresh": 96,
+        "encounters": 3
       }
     }
   ]
