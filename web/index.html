@@ -74,12 +74,15 @@
       </div>
       <div id="serving" hidden></div>
       <nav id="route-links" aria-label="Jump to a result">
-        <a href="#agency-records">On time</a><a href="#board">Timetable</a><a href="#crowding">Crowding</a><a href="#moves">Estimate changes</a>
+        <a href="#agency-records">On-time history</a><a href="#board">Timetable</a><a href="#crowding">Crowding</a><a href="#moves">Estimate changes</a>
       </nav>
-      <section id="agency-records" class="answer-card" hidden></section>
+      <div id="route-insights" class="answer-card">
+        <section id="agency-records" hidden></section>
+        <section id="sample-brief" hidden></section>
+      </div>
       <section class="answer-card" id="board" hidden>
         <p class="overline" id="board-place"></p>
-        <h2>When can I catch the bus?</h2>
+        <h2 id="schedule-title">When can I catch the bus?</h2>
         <p class="fine" id="board-note"></p>
         <div class="board-when">
           <label>Date<select id="bus-day"></select></label>

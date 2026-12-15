@@ -40,7 +40,7 @@ export function routeRecord(data, city, route) {
     return {
       code:group, rate, period:String(years.at(-1)), measure:'annual',
       scope:'TransLink · ' + routeLabel(group) + (group.includes('/') ? ' · Combined' : ' · Whole route'),
-      caption:'TransLink counts departures at stops along the route. Its guide allows up to 1 minute early or 3 minutes late.',
+      caption:'A departure counts as on time from 1 minute early to 3 minutes late.',
       rows:years.map((year,i) => [String(year),rates[i]]).filter(([,value]) => valid(value)).reverse(),
       url:csv
     };
@@ -171,9 +171,19 @@ function sourceDetails(data,city,record) {
 }
 
 function display(data,city,record) {
-  const headline = el('h2', pct(record.rate)+' on time in '+record.period);
+  const headline = el('h2', city==='translink'
+    ? 'In '+record.period+', '+pct(record.rate)+' of scheduled departures were on time'
+    : pct(record.rate)+' on time in '+record.period);
   headline.id = 'ar-title';
-  return [el('p',record.scope,'overline'),headline,bars(record.rows),el('p',record.caption,'ar-rule'),sourceDetails(data,city,record)];
+  if (city==='translink') {
+    const source = el('p',null,'ar-byline');
+    source.append('Source · ',link('TransLink’s '+record.period+' route report (CSV)', record.url));
+    const scope = record.code.includes('/') ? 'both routes together' : 'the whole route';
+    const explanation = 'This is TransLink’s annual result for '+scope+'. Changing the stop or time won’t change it. '+record.caption;
+    return [el('p','Historical · '+record.scope,'overline'),headline,
+      el('p',explanation,'ar-rule'),source,bars(record.rows),sourceDetails(data,city,record)];
+  }
+  return [el('p','Historical · '+record.scope,'overline'),headline,bars(record.rows),el('p',record.caption,'ar-rule'),sourceDetails(data,city,record)];
 }
 
 let current = 0, pending;
@@ -197,7 +207,7 @@ export async function showRecords(city, route) {
         const year = data.translink.years.at(-1);
         const title = el('h2','No on-time rate for '+routeLabel(String(route))+' in '+year);
         title.id = 'ar-title';
-        panel.append(el('p','TransLink · '+year+' report','overline'),title,
+        panel.append(el('p','Historical · TransLink · '+year+' report','overline'),title,
           comparison(data,city,null),sourceDetails(data,city,null));
         panel.setAttribute('aria-labelledby','ar-title');
       } else {
@@ -212,6 +222,8 @@ export async function showRecords(city, route) {
   } catch (error) {
     if (request !== current) return;
     pending = null;
+    panel.append(el('p','The historical on-time report is unavailable.','ar-rule'));
+    panel.hidden=false;
     console.warn('Could not load the published route performance.',error);
   }
 }

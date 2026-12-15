@@ -6,6 +6,10 @@ import {routeRecord} from '../web/agency-records.mjs';
 const data = JSON.parse(readFileSync(new URL('../web/data/agency-records.json',import.meta.url)));
 
 test('whole-route TransLink rates are annual percentages, independent of regional and stop figures',()=>{
+  const bLine = routeRecord(data,'translink','99');
+  assert.equal(bLine.measure,'annual');
+  assert.equal(bLine.period,'2025');
+  assert.deepEqual(bLine.rows.slice(0,3),[['2025',81.9],['2024',78.6],['2023',80]]);
   const route = routeRecord(data,'translink','555');
   assert.equal(route.rate,91.5);
   assert.match(route.scope,/Route 555 · Whole route/);

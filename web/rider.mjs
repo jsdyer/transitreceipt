@@ -174,7 +174,7 @@ export function start(){
     });
     return;
   }
-  write('question',exact?'Was this bus on time?':'How often was my bus on time?');
+  write('question',exact?'Was this bus on time?':city==='translink'?'Bus schedules and on-time history':'How often was my bus on time?');
   $('rider-status').hidden=true;
   $('local-stops').hidden=false;
   $('agency-link').href=source;

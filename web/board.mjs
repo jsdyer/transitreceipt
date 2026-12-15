@@ -4,7 +4,7 @@ import {showCrowding} from './crowding.mjs';
 import {showRecords} from './agency-records.mjs';
 
 import {networkGroups,publicCode,selectGroup,finder} from './translink.mjs';
-import {showNetworkMoves} from './network-samples.mjs';
+import {showNetworkMoves, showLatestChecks} from './network-samples.mjs';
 
 const $=id=>document.getElementById(id);
 const make=(tag,text,cls)=>Object.assign(document.createElement(tag),{textContent:text||'',className:cls||''});
@@ -99,9 +99,11 @@ export async function mountBoard({city,initial}){
   const clock=localClock(data.timezone),localNow=()=>clock(Date.now()/1000);
   const fixedDay=initial.get('date'),fixedAfter=initial.get('after');
   const routes=new Map();
-  let current,automatic=false,changes=null,network=null,active=null,request=0,clearSearch=()=>{};
+  let current,automatic=false,changes=null,network,active=null,request=0,clearSearch=()=>{};
   route.replaceChildren(...codes.map(code=>new Option(metro?code+' · '+data.routes[code].replaceAll('/',' / '):code,code)));
   if(metro){
+    $('schedule-title').textContent='Scheduled departures';
+    $('route-links').prepend($('agency-link'));
     $('towards-picker').hidden=false;
     $('pickup-label').textContent='Board at';
     $('bus-controls').classList.add('network-controls');
@@ -186,13 +188,26 @@ export async function mountBoard({city,initial}){
     updateLink(save);
   }
   function moves(){
-    if(current)showMoves(city,changes,current.route,current.entity,network);
+    if(!current)return;
+    showMoves(city,changes,current.route,current.entity,network);
+    if(metro)showLatestChecks($('sample-brief'),network,current.route,current.code,
+      Boolean($('move-day')));
+  }
+  function nextBus(code){
+    const direct=/^\d{5}$/.test(code);
+    const link=$('agency-link');
+    link.href=direct
+      ? 'https://www.translink.ca/schedules-and-maps/stop/'+code+'/schedule'
+      : 'https://www.translink.ca/next-bus';
+    link.textContent=direct?'Next bus at #'+code+' on TransLink':'Check TransLink departures';
+    link.hidden=false;
   }
   function choose(g,save=false){
     const prev=current;
     current=g;
     route.value=g.route;
     if(metro){
+      nextBus(g.code);
       const options=[...new Map(groups.map(v=>[v.way,v])).values()];
       toward.replaceChildren(...options.map(v=>new Option(
         v.headsign+(options.some(t=>t!==v&&t.headsign===v.headsign)?' · '+v.bearing.toLowerCase()+'bound':''),v.way)));
@@ -238,7 +253,8 @@ export async function mountBoard({city,initial}){
     route.value=code;
     way.disabled=toward.disabled=true;
     way.replaceChildren();toward.replaceChildren();
-    for(const name of ['board','serving','moves','service-link','agency-records'])$(name).hidden=true;
+    showRecords(city,null); // Invalidate a pending report for the previous route.
+    for(const name of ['board','serving','moves','service-link','sample-brief','agency-link'])$(name).hidden=true;
     active=null;
     showCrowding(null);
     status.hidden=false;
@@ -255,6 +271,7 @@ export async function mountBoard({city,initial}){
     }catch(error){
       routes.delete(code);
       if(token===request){
+        nextBus();
         status.hidden=false;
         const retry=make('button','Try again');
         retry.onclick=()=>changeRoute(code);
@@ -272,7 +289,7 @@ export async function mountBoard({city,initial}){
   function leaveTrip(){
     status.hidden=true;
     $('saved-result').hidden=true;
-    $('question').textContent='How often was my bus on time?';
+    $('question').textContent=metro?'Bus schedules and on-time history':'How often was my bus on time?';
     clearSearch();
   }
   function chooseMetro(code,entity,to,did){

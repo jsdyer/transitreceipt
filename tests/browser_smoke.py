@@ -69,7 +69,41 @@ def check_rider(page,base):
                 page.select_option('#bus-route','2')
                 page.wait_for_selector('#ar-title:has-text("76%")')
             else:
-                assert '81.9%' in page.inner_text('#ar-title')
+                annual=page.inner_text('#ar-title')
+                assert 'In 2025, 81.9% of scheduled departures were on time' in annual
+                assert 'whole route' in page.inner_text('#agency-records')
+                assert page.get_attribute('#agency-records .ar-byline a','href').endswith('tspr2025_bus_yearline.csv')
+                assert page.inner_text('#schedule-title')=='Scheduled departures'
+                assert page.get_attribute('#agency-link','href')=='https://www.translink.ca/schedules-and-maps/stop/50913/schedule'
+                page.wait_for_selector('#sample-brief:has-text("#50913")')
+                assert 'actual departure times' in page.inner_text('#sample-brief')
+                network=json.loads((ROOT/'web/data/world/network-samples.json').read_text())
+                checked=sorted((d,rows['99']) for d,rows in network['days'].items() if '99' in rows)
+                if checked:
+                    page.wait_for_selector('#move-day')
+                    assert page.is_visible('#route-links a[href="#moves"]')
+                    assert page.is_visible('#sample-brief a[href="#moves"]')
+                    recent,counts=checked[-1]
+                    assert page.input_value('#move-day')==recent
+                    assert f'{counts[3]:,} of {sum(counts[1:]):,}' in page.inner_text('#sample-brief')
+                    assert '2 minutes later' in page.inner_text('#sample-brief')
+                    if len(checked)>1:
+                        page.select_option('#move-day',checked[0][0])
+                        assert page.inner_text('#moves .change-strip li:last-child b')==f'{checked[0][1][3]:,}'
+                        page.select_option('#move-day','all')
+                        total=sum(sum(row[1:]) for _,row in checked)
+                        assert f'{total:,} arrival estimates' in page.inner_text('#moves .sample-detail')
+                page.fill('#bus-time','05:17')
+                page.locator('#bus-time').press('Tab')
+                original=page.input_value('#bus-way')
+                other_index=1 if page.locator('#bus-way').evaluate('select=>select.selectedIndex')==0 else 0
+                page.select_option('#bus-way',index=other_index)
+                assert '/50913/' not in page.get_attribute('#agency-link','href')
+                page.wait_for_selector('#ar-title')
+                assert page.inner_text('#ar-title')==annual
+                assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+                page.select_option('#bus-way',original)
+                page.wait_for_selector('#ar-title')
                 assert page.input_value('#bus-route')=='99'
                 assert page.locator('#bus-route option').count()>200
                 assert page.inner_text('[data-place=translink]') == 'Vancouver'
@@ -82,6 +116,8 @@ def check_rider(page,base):
                 page.click('#bus-matches button[aria-label^="Route N19 "]')
                 page.wait_for_selector('#board-place:has-text("Surrey Central")')
                 assert 'N19' in page.inner_text('#board-place')
+                assert '/55210/schedule' in page.get_attribute('#agency-link','href')
+                assert 'Route 99' not in page.inner_text('#sample-brief')
                 page.wait_for_selector('#ar-title:has-text("No on-time rate")')
                 assert not page.is_visible('#crowding')
                 page.click('#serving button:has-text("501")')
@@ -102,6 +138,7 @@ def check_rider(page,base):
                 page.wait_for_selector('#ar-title:has-text("91.5%")')
                 assert page.input_value('#bus-route')=='555'
                 assert 'Bay 9' in page.inner_text('#board-place')
+                assert '/61717/schedule' in page.get_attribute('#agency-link','href')
                 page.wait_for_selector('#crowding-result:has-text("70.8")')
                 page.select_option('#crowding-direction','EAST')
                 assert '81.3' in page.inner_text('#crowding-result')
