@@ -1,10 +1,10 @@
 import {services,direction,localClock,timeLabel,duration,scheduleWindow,transferScenario,changeSummary} from './board-model.mjs';
 import {testTimetable} from './connection.mjs';
 import {showCrowding} from './crowding.mjs';
-import {showRecords} from './agency-records.mjs';
+import {showRecords} from './agency-records.mjs?v=20261215-1';
 
 import {networkGroups,publicCode,selectGroup,finder} from './translink.mjs';
-import {showNetworkMoves, showLatestChecks} from './network-samples.mjs';
+import {showNetworkMoves, showLatestChecks} from './network-samples.mjs?v=20261215-1';
 
 const $=id=>document.getElementById(id);
 const make=(tag,text,cls)=>Object.assign(document.createElement(tag),{textContent:text||'',className:cls||''});
@@ -101,8 +101,10 @@ export async function mountBoard({city,initial}){
   const routes=new Map();
   let current,automatic=false,changes=null,network,active=null,request=0,clearSearch=()=>{};
   route.replaceChildren(...codes.map(code=>new Option(metro?code+' · '+data.routes[code].replaceAll('/',' / '):code,code)));
+  // An older cached page may lack the new summary and heading ID.
+  const brief=$('sample-brief');
   if(metro){
-    $('schedule-title').textContent='Scheduled departures';
+    $('board').querySelector('h2').textContent='Scheduled departures';
     $('route-links').prepend($('agency-link'));
     $('towards-picker').hidden=false;
     $('pickup-label').textContent='Board at';
@@ -190,7 +192,7 @@ export async function mountBoard({city,initial}){
   function moves(){
     if(!current)return;
     showMoves(city,changes,current.route,current.entity,network);
-    if(metro)showLatestChecks($('sample-brief'),network,current.route,current.code,
+    if(metro && brief)showLatestChecks(brief,network,current.route,current.code,
       Boolean($('move-day')));
   }
   function nextBus(code){
@@ -254,7 +256,8 @@ export async function mountBoard({city,initial}){
     way.disabled=toward.disabled=true;
     way.replaceChildren();toward.replaceChildren();
     showRecords(city,null); // Invalidate a pending report for the previous route.
-    for(const name of ['board','serving','moves','service-link','sample-brief','agency-link'])$(name).hidden=true;
+    if(brief)brief.hidden=true;
+    for(const name of ['board','serving','moves','service-link','agency-link'])$(name).hidden=true;
     active=null;
     showCrowding(null);
     status.hidden=false;
