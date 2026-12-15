@@ -29,7 +29,7 @@
 #route-insights #agency-records .ar-byline { margin:7px 0 12px; font-size:.88rem; color:var(--muted) }
 #agency-records .ar-rule,#sample-brief p { font-size:.95rem; line-height:1.46 }
 #sample-brief { background:#e8f4f4; padding:14px 16px; border-radius:10px; color:var(--navy) }
-#agency-records:not([hidden]) + #sample-brief { margin-top:16px }
+#sample-brief:not([hidden]) + #agency-records { margin-top:20px }
 #sample-brief p+p { margin-top:6px }
 #sample-brief .overline { font-size:.88rem; color:#075960 }
 #sample-brief .sample-limit { font-size:.89rem }
@@ -42,4 +42,20 @@
 @media(max-width:520px){
   #sample-brief { padding:12px }
   #route-links #agency-link { flex:1 0 100%; text-align:center }
+}
+
+#bus-guide:has(#sample-brief[hidden]) a[href="#sample-brief"] {display:none}
+#sample-brief .gps-row {display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:10px 0}
+#sample-brief .gps-row>div {display:flex; flex-direction:column; background:white; border-radius:8px; padding:10px; line-height:1.4}
+#sample-brief .gps-row strong {font-size:clamp(1.1rem, 4vw, 1.4rem); color:var(--navy); margin-top:auto}
+#sample-brief .gps-row small {font-size:.84rem; color:#395361}
+#sample-brief .gps-row>div+div strong {color:#096452}
+#sample-brief label {display:block; font-size:.89rem; margin-top:12px}
+#sample-brief select {margin-top:5px; font-size:.94rem; text-overflow:ellipsis; width:100%; min-width:0}
+#sample-brief details {margin:12px 0 0; font-size:.9rem}
+#sample-brief details p {margin-top:8px}
+@media(max-width:410px){
+  #sample-brief .gps-row {gap:6px}
+  #sample-brief .gps-row>div {padding:8px}
+  #sample-brief .gps-row small {font-size:.78rem}
 }

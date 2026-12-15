@@ -183,6 +183,8 @@ def build(root=ROOT):
                 from translink_network import split
                 from network_samples import empty, verify as verify_samples
                 split(stage, boards['translink'])
+                from position_history import split as split_positions
+                split_positions(stage)
                 samples = stage / 'data/world/network-samples.json'
                 if samples.exists():
                     verify_samples(json.loads(samples.read_bytes()))

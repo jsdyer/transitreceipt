@@ -1,7 +1,7 @@
 import {availableMonths,departureResult,estimatedGap,reportMeaning} from './rider-model.mjs';
 import {byTime,times,baseline,series} from './departure-model.mjs';
 import {renderInsights} from './departure-insights.mjs';
-import {mountBoard,useTrip} from './board.mjs?v=20261215-1';
+import {mountBoard,useTrip} from './board.mjs?v=20261215-2';
 import {percent} from './compare-model.mjs';
 
 const $=id=>document.getElementById(id);

@@ -34,31 +34,6 @@ const day = d => new Date(d+'T12:00:00Z').toLocaleDateString('en-CA', {
   timeZone:'UTC', month:'short', day:'numeric', year:'numeric'
 });
 
-export function showLatestChecks(panel, network, route, code, routeBreakdown) {
-  const [latest] = routeDays(network, route);
-  panel.replaceChildren();
-  const where = /^\d{5}$/.test(code) ? 'stop #'+code : 'this stop';
-  const limit = element('p','We don’t have actual departure times for '+where+', so we can’t tell if your bus left late.', 'sample-limit');
-  if (latest) {
-    panel.append(element('p','Our checks · Route '+route+' · '+day(latest.date),'overline'));
-    const result=element('p','');
-    result.append(element('strong',number(latest.later)+' of '+number(latest.total)),
-      ' arrival estimate'+(latest.total===1?'':'s')+' across the route moved at least 2 minutes later between checks.');
-    panel.append(result,limit);
-    if (routeBreakdown) {
-      const details=element('a','See how estimates changed ↓');
-      details.href='#moves';
-      panel.append(details);
-    }
-  } else {
-    panel.append(element('p','Is my bus running late?', 'overline'),limit);
-    if (network!==undefined) {
-      panel.append(element('p',network?'No recent estimate comparisons for this route.':'We couldn’t load the recent estimate comparisons.','sample-limit'));
-    }
-  }
-  panel.hidden=false;
-}
-
 function element(tag, text, cls='') {
   return Object.assign(document.createElement(tag), {textContent:text, className:cls});
 }

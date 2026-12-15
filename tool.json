@@ -66,7 +66,7 @@
   },
   "data_info": {
     "mode": "mixed",
-    "detail": "TransLink bus schedules across Metro Vancouver, historical passenger counts and on-time results, city reports, selected Halifax timetables and saved forecasts.",
+    "detail": "TransLink bus schedules and sampled GPS times across Metro Vancouver, historical passenger counts and on-time results, city reports, selected Halifax timetables and saved forecasts.",
     "cadence": "Hourly samples. Stop schedules updated daily. Monthly series checked daily during backfill, then weekly. Historical route reports are dated snapshots. Finnish trains on request."
   }
 }

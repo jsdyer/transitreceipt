@@ -1,10 +1,12 @@
 import {services,direction,localClock,timeLabel,duration,scheduleWindow,transferScenario,changeSummary} from './board-model.mjs';
 import {testTimetable} from './connection.mjs';
 import {showCrowding} from './crowding.mjs';
-import {showRecords} from './agency-records.mjs?v=20261215-1';
+import {showRecords} from './agency-records.mjs?v=20261215-2';
 
 import {networkGroups,publicCode,selectGroup,finder} from './translink.mjs';
-import {showNetworkMoves, showLatestChecks} from './network-samples.mjs?v=20261215-1';
+import {showNetworkMoves} from './network-samples.mjs?v=20261215-2';
+
+import {positionPanel} from './bus-positions.mjs?v=20261215-2';
 
 const $=id=>document.getElementById(id);
 const make=(tag,text,cls)=>Object.assign(document.createElement(tag),{textContent:text||'',className:cls||''});
@@ -30,7 +32,7 @@ function showMoves(city,changes,route,entity,network){
     return;
   }
   const clock=localClock(group.timezone),{earlier,steady,later,changed,total}=summary;
-  const label=make('p','Route '+route+' · '+data.name,'overline');
+  const label=make('p',(city==='translink'?'Archive · ':'')+'Route '+route+' · '+data.name,'overline');
   const heading=make('h2','Did the arrival estimate change?');
   const text=make('p');
   text.append(make('strong',number(changed)+' of '+number(total)+' visits'),' had an estimate that moved by at least two minutes between our first and last checks.');
@@ -75,6 +77,15 @@ function showMoves(city,changes,route,entity,network){
     show(data.examples[0]);
   }
   panel.append(make('p',shortDay(data.from)+' – '+shortDay(data.to)+'. We sampled trips with at least two updates. These changes tell us what a rider saw in the forecast. They can’t confirm when a bus arrived.','fine'));
+  if(city==='translink'){
+    // The archived bay examples ended when regional GPS sampling started.
+    // Keep them accessible without replacing the active route comparison.
+    const past=make('details');
+    past.id='past-estimates';
+    past.append(make('summary','Earlier estimates at this bay'),...Array.from(panel.childNodes));
+    showNetworkMoves(panel,network,route);
+    panel.append(past);
+  }
   panel.hidden=false;
 }
 
@@ -103,6 +114,10 @@ export async function mountBoard({city,initial}){
   route.replaceChildren(...codes.map(code=>new Option(metro?code+' · '+data.routes[code].replaceAll('/',' / '):code,code)));
   // An older cached page may lack the new summary and heading ID.
   const brief=$('sample-brief');
+  const gps=metro && brief ? positionPanel(brief,read,data.routes,(stop,line)=>{
+    if(line)changeRoute(line,null,true);
+    else {leaveTrip();choose(stop,true);}
+  }) : null;
   if(metro){
     $('board').querySelector('h2').textContent='Scheduled departures';
     $('route-links').prepend($('agency-link'));
@@ -192,8 +207,6 @@ export async function mountBoard({city,initial}){
   function moves(){
     if(!current)return;
     showMoves(city,changes,current.route,current.entity,network);
-    if(metro && brief)showLatestChecks(brief,network,current.route,current.code,
-      Boolean($('move-day')));
   }
   function nextBus(code){
     const direct=/^\d{5}$/.test(code);
@@ -204,12 +217,13 @@ export async function mountBoard({city,initial}){
     link.textContent=direct?'Next bus at #'+code+' on TransLink':'Check TransLink departures';
     link.hidden=false;
   }
-  function choose(g,save=false){
+  function choose(g,save=false,preferMatched=false){
     const prev=current;
     current=g;
     route.value=g.route;
     if(metro){
       nextBus(g.code);
+      gps?.(g,groups,preferMatched);
       const options=[...new Map(groups.map(v=>[v.way,v])).values()];
       toward.replaceChildren(...options.map(v=>new Option(
         v.headsign+(options.some(t=>t!==v&&t.headsign===v.headsign)?' · '+v.bearing.toLowerCase()+'bound':''),v.way)));
@@ -256,7 +270,7 @@ export async function mountBoard({city,initial}){
     way.disabled=toward.disabled=true;
     way.replaceChildren();toward.replaceChildren();
     showRecords(city,null); // Invalidate a pending report for the previous route.
-    if(brief)brief.hidden=true;
+    gps?.(null);
     for(const name of ['board','serving','moves','service-link','agency-link'])$(name).hidden=true;
     active=null;
     showCrowding(null);
@@ -299,10 +313,10 @@ export async function mountBoard({city,initial}){
     const stop=entity||(!to&&(code==='555'?'translink:11799':code===wanted?home:null));
     return selectGroup(groups,stop,to,did);
   }
-  async function changeRoute(code,entity){
+  async function changeRoute(code,entity,preferMatched=false){
     leaveTrip();
     if(metro){
-      if(await load(code))choose(chooseMetro(code,entity),true);
+      if(await load(code))choose(chooseMetro(code,entity),true,preferMatched);
     }else choose(direction(groups,code,current.entity),true);
   }
   if(metro){

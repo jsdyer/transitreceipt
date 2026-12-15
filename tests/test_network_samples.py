@@ -151,13 +151,16 @@ class NetworkTests(unittest.TestCase):
             packets.extend([feed.SerializeToString(), self.message(delay).SerializeToString()])
             times.extend([self.now+timedelta(seconds=delay)]*2)
         with patch.object(collect, 'ROOT', self.root), patch.object(collect, 'capture'), \
+             patch.object(collect, 'PositionWindow') as positions, \
              patch.object(collect, 'stop_metadata', return_value={'carvolth':{}}), \
              patch.object(collect, 'download', side_effect=packets) as download, \
              patch.object(collect, 'now', side_effect=times), patch.object(collect.time, 'sleep'), \
              patch.object(collect, 'save') as archive, patch.object(collect, 'status'), \
              patch.object(collect, 'refresh_stop_schedule') as refresh, \
              patch.object(sys, 'argv', ['collect.py', '--samples', '2']):
+            positions.return_value.rows.return_value = []
             collect.main()
+        self.assertEqual(positions.return_value.add.call_count, 2)
         self.assertEqual(download.call_count, 4)
         archive.assert_not_called()
         refresh.assert_called_once()

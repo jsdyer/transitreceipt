@@ -1,9 +1,9 @@
-import {start,stopCity,showTrip,savedAnswer,archiveHash,exact} from './rider.mjs?v=20261215-1';
+import {start,stopCity,showTrip,savedAnswer,archiveHash,exact} from './rider.mjs?v=20261215-2';
 import {showErrors} from './errors.mjs';
 import {offerReceipt} from './connection.mjs';
 import {applies} from './alerts.mjs';
 import {sightingBand, matchRows, statistics, csv, comparisons, observedVisits, relativeTime, visitClocks, visitSummary} from './model.mjs';
-import config from './config.mjs';
+import config from './config.mjs?v=20261215-2';
 const $ = id => document.getElementById(id);
 const text = (id, value) => { $(id).textContent = value; };
 function el(tag, value) {
@@ -79,10 +79,15 @@ function chooseAgency(key, preferred={}) {
   const total=list.flatMap(([,s])=>s.days);
   const matched=sum(total,'matched');
   const local=key==='translink'?'Langley, BC · Pacific time':'Halifax, NS · Atlantic time';
-  text('scope',local+' · '+list.length+' sampled stops. '+(!total.length?'No saved predictions yet.':
+  text('scope',key==='translink' ? 'Carvolth archive · Pacific time · These older estimates show what TransLink predicted. ' : local+' · '+list.length+' sampled stops. '+(!total.length?'No saved predictions yet.':
     matched ? fmt(matched)+' receipts include a later sighting.' :
     'Predictions only so far. Follow a trip below to see how the estimate moved. Missing sightings cannot tell us whether the bus arrived.'));
-  const sample=catalog.collection.providers.find(p=>p.name===a.name)?.sample;
+  if(key==='translink'){
+    const current=el('a','See GPS times across Metro Vancouver');
+    current.href='?agency=translink&line=555&stop=61717#bus-guide';
+    $('scope').append(current);
+  }
+  const sample=key!=='translink' && catalog.collection.providers.find(p=>p.name===a.name)?.sample;
   text('sample',sample ? 'Latest window · '+fmt(sample.vehicle_reports)+' vehicle reports. '+fmt(sample.with_stop)+' named a stop, '+fmt(sample.monitored_stop)+' named a sampled stop and '+fmt(sample.identifiable_fresh)+' were fresh with matching fields. '+fmt(sample.encounters)+' met the sighting criteria.':'');
   $('browse').hidden=!total.length;
   $('export').disabled=true;

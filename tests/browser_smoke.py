@@ -76,17 +76,36 @@ def check_rider(page,base):
                 assert page.inner_text('#schedule-title')=='Scheduled departures'
                 assert page.get_attribute('#agency-link','href')=='https://www.translink.ca/schedules-and-maps/stop/50913/schedule'
                 page.wait_for_selector('#sample-brief:has-text("#50913")')
-                assert 'actual departure times' in page.inner_text('#sample-brief')
+                assert page.is_visible('#route-links a[href="#sample-brief"]')
+                assert 'arrival estimates across the route' not in page.inner_text('#sample-brief')
+                if (ROOT/'dist/data/world/positions/index.json').exists():
+                    page.wait_for_selector('#gps-coverage summary')
+                    assert 'GPS' in page.inner_text('#sample-brief')
+                    expand(page,'gps-coverage')
+                    assert 'scheduled stop visits' in page.inner_text('#gps-coverage')
+                    assert page.locator('#gps-route option').count()>1
+                    assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+                    page.click('#gps-coverage>summary')
+                    if page.is_visible('#gps-stop'):
+                        page.select_option('#gps-stop',index=1)
+                        page.wait_for_selector('.gps-row')
+                        assert 'GPS near stop' in page.inner_text('.gps-row')
+                        selected=page.inner_text('#sample-brief .overline')
+                        assert page.inner_text('#agency-link').split('#')[1].split(' ')[0] in selected
+                        page.reload()
+                        page.wait_for_selector('#sample-brief .gps-row')
+                        assert page.inner_text('#sample-brief .overline')==selected
+                        assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+                        page.goto(base+'?agency=translink&line=99&stop=50913')
+                        page.wait_for_selector('#gps-coverage summary')
                 network=json.loads((ROOT/'web/data/world/network-samples.json').read_text())
                 checked=sorted((d,rows['99']) for d,rows in network['days'].items() if '99' in rows)
                 if checked:
                     page.wait_for_selector('#move-day')
                     assert page.is_visible('#route-links a[href="#moves"]')
-                    assert page.is_visible('#sample-brief a[href="#moves"]')
                     recent,counts=checked[-1]
                     assert page.input_value('#move-day')==recent
-                    assert f'{counts[3]:,} of {sum(counts[1:]):,}' in page.inner_text('#sample-brief')
-                    assert '2 minutes later' in page.inner_text('#sample-brief')
+                    assert page.inner_text('#moves .change-strip li:last-child b')==f'{counts[3]:,}'
                     if len(checked)>1:
                         page.select_option('#move-day',checked[0][0])
                         assert page.inner_text('#moves .change-strip li:last-child b')==f'{checked[0][1][3]:,}'
@@ -152,6 +171,9 @@ def check_rider(page,base):
                 page.select_option('#bus-way',index=1)
                 page.select_option('#bus-route','555')
                 page.wait_for_selector('#board-place:has-text("Bay 9")')
+            if agency=='translink':
+                page.wait_for_selector('#past-estimates')
+                expand(page,'past-estimates')
             page.wait_for_selector('#moves .move-example a')
             page.locator('#moves .move-buttons button').last.click()
             assert 'receipt=' in page.locator('#moves .move-example a').get_attribute('href')

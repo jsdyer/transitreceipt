@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Sample GTFS estimates and later labelled stop encounters; never invent arrivals."""
-import argparse,csv,io,json,math,os,time,zipfile
+import argparse,csv,io,json,os,time,zipfile
 from datetime import datetime,timedelta
 from urllib.parse import urlencode
 from zoneinfo import ZoneInfo
@@ -11,10 +11,8 @@ from alerts import capture
 from network_samples import Window as NetworkWindow
 from common import ROOT,download,now,iso,date,digest,record,save,status
 
-def distance(a,b):
-    lat1,lon1,lat2,lon2=map(math.radians,[a[0],a[1],b[0],b[1]])
-    q=math.sin((lat2-lat1)/2)**2+math.cos(lat1)*math.cos(lat2)*math.sin((lon2-lon1)/2)**2
-    return 6371000*2*math.asin(min(1,math.sqrt(q)))
+from bus_positions import PositionWindow, distance
+from position_history import save as save_positions
 
 def stop_metadata(agency,config):
     cache=ROOT/'.cache'/f'{agency}.zip';cache.parent.mkdir(exist_ok=True)
@@ -102,15 +100,24 @@ def main():
     counts = {a:dict(vehicle_reports=0, with_stop=0, monitored_stop=0, identifiable_fresh=0, encounters=0) for a in active}
     alerts = {a:capture(a,c,k) for a,(c,k) in active.items()}
     network = NetworkWindow(configs['translink']) if 'translink' in active and args.samples > 1 else None
+    positions = (PositionWindow(configs['translink'], ROOT/'.cache/translink.zip')
+                 if 'translink' in active else None)
     for sample in range(args.samples):
         records=[]
         for agency,(config,key) in active.items():
             for kind,field,parser_func in [('forecast','trips',predictions),('observation','vehicles',encounters)]:
                 source=config[field];url=source+('?'+urlencode({'apikey':key}) if key else '')
                 raw=download(url,limit=8_000_000);captured=now();message=feed(raw,captured)
+                # Keep legacy Carvolth receipts intact. Do not add a separate
+                # per-bay copy of each regional forecast on every poll.
+                if agency == 'translink':
+                    if kind == 'observation':
+                        positions.add(message, captured)
+                        last_position_capture = captured
+                    elif network:
+                        network.add(message, captured)
+                    continue
                 groups=parser_func(message,metadata[agency],captured,config['timezone'])
-                if network and agency == 'translink' and kind == 'forecast':
-                    network.add(message, captured)
                 if kind == 'observation':
                     c = counts[agency]
                     for e in message.entity:
@@ -132,17 +139,20 @@ def main():
                             p.update(config["scope"].get(p["route"],{}))
                             if schedule := table.match(p):
                                 p['schedule'] = dict(schedule,source=table.source)
-                    if kind == 'forecast' and agency == 'translink':
-                        for p in points:
-                            name = config['routes'].get(p['route'])
-                            if name:
-                                p['public_route'] = name
                     label=config['name']+' · '+metadata[agency][stop]['name']
                     records.append(record(kind,agency+':'+stop,label,source,raw,points,alerts=alerts[agency],captured_at=iso(captured),issued_at=iso(datetime.fromtimestamp(message.header.timestamp,captured.tzinfo)),provenance='prospective' if kind=='forecast' else 'observed',measurement='stop-encounter',units='unix seconds',stop=metadata[agency][stop]))
         for receipt in records:save(receipt)
         print(f'Sample {sample+1}/{args.samples}: {len(records)} stop receipts',flush=True)
         if sample+1<args.samples:time.sleep(args.interval)
-    states += [{'name':c['name'],'status':'collected','sample':counts[a]} for a,(c,k) in active.items()]
+    if positions:
+        visits = positions.rows()
+        if not save_positions(visits, last_position_capture, ROOT):
+            print('::warning::No new verified GPS matches. Keeping the last dated sample.')
+        print('TransLink bus visits near a scheduled stop:',len(visits),
+              'across',len({r['route'] for r in visits}),'routes',flush=True)
+        states.append({'name':'TransLink · Metro Vancouver','status':'collected'})
+    states += [{'name':c['name'],'status':'collected','sample':counts[a]}
+               for a,(c,k) in active.items() if a!='translink']
     status(states)
     if network:
         try:
