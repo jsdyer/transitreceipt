@@ -66,7 +66,9 @@ def check_rider(page,base):
                 assert '67%' in page.inner_text('#ar-title')
                 assert page.input_value('#bus-route')=='1'
                 assert '6107' in page.inner_text('#board-place')
+                assert 'halifaxnext/?stop=6107&route=1&date='+page.input_value('#bus-day') in page.get_attribute('#route-companion','href')
                 page.select_option('#bus-route','2')
+                assert 'route=2&' in page.get_attribute('#route-companion','href')
                 page.wait_for_selector('#ar-title:has-text("76%")')
             else:
                 annual=page.inner_text('#ar-title')
@@ -153,6 +155,7 @@ def check_rider(page,base):
                 page.reload()
                 page.wait_for_selector('#board-place:has-text("Guildford Exchange")')
                 assert page.input_value('#bus-route')=='R1'
+                page.wait_for_selector('#route-companion[href="https://coolcode.ca/translink/#R1"]')
                 page.select_option('#bus-route','555')
                 page.wait_for_selector('#ar-title:has-text("91.5%")')
                 assert page.input_value('#bus-route')=='555'

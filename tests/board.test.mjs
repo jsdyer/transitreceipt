@@ -44,3 +44,12 @@ test('count a change only once per repeated estimate and handle no sample',()=>{
   assert.equal(changeSummary({total:0}),null);
   assert.equal(changeSummary(),null);
 });
+
+test('board links use public route and the right agency stop namespace',async()=>{
+  const {boardLink}=await import('../web/board-model.mjs');
+  const service={entity:'halifax:7777',code:'8888',route:'9B'};
+  assert.equal(boardLink('halifax',service,day).href,'https://coolcode.ca/halifaxnext/?stop=7777&route=9B&date=2026-12-10#board');
+  assert.equal(boardLink('translink',{route:'R1',entity:'translink:99'},day).href,'https://coolcode.ca/translink/#R1');
+  assert.equal(boardLink('halifax',{...service,entity:'translink:1'},day),null);
+  assert.equal(boardLink('halifax',{...service,route:'9B&foo=0'},day),null);
+});

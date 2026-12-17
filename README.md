@@ -10,7 +10,12 @@ CoolCode saves forecasts for seven Halifax stops. The older Carvolth Exchange ar
 Choose Vancouver and search for a bus route, stop number or street. Try the 99 to UBC, R1 in Surrey or the 555 at Carvolth Exchange. Choose a departure to see how long you would wait if you missed it. Compare passenger counts by direction and time of day where available.
 In Halifax, compare weekday and rush-hour results. In Winnipeg, pick a route and see what time of day had the most late departures. In Edmonton, compare the same month across years.
 In Vancouver, compare a scheduled time with the first GPS reading within 30 metres of a stop. At the first stop a bus can wait before leaving. GPS cannot confirm an exact arrival or departure.
+Open the selected Vancouver route in Fleet Sheet to compare saved vehicle positions. In Halifax, follow the departure link to Halifax Next with your stop, route and date selected. Halifax Next groups trips by service date, so some departures can run past midnight. Both tools open their own data, independent of a selected GPS reading.
 <!-- /coolcode:guide -->
+
+## Links between transit tools
+
+The build derives `data/halifax-links.json` from the validated Halifax timetable. Each entry identifies the last scheduled pickup for a stop, route and local calendar day. It omits ties between different destinations. Halifax Next checks the feed digest and exact pickup before offering a link. Refresh the timetable as usual and rebuild when changing coverage. No separate collector is needed.
 
 ## Comparing the schedule with bus GPS in Vancouver
 

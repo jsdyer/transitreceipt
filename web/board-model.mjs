@@ -59,3 +59,18 @@ export function changeSummary(bucket){
   const {total,earlier,later}=bucket;
   return {total,earlier,later,changed:earlier+later,steady:total-earlier-later};
 }
+
+// Fleet Sheet is route-wide. Halifax Next also accepts stop IDs and service dates.
+export function boardLink(city,group,date) {
+  const line=group?.route;
+  if(!line || !/^[A-Z0-9]+$/.test(line))return null;
+  if(city==='translink')return {
+    href:'https://coolcode.ca/translink/#'+line,
+    label:'Route '+line+' vehicle positions in Fleet Sheet →'
+  };
+  if(city!=='halifax'||!/^halifax:\d+$/.test(group.entity)||!/^\d{4}-\d{2}-\d{2}$/.test(date))return null;
+  const stop=group.entity.split(':')[1];
+  const params=new URLSearchParams({stop,route:line,date});
+  return {href:'https://coolcode.ca/halifaxnext/?'+params+'#board',
+    label:'Route '+line+' departures at #'+group.code+' in Halifax Next →'};
+}

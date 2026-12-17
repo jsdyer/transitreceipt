@@ -43,6 +43,23 @@ def metadata(root=ROOT):
     return tool
 
 
+def halifax_links(board):
+    """Match only an unambiguous last scheduled call per stop, route and local day."""
+    stops = {}
+    for entity, stop in board['stops'].items():
+        days = {}
+        for day, rows in stop['days'].items():
+            final = {}
+            for stamp, line, destination, _ in rows:
+                if line in final and final[line][0] == stamp and final[line][1] != destination:
+                    final[line] = [stamp, None]
+                else:
+                    final[line] = [stamp, destination]
+            days[day] = {key: value for key, value in final.items() if value[1]}
+        stops[entity] = {'code': stop['code'], 'days': days}
+    return {'sha256': board['sha256'], 'stops': stops, 'source_notice': board['source_notice']}
+
+
 def timing_examples(data, agencies):
     """Link a real early and late sighting when each exists in the recent edition."""
     links = {}
@@ -179,6 +196,9 @@ def build(root=ROOT):
             from stop_schedule import verify
             boards = json.loads(schedule.read_bytes())
             verify(boards)
+            if 'halifax' in boards:
+                (stage / 'data/halifax-links.json').write_text(
+                    json.dumps(halifax_links(boards['halifax']),separators=(',', ':'))+'\n')
             if 'translink' in boards:
                 from translink_network import split
                 from network_samples import empty, verify as verify_samples

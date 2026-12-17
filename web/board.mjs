@@ -1,4 +1,4 @@
-import {services,direction,localClock,timeLabel,duration,scheduleWindow,transferScenario,changeSummary} from './board-model.mjs';
+import {boardLink,services,direction,localClock,timeLabel,duration,scheduleWindow,transferScenario,changeSummary} from './board-model.mjs';
 import {testTimetable} from './connection.mjs';
 import {showCrowding} from './crowding.mjs';
 import {showRecords} from './agency-records.mjs?v=20261215-2';
@@ -128,11 +128,22 @@ export async function mountBoard({city,initial}){
     $('board-credit').textContent=data.source_notice;
     $('board-credit').hidden=false;
   }
+  const companion=make('a');
+  companion.referrerPolicy='no-referrer';
+  companion.hidden=true;
+  companion.id='route-companion';
+  $('route-links').append(companion);
   const hasDate=d=>data.days.includes(d);
   day.replaceChildren(...data.days.map(d=>new Option(dayLabel(d),d)));
   const when=t=>(t.approximate?'≈ ':'')+localTime(clock(t.at));
   const selection=()=>new URLSearchParams({agency:city,line:current.route,stop:current.entity,to:current.headsign,...(metro?{dir:current.did}:{}),date:day.value,after:after.value});
   function updateLink(save){
+    const destination=boardLink(city,current,day.value);
+    companion.hidden=!destination;
+    if(destination){
+      companion.href=destination.href;
+      companion.textContent=destination.label;
+    } else companion.removeAttribute('href');
     const url='?'+selection();
     $('service-link').href=url+'#bus-guide';
     $('open-alerts').href=url+'#service-history';
@@ -264,6 +275,8 @@ export async function mountBoard({city,initial}){
     if(!metro)return true;
     const token=++request;
     if(groups[0]?.route===code)return true;
+    companion.hidden=true;
+    companion.removeAttribute('href');
     current=null;
     groups=[];
     route.value=code;

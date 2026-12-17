@@ -9,6 +9,18 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from build import ROOT, build, metadata
 
 
+class HalifaxLinks(unittest.TestCase):
+    def test_last_pickup_omits_ambiguous_times_and_keeps_branch(self):
+        from build import halifax_links
+        board = dict(sha256='edition', source_notice='Licence', stops={
+            'halifax:77': dict(code='88', days={'2026-12-17':[
+                [1,'1','North',0],[2,'1','West',0],[2,'1','East',0],
+                [3,'1A','North',0],[4,'1A','South',1]]})})
+        links = halifax_links(board)
+        self.assertEqual(links['stops']['halifax:77']['days']['2026-12-17'],{'1A':[4,'South']})
+        self.assertEqual(links['sha256'],'edition')
+
+
 class BuildTests(unittest.TestCase):
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory()
