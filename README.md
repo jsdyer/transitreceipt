@@ -12,7 +12,26 @@ In Halifax, search for Mumford or stop 6107. Follow an estimate or GPS example, 
 In Vancouver, compare a scheduled time with the first GPS reading within 30 metres of a stop. At the first stop a bus can wait before leaving. GPS cannot confirm an exact arrival or departure.
 Open the selected Vancouver route in Fleet Sheet to compare saved vehicle positions. In Halifax, follow the departure link to Halifax Next with your stop, route and date selected. Halifax Next groups trips by service date, so some departures can run past midnight. Both tools open their own data, independent of a selected GPS reading.
 In Laval, try route 151 or search for Montmorency. Select a direction and boarding stop to see scheduled departures. The saved STL sample shows estimates, GPS readings and matching service alerts at the time of collection. Check STL for current service.
+Open What if I miss this bus? to compare route 3 at Mumford on December 10 with the next scheduled bus. Check unmatched trips before interpreting the single GPS pair. In the separate Toronto disruptions tab, choose 29 Dufferin and January 2025 to see TTC delay codes and counts.
 <!-- /coolcode:guide -->
+
+## What if I miss this bus?
+
+[Try route 3 at Mumford Terminal](https://coolcode.ca/transitreceipt/gaps/?day=20261210&trip=4702825). On December 10 the scheduled arrivals were 17:58 and 18:08. The first matched GPS readings were at 17:58:17 and 18:05:13 Atlantic time, 6 minutes 56 seconds apart. This example was chosen for having two sightings. It cannot establish when a passenger could board.
+
+We checked every scheduled boarding call toward Burnside via Bridge Terminal at Bay 1 (7285), December 9–17, 2026. The denominator is 637 calls from Halifax Transit GTFS edition `2026_11_November_20261118`, including trips with no usable reading. Of those, 373 have an eligible estimate and 14 have a matched sighting. Only one of 628 adjacent same-day pairs qualifies. Missing evidence cannot establish a cancellation or delay.
+
+The exact trip, date, stop, sequence, route, direction and timetable edition must agree. Each matched visit needs an estimate saved before the first eligible reading in the same collection run. The archive records its run via the associated alerts receipt ID. We exclude missing run IDs. We keep the first reported stop or slow GPS encounter within 60 metres (at most 1.5 m/s) aged 0–120 seconds. Sighting and capture order must agree. No comparisons bridge a service day, unmatched call, separate run or interval over 90 seconds between saved samples at the stop. Saved forecasts document poll cadence, without proving continuous GPS coverage. The example links directly to the original compressed receipts.
+
+[Explore the separate TTC bus delay log](https://coolcode.ca/transitreceipt/gaps/?view=toronto&line=29+DUFFERIN&month=2025-01). Each row counts once, even if several reports refer to one incident. From January 2025 through October 2026, 112,771 entries cover 669 dates. `Min Delay` is the delay to the following bus's schedule. The file lacks a denominator for on-time percentages. Zero minutes, absent rows and missing code descriptions remain distinct. Each grouped row stores the published line index, incident code, row count, count over zero minutes and count of at least 15 minutes. We keep line variants separate and correct double-encoded dashes in the code descriptions.
+
+Both pages are fixed editions reviewed December 18, 2026. Filters run locally. The address bar records selections, which travel with shared links and reloads. Neither page requests location. The grouped Toronto file omits vehicle numbers and incident locations.
+
+### Reproducing the historical editions
+
+Use the matching [Halifax GTFS ZIP](https://gtfs.halifax.ca/static/google_transit.zip) and the **TTC Bus Delay Data since 2025** and **Code Descriptions** CSVs from [Toronto Open Data](https://open.toronto.ca/dataset/ttc-bus-delay-data/). The providers replace current downloads. Verify the original SHA-256 hashes in the two JSON files before reproducing this edition. Review dates, coverage, code definitions, examples, source hashes and tests before importing any newer edition. With those files locally, run `python3 scripts/import_gaps.py halifax.zip ttc.csv codes.csv`, then the regular tests and offline build. No scheduled collector changes are required.
+
+Contains information licensed under the [Open Government Licence — Halifax](https://data-hrm.hub.arcgis.com/pages/open-data-licence). Contains information licensed under the [Open Government Licence – Toronto](https://open.toronto.ca/open-data-licence/).
 
 ## Halifax bus network
 

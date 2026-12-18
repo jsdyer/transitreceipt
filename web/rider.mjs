@@ -193,6 +193,7 @@ export function start(){
     $('sample-brief').setAttribute('aria-label','STL sample for the selected stop');
   }
   if(city==='halifax'){
+    if($('halifax-gaps')) $('halifax-gaps').hidden=false;
     $('bus-search').placeholder='Try 1, Mumford or #6107';
     $('route-links').querySelector('a[href="#sample-brief"]').textContent='Estimates and GPS';
     $('sample-brief').setAttribute('aria-label','Halifax sample for the selected stop');

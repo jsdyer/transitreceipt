@@ -62,7 +62,10 @@
     "bus GPS",
     "Halifax Transit",
     "GPS coverage",
-    "Mumford Terminal"
+    "Mumford Terminal",
+    "missed bus",
+    "Toronto",
+    "TTC bus delays"
   ],
   "icon": "history",
   "url": "/transitreceipt/",
@@ -75,7 +78,7 @@
   },
   "data_info": {
     "mode": "mixed",
-    "detail": "Halifax, TransLink and Laval bus schedules and sampled GPS readings, Halifax and Laval estimates, service alerts, historical passenger and on-time results. Finnish trains on request.",
+    "detail": "Halifax, TransLink and Laval schedules, GPS and alerts. Historical passenger counts, on-time results, Halifax bus gaps and TTC delay reports. Finnish trains on request.",
     "cadence": "Hourly samples. Stop schedules updated daily. Monthly series checked daily during backfill, then weekly. Historical route reports are dated snapshots. Finnish trains on request."
   }
 }

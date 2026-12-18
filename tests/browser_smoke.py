@@ -17,6 +17,40 @@ def expand(page,*ids):
         if not page.locator('#'+name).evaluate('n=>n.open'):
             page.click('#'+name+'>summary')
 
+def check_gaps(page,base):
+    for width in (320,1280):
+        page.set_viewport_size({'width':width,'height':900})
+        page.goto(base+'gaps/')
+        page.wait_for_selector('#timeline strong')
+        assert page.locator('#timeline strong').all_text_contents()==['10 min','6 min 56 sec']
+        assert '3 min 4 sec shorter' in page.inner_text('#difference')
+        assert page.locator('#receipts a').count()==4
+        assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+        expand(page,'manifest')
+        page.check('#unmatched')
+        assert page.locator('#trips tr').count()==70
+        page.locator('#trips button').first.click()
+        assert 'No comparison' in page.inner_text('#timeline')
+        page.select_option('#date','20261212')
+        assert '57 were unmatched' in page.inner_text('#coverage')
+        page.reload()
+        page.wait_for_selector('#bus option',state='attached')
+        assert page.input_value('#date')=='20261212'
+        page.click('#example')
+        assert page.input_value('#bus')=='4702825'
+        page.click('#west')
+        page.wait_for_selector('#codes li')
+        assert '112,771' in page.inner_text('#count')
+        page.select_option('#line',label='29 DUFFERIN')
+        page.select_option('#month','2025-01')
+        assert page.inner_text('#count')=='70 reports' and '37 with' in page.inner_text('#longer')
+        page.reload()
+        page.wait_for_selector('#codes li')
+        assert page.inner_text('#count')=='70 reports'
+        page.click('#reset')
+        assert '112,771' in page.inner_text('#count')
+        assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+
 def check_rider(page,base):
     for width in (320,1280):
         page.set_viewport_size({'width':width,'height':850})
@@ -392,6 +426,7 @@ def main():
                 import os
                 browser=p.chromium.launch(executable_path=os.environ.get("CHROME_BIN"));page=browser.new_page(viewport={'width':1280,'height':900});errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
                 base=f'http://127.0.0.1:{server.server_port}/{slug}/'
+                check_gaps(page,base)
                 check_rider(page,base)
                 page.goto(base+'#day-title')
                 page.wait_for_selector('#day-title')

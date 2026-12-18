@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en-CA"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What if I miss this bus? · Transit Receipt</title>
+<meta name="description" content="Compare the timetable with recorded GPS sightings at Mumford Terminal in Halifax. Browse Toronto's TTC bus delay reports by line and month in a separate archive.">
+<link rel="canonical" href="https://coolcode.ca/transitreceipt/gaps/">
+<link rel="icon" href="../ticket.svg"><link rel="stylesheet" href="./style.css">
+<script type="module" src="./app.mjs"></script>
+<script defer src="/assets/tool-metrics.js" referrerpolicy="no-referrer"></script>
+</head><body data-tool-id="transitreceipt">
+<header>
+  <a href="../"><img src="../ticket.svg" width="36" height="36" alt="">Transit Receipt</a>
+  <a href="https://coolcode.ca/">CoolCode.ca</a>
+</header>
+<main>
+  <nav aria-label="Historical bus records">
+    <a id="east" href="./">Halifax gaps</a>
+    <a id="west" href="?view=toronto">Toronto disruptions</a>
+  </nav>
+  <p id="status" role="status">Opening the saved records…</p>
+  <noscript>Enable JavaScript to compare the local records.</noscript>
+  <section id="halifax" hidden>
+    <p class="eyebrow">Halifax · 9–17 December 2026</p>
+    <h1>What if I miss this bus?</h1>
+    <p class="route"><b>3</b> Burnside via Bridge Terminal</p>
+    <p>Mumford Terminal, Bay 1 · Stop 7285 · Atlantic time</p>
+    <div class="controls">
+      <label>Service day<select id="date"></select></label>
+      <label>Bus you missed<select id="bus"></select></label>
+      <button id="example">Show GPS pair</button>
+    </div>
+    <article aria-live="polite" aria-atomic="true">
+      <h2 id="bus-title"></h2>
+      <div id="timeline"></div>
+      <p id="difference"></p>
+      <p>GPS can show a bus nearby. It cannot tell us when the doors closed, whether you could board or how long you actually waited.</p>
+      <div id="receipts"></div>
+    </article>
+    <h2>How much did we catch?</h2>
+    <p id="coverage"></p>
+    <p id="sample"></p>
+    <details id="manifest">
+      <summary>Check every scheduled trip</summary>
+      <label class="check"><input id="unmatched" type="checkbox"> Only show unmatched trips</label>
+      <table>
+        <thead><tr><th>Scheduled</th><th>GPS reading</th><th>Next gap</th></tr></thead>
+        <tbody id="trips"></tbody>
+      </table>
+    </details>
+    <details>
+      <summary>How we matched the trips</summary>
+      <p>We checked every scheduled boarding call for route 3 toward Burnside at this stop. The times are scheduled arrivals. We match the exact trip, service date, stop and stop sequence to the same timetable edition and require a saved estimate before the sighting in the same sampling run.</p>
+      <p>We keep the first qualifying reading per trip. The bus must report being at the stop or moving at most 1.5 metres per second within 60 metres. A reading can be up to two minutes old when saved.</p>
+      <p>Only neighbours on the same service day can form a pair. The sightings and their captures must be in order and in one run. We suppress gaps over 90 seconds between saved samples. A saved estimate can confirm a poll without proving continuous GPS coverage.</p>
+      <p>Sampling covers short windows. A missing match cannot establish cancellation. This example was chosen because it has a pair, so it cannot tell us how typical that gap was.</p>
+      <p id="edition"></p>
+      <a href="./halifax.json" download>Download the nine days of calls (JSON)</a>
+    </details>
+    <footer>
+      <a href="../?agency=halifax&amp;line=3&amp;stop=7285#bus-guide">Check the Halifax timetable</a>
+      <p><a href="https://www.halifax.ca/transportation/halifax-transit/transit-technology/general-transit-feed-gtfs">Halifax Transit schedules and real-time feeds</a> · Reviewed 18 December 2026. Contains information licensed under the <a href="https://data-hrm.hub.arcgis.com/pages/open-data-licence">Open Government Licence — Halifax</a>.</p>
+    </footer>
+  </section>
+  <section id="toronto" hidden>
+    <p class="eyebrow">Toronto · January 2025 – October 2026</p>
+    <h1>What disrupted TTC buses?</h1>
+    <p>Explore delay reports by month and line. The log leaves out routine service, so we cannot calculate an on-time percentage or rank line reliability.</p>
+    <div class="controls">
+      <label>Report month<select id="month"></select></label>
+      <label>Line as published<select id="line"></select></label>
+      <button id="reset">Show all</button>
+    </div>
+    <article aria-live="polite">
+      <h2 id="count"></h2>
+      <p id="summary"></p>
+      <p id="longer"></p>
+      <ol id="codes"></ol>
+      <details id="more"><summary>Remaining codes</summary><ol id="rest"></ol></details>
+    </article>
+    <h2>What does a report mean?</h2>
+    <p>Each row is one entry in the TTC log. One disruption can produce several entries. The TTC defines “Min Delay” as the delay to the following bus’s schedule. A zero does not establish that service ran on time. The 15-minute threshold is a browsing aid.</p>
+    <p>We keep the line text as published, including abbreviations and spelling variants. A blank line appears as “Line missing”. Different codes can have the same description. Where the published key has no entry we keep the original code.</p>
+    <footer>
+      <p><a href="https://open.toronto.ca/dataset/ttc-bus-delay-data/">TTC Bus Delay Data since 2025 and Code Descriptions</a> · Retrieved 18 December 2026. Contains information licensed under the <a href="https://open.toronto.ca/open-data-licence/">Open Government Licence – Toronto</a>.</p>
+      <a href="./toronto.json" download>Download the grouped reports (JSON)</a>
+    </footer>
+  </section>
+  <p class="privacy">Filters run in your browser. Your selections appear in the page link so you can share it.</p>
+</main>
+</body></html>
