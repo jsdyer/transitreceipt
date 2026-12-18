@@ -16,7 +16,7 @@ summary:focus-visible { outline:3px solid #98631b; outline-offset:3px }
 .identity { display:inline-flex; gap:.55rem; align-items:center; color:var(--navy); font-weight:750; letter-spacing:-.025em; font-size:1.1rem; text-decoration:none }
 .ticket-mark { width:35px; height:35px; margin:0 }
 .rider h1 { font:750 clamp(1.85rem,4.2vw,2.83rem)/1.13 system-ui,sans-serif; text-wrap:balance; letter-spacing:-.042em; margin:10px 0 23px; color:var(--navy) }
-.city-choice { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:5px; border-radius:12px; background:#e2ecef; padding:5px; margin-bottom:19px }
+.city-choice { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:5px; border-radius:12px; background:#e2ecef; padding:5px; margin-bottom:19px }
 .city-choice a { color:#233f51; font-size:1rem; font-weight:650; padding:.64rem .25rem; text-align:center; border-radius:8px }
 .city-choice a:hover { background:#fff }
 .city-choice a[aria-current] { background:var(--navy); color:white }
@@ -75,6 +75,7 @@ a.official:hover { background:#07564e }
   .brand { font-size:1.18rem }
   .rider h1 { margin-bottom:17px }
   .rider .city-choice { grid-template-columns:repeat(2,minmax(0,1fr)); gap:3px; padding:4px; margin-bottom:13px }
+  .rider .city-choice a:last-child { grid-column:1/-1 }
   .rider .city-choice a { display:block; font-size:.94rem; padding:.63rem .2rem }
   .pickers { gap:.55rem; margin-bottom:14px }
   .pickers label { flex-basis:100%; gap:3px }

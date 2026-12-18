@@ -1,7 +1,7 @@
 {
   "id": "transitreceipt",
   "title": "Transit Receipt",
-  "description": "Search Metro Vancouver’s TransLink buses by route, stop number or street. Check departures, on-time results and crowding. Explore bus service in Halifax, Winnipeg and Edmonton.",
+  "description": "Search TransLink and Laval buses by route, stop or street. Check scheduled departures and saved GPS readings. Explore service in Halifax, Winnipeg and Edmonton.",
   "category": "places",
   "tags": [
     "transit",
@@ -53,7 +53,13 @@
     "Surrey",
     "Richmond",
     "North Shore",
-    "Coquitlam"
+    "Coquitlam",
+    "Laval",
+    "STL",
+    "Société de transport de Laval",
+    "Québec",
+    "GTFS-RT",
+    "bus GPS"
   ],
   "icon": "history",
   "url": "/transitreceipt/",
@@ -66,7 +72,7 @@
   },
   "data_info": {
     "mode": "mixed",
-    "detail": "TransLink bus schedules and sampled GPS times across Metro Vancouver, historical passenger counts and on-time results, city reports, selected Halifax timetables and saved forecasts.",
+    "detail": "TransLink and Laval schedules and sampled GPS readings, Laval estimates and alerts, historical passenger and on-time results, selected Halifax timetables and saved forecasts.",
     "cadence": "Hourly samples. Stop schedules updated daily. Monthly series checked daily during backfill, then weekly. Historical route reports are dated snapshots. Finnish trains on request."
   }
 }

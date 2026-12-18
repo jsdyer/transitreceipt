@@ -76,6 +76,15 @@ def pack(path, table, board):
             calls[tid].append((int(r['stop_sequence']),r['stop_id'],r['departure_time'].strip(),
                                r.get('timepoint')=='0',r.get('stop_headsign',''),
                                r.get('pickup_type','') in ('0','')))
+    network = arrange(board,bases,(low,high),stops,trips,calls,dict(lines.values()),NOTICE)
+    verify(network)
+    return network
+
+
+def arrange(board,bases,bounds,stops,trips,calls,lines,notice):
+    """Pack bus schedules using public route labels and agency-specific direction keys."""
+    low,high = bounds
+    numbers = set(lines)
     groups = defaultdict(lambda:defaultdict(lambda:defaultdict(lambda:defaultdict(list))))
     counts = defaultdict(int)
     position = {}
@@ -112,17 +121,20 @@ def pack(path, table, board):
             ordered = sorted(by_stop,key=lambda s:(position[code,way,s],s))
             yield [*way,[[s,{k:sorted(times) for k,times in sorted(by_stop[s].items())}] for s in ordered]]
     network = {k:board[k] for k in ('source','timezone','version','sha256','days','checked')}
-    network.update(source_notice=NOTICE, bounds=[low,high], bases=dict(sorted(bases.items())),
+    network.update(source_notice=notice, bounds=[low,high], bases=dict(sorted(bases.items())),
                    stops={k:stops[k] for k in sorted(used)},
-                   routes={code:[title,list(directions(code))] for code,title in sorted(lines.values()) if code in groups})
-    verify(network)
+                   routes={code:[title,list(directions(code))] for code,title in sorted(lines.items()) if code in groups})
     return network
 
 
 def verify(network):
     config = json.loads((ROOT/'config.json').read_bytes())['translink']
+    return verify_network(network,config,NOTICE,('0','1'))
+
+
+def verify_network(network,config,notice,directions):
     if (set(network) != {'source','timezone','version','sha256','days','checked','source_notice','bounds','bases','stops','routes'}
-            or network['source'] != config['static'] or network['source_notice'] != NOTICE
+            or network['source'] != config['static'] or network['source_notice'] != notice
             or network['timezone'] != config.get('display_timezone',config['timezone'])
             or not re.fullmatch('[a-f0-9]{64}', network['sha256']) or not network['version']):
         raise ValueError('Network source mismatch')
@@ -130,13 +142,15 @@ def verify(network):
     days = network['days']
     zone = ZoneInfo(network['timezone'])
     lo,hi = network['bounds']
+    first = datetime.fromtimestamp(lo,zone).date()
+    end = datetime.combine(first+timedelta(days=len(days)),datetime.min.time(),zone)
     if (not 1<=len(days)<=22 or checked.astimezone(zone).date().isoformat() not in days
-        or days != [datetime.fromtimestamp(lo+k*86400,zone).date().isoformat() for k in range(len(days))]
-        or hi-lo != 86400*len(days) or datetime.fromtimestamp(lo,zone).strftime('%H%M%S')!='000000'):
+        or days != [(first+timedelta(days=k)).isoformat() for k in range(len(days))]
+        or hi != int(end.timestamp()) or datetime.fromtimestamp(lo,zone).strftime('%H%M%S')!='000000'):
         raise ValueError('Invalid timetable window')
     stops,bases = network['stops'],network['bases']
     if not stops or not network['routes'] or not bases:
-        raise ValueError('Empty TransLink network')
+        raise ValueError('Empty bus network')
     for key,(code,name) in stops.items():
         if not key or not name.strip() or not code.strip():
             raise ValueError('Missing stop information')
@@ -149,7 +163,7 @@ def verify(network):
         if not re.fullmatch('[A-Z0-9]+',code) or not isinstance(title,str) or not ways:
             raise ValueError('Invalid bus line')
         for did,bearing,label,rows in ways:
-            if did not in ('0','1') or not label.strip() or not rows or not isinstance(bearing,str):
+            if did not in directions or not label.strip() or not rows or not isinstance(bearing,str):
                 raise ValueError('Invalid direction')
             for stop,services in rows:
                 seen.add(stop)
@@ -185,7 +199,11 @@ def split(stage, board):
     verify(network)
     if any(board[k]!=network[k] for k in ('sha256','days','checked')):
         raise ValueError('Network and sample schedules must belong to the same edition')
-    out = path.parent/'translink'
+    return write_network(path,network,'translink')
+
+
+def write_network(path,network,agency,extra=None):
+    out = path.parent/agency
     out.mkdir(exist_ok=True)
     lines = network.pop('routes')
     stop_routes = defaultdict(set)
@@ -197,7 +215,8 @@ def split(stage, board):
         for _,_,_,rows in ways:
             for stop,_ in rows:
                 stop_routes[stop].add(code)
-        write(code,dict(route=code,sha256=network['sha256'],ways=ways,source_notice=NOTICE))
+        write(code,dict(route=code,sha256=network['sha256'],ways=ways,source_notice=network['source_notice'],
+                        **(extra.get(code,{}) if extra else {})))
     for stop, info in network['stops'].items():
         info.append(sorted(stop_routes[stop]))
     write('index',network)

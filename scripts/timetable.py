@@ -38,6 +38,8 @@ class Timetable:
             self.trips = {r['trip_id']:(r['route_id'],r['service_id']) for r in rows('trips')
                           if r['trip_id'] not in flexible}
             self.times = {}
+            if not stops:
+                return  # Network-wide boards read stop_times in their own pass.
             for r in rows('stop_times'):
                 if r['stop_id'] not in stops or not r['arrival_time'].strip():
                     continue

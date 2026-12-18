@@ -57,6 +57,31 @@ def check_rider(page,base):
         page.locator('#di-history [data-month="2026-09"]').first.click()
         assert page.input_value('#period')=='2026-09'
         assert page.locator('#di-years [data-month]').count()>1
+        page.click('[data-place=laval]')
+        page.wait_for_selector('#board-place')
+        assert 'Laval' in page.inner_text('#question')
+        assert 'Laval local time' in page.inner_text('#board-note')
+        assert 'STL' in page.inner_text('#board-credit')
+        assert not page.is_visible('#archive-tools') and not page.is_visible('#open-alerts')
+        assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+        page.fill('#bus-search','40151')
+        page.locator('#bus-matches button').filter(has_text='151').first.click()
+        page.wait_for_url('**/*agency=laval*line=151*stop=laval%3ACP40151*')
+        assert 'Côte-Vertu' in page.inner_text('#board-place')
+        before=page.inner_text('#sample-brief')
+        page.select_option('#bus-day',index=0)
+        assert before==page.inner_text('#sample-brief')
+        assert 'laval' in page.get_attribute('#service-link','href')
+        assert 'GTF_STL.zip' in page.get_attribute('#board-source a','href')
+        page.locator('#sample-brief details summary').click()
+        assert page.locator('#sample-brief a[href$=".pb"]').count()==3
+        page.fill('#bus-search','Montmorency')
+        assert 'Montmorency' in page.inner_text('#bus-matches')
+        page.press('#bus-search','Escape')
+        page.select_option('#bus-route','70')
+        page.wait_for_selector('#board-place:has-text("Route 70")')
+        assert page.get_attribute('#agency-link','href')=='https://stlaval.ca/horaire/bus'
+        assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
         for agency in ('halifax','translink'):
             page.click(f'[data-place={agency}]')
             page.wait_for_selector('#agency-records h2')

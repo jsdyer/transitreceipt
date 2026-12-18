@@ -22,7 +22,13 @@ async function initialise() {
         const strong = document.createElement('strong'); strong.textContent = feed.provider;
         const detail = document.createElement('span'); detail.textContent = ` — ${feed.municipality}, ${feed.province} · ${feed.type} · ${feed.status} · ${feed.id}`;
         const source = document.createElement('a'); source.href = /^mdb-\d+$/.test(feed.id) ? `https://mobilitydatabase.org/feeds/${encodeURIComponent(feed.type)}/${encodeURIComponent(feed.id)}` : data.source; source.textContent = ' View catalogue source';
-        item.append(strong, detail, source); results.append(item);
+        item.append(strong, detail, source);
+        if(feed.provider==='Société de transport de Laval'&&feed.status==='active'){
+          const board=document.createElement('a');
+          board.href='../?agency=laval';board.textContent='Laval departures and saved updates';
+          item.append(' · ',board);
+        }
+        results.append(item);
       }
     }
     query.addEventListener('input', render); all.addEventListener('change', render); render();

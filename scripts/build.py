@@ -191,6 +191,8 @@ def build(root=ROOT):
         data = assemble(root, stage)
         from forecast_changes import write_changes
         write_changes(stage / 'data')
+        from laval import split as split_laval
+        split_laval(stage)
         schedule = stage / 'data/world/stop-schedule.json'
         if schedule.exists():
             from stop_schedule import verify
