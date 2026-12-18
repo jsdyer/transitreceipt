@@ -143,3 +143,16 @@
   #bus-matches span { flex-basis:100% }
   #bus-controls.network-controls select { height:45px; padding:8px 24px 8px 9px; background-position:right 4px center }
 }
+
+#laval-intro { font-size:.92rem; color:var(--muted); margin:-5px 0 12px }
+#sample-brief .stl-notices { margin:12px 0; border-left:4px solid #b85b24; border-radius:4px; background:#fff7ed; padding:10px 12px }
+#sample-brief .stl-notices p { margin-top:5px }
+#sample-brief .stl-examples { display:flex; flex-wrap:wrap; gap:0 14px }
+#sample-brief .stl-examples a { color:#075960; text-decoration:underline }
+#sample-brief details { overflow-wrap:anywhere }
+@media(max-width:420px) { #sample-brief .gps-row strong { font-size:.97rem } }
+
+@media(max-width:1019px) {
+  #bus-guide.stl { display:flex; flex-direction:column; align-items:stretch }
+  #bus-guide.stl #route-insights { order:1 }
+}

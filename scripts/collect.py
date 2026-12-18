@@ -90,6 +90,12 @@ def encounters(message,stops,captured,timezone_name):
 def main():
     parser=argparse.ArgumentParser();parser.add_argument('--samples',type=int,default=1);parser.add_argument('--interval',type=int,default=60);args=parser.parse_args()
     if not 1<=args.samples<=15 or not 30<=args.interval<=300:parser.error('Use 1–15 samples, 30–300 seconds apart')
+    # One complete STL snapshot per hourly run, independent of the ten-stop sampling loop.
+    try:
+        from laval import refresh
+        refresh(decoder=feed)
+    except Exception as error:
+        print(f'::warning::Laval unavailable ({type(error).__name__}). Keeping the previous dated board.')
     configs=json.loads((ROOT/'config.json').read_text());metadata={};states=[];active={}
     for agency,config in configs.items():
         key=os.environ.get(config.get('key_env',''),'')

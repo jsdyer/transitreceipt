@@ -1,4 +1,4 @@
-import {start,stopCity,showTrip,savedAnswer,archiveHash,exact} from './rider.mjs?v=20261215-2';
+import {start,stopCity,showTrip,savedAnswer,archiveHash,exact} from './rider.mjs?v=20261217-1';
 import {showErrors} from './errors.mjs';
 import {offerReceipt} from './connection.mjs';
 import {applies} from './alerts.mjs';
@@ -722,7 +722,13 @@ async function init() {
 }
 start();
 const methodLink=document.querySelector('footer a[href="#method"]');
-if (stopCity) {
+if(original.get('agency')==='laval'){
+  methodLink.href='#sample-brief';
+  methodLink.onclick=()=>{
+    const details=$('sample-brief').querySelector('details');
+    if(details)details.open=true;
+  };
+} else if (stopCity) {
   function load(){
     init().catch(error=>{
       console.error(error);

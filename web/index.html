@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Transit Receipt · Bus reliability and stop schedules · CoolCode</title><meta name="description" content="{{DESCRIPTION}}"><meta name="coolcode-tool" content="{{TOOL_ID}}"><link rel="icon" href="./ticket.svg"><link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./world.css"><link rel="stylesheet" href="./compare.css"><link rel="stylesheet" href="./errors.css"><link rel="stylesheet" href="./rider.css"><link rel="stylesheet" href="./departure-insights.css"><link rel="stylesheet" href="./agency-records.css?v=20261215-2"><link rel="stylesheet" href="./crowding.css"><link rel="stylesheet" href="./board.css?v=20261215-2">{{VISIT_COUNTER}}<link rel="canonical" href="https://coolcode.ca/transitreceipt/">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Transit Receipt · Bus reliability and stop schedules · CoolCode</title><meta name="description" content="{{DESCRIPTION}}"><meta name="coolcode-tool" content="{{TOOL_ID}}"><link rel="icon" href="./ticket.svg"><link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./world.css"><link rel="stylesheet" href="./compare.css"><link rel="stylesheet" href="./errors.css"><link rel="stylesheet" href="./rider.css?v=20261217-1"><link rel="stylesheet" href="./departure-insights.css"><link rel="stylesheet" href="./agency-records.css?v=20261215-2"><link rel="stylesheet" href="./crowding.css"><link rel="stylesheet" href="./board.css?v=20261217-1">{{VISIT_COUNTER}}<link rel="canonical" href="https://coolcode.ca/transitreceipt/">
 </head>
 <body>
 <a class="skip" href="#explorer">Skip to bus times</a>
@@ -31,9 +31,11 @@
     <a href="?city=edmonton" data-place="edmonton">Edmonton</a>
     <a href="?agency=halifax" data-place="halifax">Halifax</a>
     <a href="?agency=translink" data-place="translink">Vancouver</a>
+    <a href="?agency=laval" data-place="laval">Laval</a>
   </nav>
+  <p id="laval-intro" hidden>Free to use, no account or ads. Search text stays in this tab. CoolCode loads the timetable for your selected route.</p>
   <p id="rider-status" role="status">Looking up bus times…</p>
-  <noscript>Enable JavaScript for the interactive results or <a href="./stops/">browse the saved stops</a>.</noscript>
+  <noscript>Enable JavaScript for the interactive results or <a href="./stops/">browse the saved stops</a>. For Laval, see <a href="https://stlaval.ca/horaire/bus">STL bus schedules</a> and <a href="https://stlaval.ca/affaires/donnees-ouvertes">open data</a>.</noscript>
   <div id="departures" hidden>
     <div class="pickers">
       <label id="line-field">Bus route<select id="line"></select></label>
@@ -279,6 +281,7 @@
 <section id="routes" hidden>
 <p class="eyebrow">Transit Receipt · Route monitor</p><h2>What did the agency report?</h2>
 <div class="cities" id="cities" role="group" aria-label="Choose a network"></div>
+<p class="note">Travelling in Laval? <a href="?agency=laval">Check STL schedules and saved updates</a>.</p>
 <p id="route-intro"></p><p class="date" id="route-date" role="status"></p>
 <div id="route-board" hidden>
 <div class="query">
@@ -359,4 +362,4 @@
 </section>
 <p class="note">Compare cities, Route monitor, World map and England timetables use saved files from CoolCode. Finland trains requests live station data from Fintraffic. Shared links include public identifiers.</p>
 </div>
-</main><footer><span>By Jeffrey Dyer</span><a href="#method">Sources &amp; method</a>{{ISSUE_LINK}}<a href="{{SOURCE_URL}}">Repository & setup</a></footer><script type="module" src="./app.mjs?v=20261215-2"></script><script type="module" src="./world.mjs"></script></body></html>
+</main><footer><span>By Jeffrey Dyer</span><a href="#method">Sources &amp; method</a>{{ISSUE_LINK}}<a href="{{SOURCE_URL}}">Repository & setup</a></footer><script type="module" src="./app.mjs?v=20261217-1"></script><script type="module" src="./world.mjs"></script></body></html>

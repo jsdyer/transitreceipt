@@ -37,6 +37,8 @@ def build_feeds(root, stage):
         body = f'''<p>MobilityData lists {len(records)} active feed entries for this provider in the snapshot retrieved {escape(data['retrieved'])}.</p><ul>{details}</ul><p>A catalogue status is not a live availability check. A provider may require registration or impose its own terms for an underlying feed. GTFS describes schedules, GTFS-Realtime describes live transit updates, and GBFS describes shared mobility feeds.</p><p><a href="{escape(data['source'], quote=True)}">MobilityData catalogue and licence</a> · <a href="../">Search Canadian feeds</a> · <a href="../../">Transit Receipt</a></p>'''
         if provider == 'TransLink Vancouver':
             body = '<p class="notice"><a href="../../?agency=translink#explorer">See past estimates at Carvolth Exchange in Langley</a> · <a href="../../development-charges/">What do developers pay TransLink?</a></p>' + body
+        elif provider == 'Société de transport de Laval':
+            body = '<p class="notice"><a href="../../?agency=laval#explorer">Find an STL stop, scheduled departures and saved Laval service updates</a></p>' + body
         elif provider == 'Halifax Transit':
             body = '<p class="notice"><a href="../../?agency=halifax#explorer">See past Halifax bus estimates</a></p>' + body
         url = BASE + 'feeds/'  + slug + '/'

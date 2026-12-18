@@ -224,6 +224,8 @@ function showFeeds(d,operators,requested){
   function detail(box,r){
     mark(r);
     box.append(el('h3',r.provider),el('p',place(r)),el('strong',feedLabels[r.type]+' · '+r.status));
+    if(r.provider==='Société de transport de Laval')
+      box.append(a('Find an STL bus or stop','?agency=laval'));
     if(r.name)box.append(el('p',r.name));
     if(r.kinds)box.append(el('p',r.kinds.replaceAll('|',' · ')));
     if(r.official||r.seasonal)box.append(el('p',[r.official?'Marked official':'',r.seasonal?'Seasonal':''].filter(Boolean).join(' · ')));

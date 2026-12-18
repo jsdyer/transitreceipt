@@ -1,7 +1,7 @@
 import {availableMonths,departureResult,estimatedGap,reportMeaning} from './rider-model.mjs';
 import {byTime,times,baseline,series} from './departure-model.mjs';
 import {renderInsights} from './departure-insights.mjs';
-import {mountBoard,useTrip} from './board.mjs?v=20261215-2';
+import {mountBoard,useTrip} from './board.mjs?v=20261217-1';
 import {percent} from './compare-model.mjs';
 
 const $=id=>document.getElementById(id);
@@ -12,6 +12,7 @@ const month=m=>new Date(m+'-01T12:00:00Z').toLocaleDateString('en-CA',{month:'lo
 const places={
   winnipeg:['Winnipeg','https://data.winnipeg.ca/d/cymk-nyei'],
   edmonton:['Edmonton','https://data.edmonton.ca/d/sfwk-p9kr'],
+  laval:['STL','https://stlaval.ca/horaire/bus','Check STL schedules','Laval'],
   translink:['TransLink','https://www.translink.ca/next-bus','Check TransLink departures','Carvolth Exchange · Langley'],
   halifax:['Halifax Transit','https://www.halifax.ca/transportation/halifax-transit/routes-schedules','Check Halifax Transit schedules','Halifax · selected stops']
 };
@@ -19,7 +20,7 @@ const initial=new URLSearchParams(location.search);
 const requested=initial.get('agency')||initial.get('entity')?.split(':')[0];
 export const archiveHash=()=>['#archive','#archive-tools','#errors','#day-title','#service-history','#method'].includes(location.hash);
 export const stopCity=['halifax','translink'].includes(requested)?requested:archiveHash()?'halifax':null;
-const city=stopCity||(initial.get('city')==='edmonton'?'edmonton':'winnipeg');
+const city=requested==='laval'?'laval':stopCity||(initial.get('city')==='edmonton'?'edmonton':'winnipeg');
 const [name,source,action,locationName]=places[city];
 const isWin=city==='winnipeg';
 const dayExample=initial.has('entity') && initial.has('day') && !initial.has('receipt') && location.hash==='#explorer';
@@ -166,7 +167,7 @@ export function showTrip({r,point,observation,zone,stop,route,history}){
 
 export function start(){
   document.querySelector('[data-place="'+city+'"]').setAttribute('aria-current','page');
-  if(!stopCity){
+  if(!stopCity&&city!=='laval'){
     loadDepartures().catch(()=>{
       write('rider-status','We couldn’t load the monthly departure records. ');
       const retry=create('button','Try again');
@@ -174,15 +175,24 @@ export function start(){
     });
     return;
   }
-  write('question',exact?'Was this bus on time?':city==='translink'?'Bus schedules and on-time history':'How often was my bus on time?');
+  const laval=city==='laval';
+  write('question',laval?'Laval bus times and alerts':exact?'Was this bus on time?':city==='translink'?'Bus schedules and on-time history':'How often was my bus on time?');
   $('rider-status').hidden=true;
   $('local-stops').hidden=false;
   $('agency-link').href=source;
   write('agency-link',action);
   $('translink-notice').hidden=city!=='translink';
   $('open-alerts').href='?agency='+city+'#service-history';
-  $('archive-tools').hidden=false;
-  if(exact)savedAnswer('Checking this trip…','');
+  $('archive-tools').hidden=laval;
+  if(laval){
+    $('laval-intro').hidden=false;
+    $('bus-guide').classList.add('stl');
+    $('open-alerts').parentElement.hidden=true;
+    $('bus-search').placeholder='Try 151, Cartier or #40151';
+    $('route-links').querySelector('a[href="#sample-brief"]').textContent='Saved estimates, GPS and alerts';
+    $('sample-brief').setAttribute('aria-label','STL sample for the selected stop');
+  }
+  if(exact&&!laval)savedAnswer('Checking this trip…','');
   mountBoard({city,initial}).catch(()=>{
     write('board-status','The timetable is unavailable. Check the agency’s site for departures.');
   });
