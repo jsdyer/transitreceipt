@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-18T01:02:19Z",
+  "checked_at": "2026-12-18T02:03:52Z",
   "providers": [
     {
       "name": "TransLink \u00b7 Metro Vancouver",
@@ -9,10 +9,10 @@
       "name": "Halifax",
       "status": "collected",
       "sample": {
-        "vehicle_reports": 1079,
-        "with_stop": 1079,
-        "monitored_stop": 62,
-        "identifiable_fresh": 59,
+        "vehicle_reports": 984,
+        "with_stop": 984,
+        "monitored_stop": 79,
+        "identifiable_fresh": 76,
         "encounters": 0
       }
     }
