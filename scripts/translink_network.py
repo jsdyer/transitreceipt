@@ -44,7 +44,7 @@ def rows(feed, name):
         yield from csv.DictReader(io.TextIOWrapper(raw, encoding='utf-8-sig', newline=''))
 
 
-def pack(path, table, board):
+def pack(path, table, board, *, config=None, notice=NOTICE):
     if table.source['sha256'] != board['sha256']:
         raise ValueError('Schedule versions differ')
     bases, (low,high) = calendar(table,board['days'])
@@ -76,8 +76,11 @@ def pack(path, table, board):
             calls[tid].append((int(r['stop_sequence']),r['stop_id'],r['departure_time'].strip(),
                                r.get('timepoint')=='0',r.get('stop_headsign',''),
                                r.get('pickup_type','') in ('0','')))
-    network = arrange(board,bases,(low,high),stops,trips,calls,dict(lines.values()),NOTICE)
-    verify(network)
+    network = arrange(board,bases,(low,high),stops,trips,calls,dict(lines.values()),notice)
+    if config is None:
+        verify(network)
+    else:
+        verify_network(network,config,notice,('0','1'))
     return network
 
 

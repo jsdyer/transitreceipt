@@ -76,7 +76,7 @@ def save(rows, checked, root=ROOT):
     return True
 
 
-def split(stage):
+def split(stage,coverage=None):
     """Fetch only the selected route in the browser. Never publish the deduplication key."""
     source = stage / PATH.relative_to('web')
     if not source.exists():
@@ -96,6 +96,10 @@ def split(stage):
         visits.sort(key=lambda v:v[4],reverse=True)
         counts[route] = len(visits)
         write(route,route=route,visits=visits)
+    if coverage is not None:
+        from gps_coverage import verify as verify_coverage
+        verify_coverage(coverage)
+        meta['coverage'] = coverage
     write('index',routes=counts,stops=len({r[1] for r in data['visits']}),
           first=min(r[5] for r in data['visits']))
     source.unlink()

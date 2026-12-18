@@ -7,6 +7,7 @@ import re
 import zipfile
 from zoneinfo import ZoneInfo
 
+from gps_coverage import verify as verify_coverage
 from bus_positions import _calls, distance, MAX_AGE, MAX_GAP, RADIUS
 from common import ROOT, UTC, date, digest, download, iso, now, validate
 from timetable import Timetable, service_timestamp
@@ -126,7 +127,7 @@ def resolve(table, descriptor, index):
     return candidates[0] if len(candidates)==1 else None
 
 
-def evidence(path,table,messages,checks):
+def evidence(path,table,messages,checks,coverage=None):
     """Match individual future events and independent near-stop GPS measurements."""
     index = trip_index(table)
     points, wanted = {}, defaultdict(set)
@@ -174,6 +175,7 @@ def evidence(path,table,messages,checks):
         coords = {r['stop_id']:(float(r['stop_lat']),float(r['stop_lon'])) for r in rows(z,'stops')}
         calls = dict(_calls(z,wanted))
     results = defaultdict(list)
+    eligible, nearby = set(), set()
     for (tid,day,seq,kind),point in points.items():
         if not point or (tid,seq) not in calls:
             continue
@@ -181,21 +183,27 @@ def evidence(path,table,messages,checks):
         call,origin = calls[tid,seq]
         if stop!=call['stop_id']:
             continue
-        if position and not distance(position,coords[stop])<=RADIUS:
-            continue
         clock = 'arrival_time' if event=='arrival' or (position and not origin) else 'departure_time'
         scheduled = service_timestamp(day,call[clock],table.zone)
         if abs(scheduled-value)>MAX_GAP:
             continue
+        if position:
+            eligible.add((tid,day))
+            if not distance(position,coords[stop])<=RADIUS:
+                continue
+            nearby.add((tid,day))
         rid, service = table.trips[tid]
         season = prefix(service)
         route = rid[len(season):]
         results[route[:-1]].append([route[-1],station(stop,season),scheduled,event,value,tid,day,seq])
+    if coverage is not None:
+        stamp = int(checks['vehicles'].timestamp())
+        coverage.update(start=stamp,end=stamp,eligible=len(eligible),matched=len(nearby))
     return {line:sorted(items) for line,items in sorted(results.items())}
 
 
 def verify(data):
-    if set(data) != {'network','checked','sources','events','alerts'}:
+    if set(data)-{'coverage'} != {'network','checked','sources','events','alerts'}:
         raise ValueError('Unexpected Laval snapshot')
     book = data['network']
     checked = date(data['checked'])
@@ -222,6 +230,10 @@ def verify(data):
                     or (not 0<=captured-value<=MAX_AGE if event=='gps' else not 0<value-captured<=1800)):
                 raise ValueError('Invalid Laval evidence')
             seen.add(key)
+    if 'coverage' in data:
+        count = len({(r[5],r[6]) for group in data['events'].values() for r in group if r[3]=='gps'})
+        stamp = int(date(data['sources']['vehicles']['captured']).timestamp())
+        verify_coverage(data['coverage'], stamp, stamp, count)
     validate(dict(schema=1,kind='alerts',entity='laval',source_url=CONFIG['alerts'],
                   source_sha256=data['sources']['alerts']['sha256'],captured_at=data['checked'],
                   issued_at=data['sources']['alerts']['issued'],items=data['alerts']))
@@ -262,8 +274,9 @@ def refresh(root=ROOT, decoder=None):
                              issued=iso(datetime.fromtimestamp(message.header.timestamp,UTC)))
         if kind=='alerts':
             alerts = snapshot('laval',CONFIG,raw,checks['alerts'])['items']
-    events = evidence(cache,table,messages,checks)
-    result = dict(network=book,checked=iso(checks['alerts']),sources=sources,events=events,alerts=alerts)
+    coverage = {}
+    events = evidence(cache,table,messages,checks,coverage)
+    result = dict(coverage=coverage,network=book,checked=iso(checks['alerts']),sources=sources,events=events,alerts=alerts)
     verify(result)
     path.parent.mkdir(exist_ok=True,parents=True)
     tmp = path.with_suffix('.tmp')
@@ -297,7 +310,7 @@ def split(stage):
             if set(row)=={'route_id','stop_id'} and (row['route_id'],row['stop_id']) in available:
                 rid = row['route_id']
                 examples.setdefault('alert',[rid[:-1],rid[-1],row['stop_id']])
-    book.update(agency='laval',snapshot=data['checked'],sources=data['sources'],alerts=data['alerts'],
+    book.update(coverage=data.get('coverage'),agency='laval',snapshot=data['checked'],sources=data['sources'],alerts=data['alerts'],
                 examples=examples)
     return write_network(path,book,'laval',extra)
 

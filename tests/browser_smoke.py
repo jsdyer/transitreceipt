@@ -62,6 +62,7 @@ def check_rider(page,base):
         assert 'Laval' in page.inner_text('#question')
         assert 'Laval local time' in page.inner_text('#board-note')
         assert 'STL' in page.inner_text('#board-credit')
+        assert page.is_visible('#sample-brief .gps-window')
         assert not page.is_visible('#archive-tools') and not page.is_visible('#open-alerts')
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
         page.fill('#bus-search','40151')
@@ -73,7 +74,7 @@ def check_rider(page,base):
         assert before==page.inner_text('#sample-brief')
         assert 'laval' in page.get_attribute('#service-link','href')
         assert 'GTF_STL.zip' in page.get_attribute('#board-source a','href')
-        page.locator('#sample-brief details summary').click()
+        page.locator('#sample-brief details:not(.gps-window) summary').click()
         assert page.locator('#sample-brief a[href$=".pb"]').count()==3
         page.fill('#bus-search','Montmorency')
         assert 'Montmorency' in page.inner_text('#bus-matches')
@@ -92,9 +93,24 @@ def check_rider(page,base):
                 assert page.input_value('#bus-route')=='1'
                 assert '6107' in page.inner_text('#board-place')
                 assert 'halifaxnext/?stop=6107&route=1&date='+page.input_value('#bus-day') in page.get_attribute('#route-companion','href')
+                assert 'boarding stops' in page.inner_text('#network-size')
+                assert 'eligible trips' in page.inner_text('#sample-brief .gps-window summary')
+                assert 'matched' in page.inner_text('#sample-brief .gps-window summary')
+                page.click('#sample-brief .gps-window summary')
+                assert '30 metres' in page.inner_text('#sample-brief .gps-window')
+                assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+                page.fill('#bus-search','Mumford')
+                page.wait_for_selector('#bus-matches span:has-text("Mumford")')
+                page.locator('#bus-matches button').first.click()
+                page.wait_for_selector('#board-place:has-text("Mumford")')
+                assert 'halifaxnext/' in page.get_attribute('#route-companion','href')
                 page.select_option('#bus-route','2')
-                assert 'route=2&' in page.get_attribute('#route-companion','href')
+                page.wait_for_selector('#route-companion[href*="route=2&"]')
                 page.wait_for_selector('#ar-title:has-text("76%")')
+                # Historical estimate comparisons are available at the seven
+                # archive stops. The wider timetable can open on any stop.
+                page.fill('#bus-search','6107')
+                page.locator('#bus-matches').get_by_text('2',exact=True).first.click()
             else:
                 annual=page.inner_text('#ar-title')
                 assert 'In 2025, 81.9% of scheduled departures were on time' in annual
@@ -107,6 +123,7 @@ def check_rider(page,base):
                 assert 'arrival estimates across the route' not in page.inner_text('#sample-brief')
                 if (ROOT/'dist/data/world/positions/index.json').exists():
                     page.wait_for_selector('#gps-coverage summary')
+                    assert page.is_visible('#sample-brief .gps-window')
                     assert 'GPS' in page.inner_text('#sample-brief')
                     expand(page,'gps-coverage')
                     assert 'scheduled stop visits' in page.inner_text('#gps-coverage')

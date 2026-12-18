@@ -86,6 +86,23 @@ class PositionTests(unittest.TestCase):
         other.add(m, self.now+timedelta(seconds=t))
         self.assertEqual(row['key'], other.rows()[0]['key'])
 
+    def test_distant_eligible_trip_and_repeated_matched_trip_count_once(self):
+        w = self.window()
+        m, v = self.sample(lat=49.022)  # 222 m away, valid trip identity.
+        w.add(m,self.now)
+        self.assertEqual(w.rows(),[])
+        self.assertEqual(w.coverage,dict(start=self.ts,end=self.ts,eligible=1,matched=0))
+        for offset in (30,60):
+            m, v = self.sample(offset=offset)
+            w.add(m,self.now+timedelta(seconds=offset))
+        self.assertEqual(len(w.rows()),1)
+        self.assertEqual(w.coverage,dict(start=self.ts,end=self.ts+60,eligible=1,matched=1))
+        w=self.window()
+        m,v=self.sample(seq=4,stop='12') # Wrong stop for this sequence
+        w.add(m,self.now)
+        self.assertEqual(w.rows(),[])
+        self.assertEqual(w.coverage['eligible'],0)
+
     def test_origin_uses_departure_and_intermediate_uses_arrival(self):
         w = self.window()
         for offset, seq, stop, lat in [(0, 2, '11', 49.01), (1, 4, '13', 49.03),

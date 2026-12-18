@@ -193,6 +193,8 @@ def build(root=ROOT):
         write_changes(stage / 'data')
         from laval import split as split_laval
         split_laval(stage)
+        from halifax import split as split_halifax
+        split_halifax(stage)
         schedule = stage / 'data/world/stop-schedule.json'
         if schedule.exists():
             from stop_schedule import verify
@@ -206,7 +208,9 @@ def build(root=ROOT):
                 from network_samples import empty, verify as verify_samples
                 split(stage, boards['translink'])
                 from position_history import split as split_positions
-                split_positions(stage)
+                window = next((p['gps'] for p in data['collection']['providers']
+                               if p['name']=='TransLink · Metro Vancouver' and 'gps' in p),None)
+                split_positions(stage,window)
                 samples = stage / 'data/world/network-samples.json'
                 if samples.exists():
                     verify_samples(json.loads(samples.read_bytes()))

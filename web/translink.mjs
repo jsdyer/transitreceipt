@@ -30,7 +30,7 @@ export function searchNetwork(index,input){
 export function networkGroups(index,raw){
   if(raw.sha256!==index.sha256)throw Error('The route edition changed.');
   const [lo,hi]=index.bounds;
-  const clock=index.agency==='laval'?localClock(index.timezone):null;
+  const clock=index.agency?localClock(index.timezone):null;
   const result=[];
   raw.ways.forEach(([did,bearing,headsign,stops],way)=>{
     for(const [stop,services] of stops){
@@ -111,7 +111,7 @@ export function finder(index,go){
         const row=document.createElement('div');
         if(hit.id){
           const text=document.createElement('span');
-          text.textContent=hit.name+' · #'+hit.number;
+          text.textContent=hit.name+(hit.name.endsWith('('+hit.number+')')?'':' · #'+hit.number);
           row.append(text);
           for(const code of hit.lines)row.append(button(code,code,hit.id,text.textContent));
         }else row.append(button(hit.code+' · '+hit.title,hit.code));

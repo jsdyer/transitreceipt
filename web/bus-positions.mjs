@@ -1,4 +1,5 @@
 // The two times are the timetable and a measured position. Never derive a door event.
+import {showCoverage} from './gps-coverage.mjs';
 const el=(tag,text='',cls='')=>Object.assign(document.createElement(tag),{textContent:text,className:cls});
 const dateFmt=new Intl.DateTimeFormat('en-CA',{timeZone:'Etc/GMT+7',month:'short',day:'numeric',year:'numeric'});
 const timeFmt=new Intl.DateTimeFormat('en-US',{timeZone:'Etc/GMT+7',hour:'numeric',minute:'2-digit',hour12:true});
@@ -100,6 +101,7 @@ function draw(panel, group, matches, meta, pick, routes){
   source.rel='noreferrer';
   details.append(label,source);
   panel.append(details);
+  showCoverage(panel,meta.coverage,'Vancouver','Etc/GMT+7');
   panel.hidden=false;
 }
 

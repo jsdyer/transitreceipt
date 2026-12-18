@@ -1,3 +1,4 @@
+import {showCoverage} from './gps-coverage.mjs';
 import {applies} from './alerts.mjs';
 
 const el=(tag,text,cls='')=>Object.assign(document.createElement(tag),{textContent:text,className:cls});
@@ -72,5 +73,6 @@ export function showLaval(panel,index,group,events){
   }
   evidence.append(link('STL open data and terms','https://stlaval.ca/affaires/donnees-ouvertes'));
   panel.append(evidence);
+  showCoverage(panel,index.coverage,'Laval',index.timezone);
   if(location.hash==='#sample-brief')requestAnimationFrame(()=>panel.scrollIntoView({block:'start'}));
 }

@@ -99,6 +99,16 @@ class LavalTests(unittest.TestCase):
         self.v.trip.route_id='151S'
         self.assertEqual(self.sample(),[])
 
+    def test_trip_coverage_filters_distance_after_checking_the_timetable(self):
+        counts = {}
+        for lat,eligible,matched in [(45.6,1,0),(45.51,1,1)]:
+            self.v.position.latitude = lat
+            evidence(self.path,self.table,self.messages,{k:self.now for k in self.messages},counts)
+            self.assertEqual((counts['eligible'],counts['matched']),(eligible,matched))
+        self.v.timestamp -= 121
+        evidence(self.path,self.table,self.messages,{k:self.now for k in self.messages},counts)
+        self.assertEqual(counts['eligible'],0)
+
     def test_incomplete_or_stale_refresh_keeps_prior_snapshot(self):
         def download(url,**options):
             if url==CONFIG['static']:

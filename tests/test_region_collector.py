@@ -26,15 +26,21 @@ class CollectorTests(unittest.TestCase):
               patch.object(collect,'encounters',return_value={}) as encounters,
               patch.object(collect,'NetworkWindow') as estimates,
               patch.object(collect,'PositionWindow') as gps,
+              patch.object(collect,'HalifaxWindow') as regional,
               patch.object(collect,'save_positions') as store,
               patch.object(collect,'status') as status,
               patch.object(collect,'refresh_stop_schedule'),
               patch('laval.refresh') as laval_refresh,
               patch.object(collect.time,'sleep')):
             gps.return_value.rows.return_value=[{'route':'555'}]
+            gps.return_value.coverage = dict(start=1,end=2,eligible=5,matched=3)
             collect.main()
         laval_refresh.assert_called_once()
         self.assertEqual(get.call_count,8)
+        regional.return_value.save.assert_called_once_with()
+        self.assertEqual(regional.return_value.add.call_args_list,
+            [call(k,raw,b'test',now) for k in ['trips','vehicles']]*2)
+        self.assertEqual(status.call_args.args[0][0]['gps'],gps.return_value.coverage)
         self.assertEqual(forecasts.call_count,2)
         for fn in (forecasts,encounters):
             self.assertEqual(fn.call_args_list,[call(raw,{},now,'America/Halifax')]*2)

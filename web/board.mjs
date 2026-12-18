@@ -3,11 +3,12 @@ import {testTimetable} from './connection.mjs';
 import {showCrowding} from './crowding.mjs';
 import {showRecords} from './agency-records.mjs?v=20261215-2';
 
-import {networkGroups,publicCode,selectGroup,finder} from './translink.mjs?v=20261217-1';
+import {networkGroups,publicCode,selectGroup,finder} from './translink.mjs?v=20261218-1';
 import {showNetworkMoves} from './network-samples.mjs?v=20261215-2';
 
-import {showLaval} from './laval.mjs';
-import {positionPanel} from './bus-positions.mjs?v=20261215-2';
+import {showLaval} from './laval.mjs?v=20261218-1';
+import {showHalifax} from './halifax.mjs';
+import {positionPanel} from './bus-positions.mjs?v=20261218-1';
 
 const $=id=>document.getElementById(id);
 const make=(tag,text,cls)=>Object.assign(document.createElement(tag),{textContent:text||'',className:cls||''});
@@ -97,13 +98,18 @@ export function useTrip(trip){
 }
 
 export async function mountBoard({city,initial}){
-  const laval=city==='laval',metro=laval||city==='translink';
-  const wanted=laval?'151':metro?'99':'1',home=laval?'laval:CP40151':metro?'translink:11606':'halifax:6107';
+  const laval=city==='laval',halifax=city==='halifax',vancouver=city==='translink';
+  const wanted=laval?'151':vancouver?'99':'1',home=laval?'laval:CP40151':vancouver?'translink:11606':'halifax:6107';
   const route=$('bus-route'),way=$('bus-way'),day=$('bus-day'),after=$('bus-time'),status=$('board-status');
   const toward=$('bus-direction'),serving=$('serving');
   const snapshots=laval?Promise.resolve(null):read('forecast-changes').catch(()=>null);
-  const samples=metro&&!laval?read('world/network-samples').catch(()=>null):Promise.resolve(null);
-  const data=metro?await read('world/'+city+'/index'):(await read('world/stop-schedule'))[city];
+  const samples=vancouver?read('world/network-samples').catch(()=>null):Promise.resolve(null);
+  // Older deployments and cached copies may still have the seven-stop board.
+  const data=await read('world/'+city+'/index').catch(async error=>{
+    if(!halifax)throw error;
+    return (await read('world/stop-schedule'))[city];
+  });
+  const metro=Boolean(data.routes);
   let groups=metro?[]:services(data);
   const codes=metro?Object.keys(data.routes).sort((a,b)=>a.localeCompare(b,'en',{numeric:true}))
     :[...new Set(groups.map(g=>g.route))];
@@ -115,7 +121,7 @@ export async function mountBoard({city,initial}){
   route.replaceChildren(...codes.map(code=>new Option(metro?code+' · '+data.routes[code].replaceAll('/',' / '):code,code)));
   // An older cached page may lack the new summary and heading ID.
   const brief=$('sample-brief');
-  const gps=metro && !laval && brief ? positionPanel(brief,read,data.routes,(stop,line)=>{
+  const gps=vancouver && brief ? positionPanel(brief,read,data.routes,(stop,line)=>{
     if(line)changeRoute(line,null,true);
     else {leaveTrip();choose(stop,true);}
   }) : null;
@@ -171,7 +177,7 @@ export async function mountBoard({city,initial}){
     $('bus-now').hidden=expired;
     $('board-place').textContent='Route '+g.route+' · '+g.name+' → '+g.headsign;
     $('board-note').textContent=(expired?'Saved schedule only. Current dates are unavailable. ':'')+
-      (laval?'Laval':metro?'Metro Vancouver':'Halifax')+' local time · Scheduled departures only. Delays and cancellations can change these times.';
+      (laval?'Laval':vancouver?'Metro Vancouver':'Halifax')+' local time · Scheduled departures only. Delays and cancellations can change these times.';
     const grid=$('next-buses');
     grid.replaceChildren();
     for(const [i,t] of shown.entries()){
@@ -221,7 +227,7 @@ export async function mountBoard({city,initial}){
     showMoves(city,changes,current.route,current.entity,network);
   }
   function nextBus(code){
-    if(laval){$('agency-link').hidden=false;return;}
+    if(!vancouver){$('agency-link').hidden=false;return;}
     const direct=/^\d{5}$/.test(code);
     const link=$('agency-link');
     link.href=direct
@@ -238,12 +244,13 @@ export async function mountBoard({city,initial}){
       nextBus(g.code);
       gps?.(g,groups,preferMatched);
       if(laval)showLaval(brief,data,g,network);
+      if(halifax)showHalifax(brief,data,g,network);
       const options=[...new Map(groups.map(v=>[v.way,v])).values()];
       toward.replaceChildren(...options.map(v=>new Option(
         v.headsign+(options.some(t=>t!==v&&t.headsign===v.headsign)?' · '+v.bearing.toLowerCase()+'bound':''),v.way)));
       toward.value=String(g.way);
       const stops=groups.filter(v=>v.way===g.way);
-      way.replaceChildren(...stops.map(v=>new Option(v.name+' · #'+v.code,String(groups.indexOf(v)))));
+      way.replaceChildren(...stops.map(v=>new Option(v.name+(v.name.endsWith('('+v.code+')')?'':' · #'+v.code),String(groups.indexOf(v)))));
       serving.replaceChildren();
       const other=g.lines.filter(line=>line!==g.route);
       serving.hidden=!other.length;
@@ -257,7 +264,7 @@ export async function mountBoard({city,initial}){
           serving.append(link);
         }
       }
-      if(!laval&&(prev?.route!==g.route||prev.bearing!==g.bearing))showCrowding(g.route,g.bearing);
+      if(vancouver&&(prev?.route!==g.route||prev.bearing!==g.bearing))showCrowding(g.route,g.bearing);
     }else{
       way.replaceChildren(...groups.filter(r=>r.route===g.route)
         .map(r=>new Option(r.name+' → '+r.headsign,String(groups.indexOf(r)))));
@@ -287,10 +294,10 @@ export async function mountBoard({city,initial}){
     way.replaceChildren();toward.replaceChildren();
     if(!laval)showRecords(city,null); // Invalidate a pending report for the previous route.
     gps?.(null);
-    if(laval)brief.hidden=true;
+    if(!vancouver)brief.hidden=true;
     for(const name of ['board','serving','moves','service-link','agency-link'])$(name).hidden=true;
     active=null;
-    if(!laval)showCrowding(null);
+    if(vancouver)showCrowding(null);
     status.hidden=false;
     status.textContent='Loading Route '+code+'…';
     try{
@@ -298,7 +305,7 @@ export async function mountBoard({city,initial}){
       const raw=await routes.get(code);
       if(token!==request)return false;
       if(raw.route!==code)throw Error('Route mismatch');
-      if(laval){
+      if(!vancouver){
         if(raw.checked!==data.snapshot)throw Error('Sample edition mismatch');
         network=raw.events;
       }
@@ -331,11 +338,11 @@ export async function mountBoard({city,initial}){
     clearSearch();
   }
   function chooseMetro(code,entity,to,did){
-    if(laval&&did){
+    if(!vancouver&&did){
       const directed=groups.filter(g=>g.did===did&&(!entity||g.entity===entity));
       if(directed.length)return selectGroup(directed,entity,to,did);
     }
-    const stop=entity||(!to&&(code==='555'?'translink:11799':code===wanted?home:null));
+    const stop=entity||(!to&&(vancouver&&code==='555'?'translink:11799':code===wanted?home:null));
     return selectGroup(groups,stop,to,did);
   }
   async function changeRoute(code,entity,preferMatched=false){
@@ -355,7 +362,7 @@ export async function mountBoard({city,initial}){
   route.onchange=()=>changeRoute(route.value);
   way.onchange=()=>{leaveTrip();choose(groups[Number(way.value)],true);};
   now();
-  const preferred=metro?publicCode(initial.get('line')||(initial.has('entity')?'555':wanted)):initial.get('line')||wanted;
+  const preferred=metro?publicCode(initial.get('line')||(vancouver&&initial.has('entity')?'555':wanted)):initial.get('line')||wanted;
   const line=codes.includes(preferred)?preferred:codes.includes(wanted)?wanted:codes[0];
   if(hasDate(fixedDay)&&/^([01]\d|2[0-3]):[0-5]\d$/.test(fixedAfter)){
     automatic=false;day.value=fixedDay;after.value=fixedAfter;
@@ -365,7 +372,7 @@ export async function mountBoard({city,initial}){
   $('board-source').replaceChildren(link,' · Checked '+shortDay(clock(Date.parse(data.checked)/1000).day)+
     (metro?'. Regular bus pickups only.':'. Regular pickups at selected stops only. '+data.source_notice));
   snapshots.then(d=>{changes=d;moves();});
-  if(!laval)samples.then(d=>{network=d;moves();});
+  if(vancouver)samples.then(d=>{network=d;moves();});
   day.onchange=after.onchange=()=>{automatic=false;status.hidden=true;render(true);};
   $('bus-now').onclick=()=>{now();status.hidden=true;render(true);};
   // Never leave a "now" selection frozen while the page sits open.

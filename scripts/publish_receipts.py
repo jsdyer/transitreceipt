@@ -14,11 +14,15 @@ WORLD = {'web/data/world/'+key+'.json' for key in
 WORLD.add('web/data/feeds.json')
 WORLD.add('web/data/world/performance.json')
 WORLD.add('web/data/world/laval.json')
+WORLD.add('web/data/world/halifax.json')
 WORLD.update({'web/data/world/stop-schedule.json','web/data/world/translink-network.json',
               'web/data/world/network-samples.json','web/data/world/bus-positions.json'})
 
 
 def validate_world(path, data):
+    if path == 'web/data/world/halifax.json':
+        from halifax import verify
+        return verify(data)
     if path == 'web/data/world/laval.json':
         from laval import verify
         return verify(data)
@@ -65,7 +69,12 @@ def validate_status(data):
     date(data['checked_at'])
     counters = {'vehicle_reports', 'with_stop', 'monitored_stop', 'identifiable_fresh', 'encounters'}
     for row in data['providers']:
-        if (set(row) - {'name', 'status', 'sample'} or
+        if 'gps' in row:
+            from gps_coverage import verify
+            verify(row['gps'])
+            if row['name'] != 'TransLink · Metro Vancouver' or row['gps']['end'] > date(data['checked_at']).timestamp():
+                raise ValueError('Invalid provider GPS coverage')
+        if (set(row) - {'name', 'status', 'sample','gps'} or
                 row['status'] not in ('collected', 'awaiting API key') or
                 set(row.get('sample', {})) - counters or
                 any(type(v) is not int for v in row.get('sample', {}).values())):

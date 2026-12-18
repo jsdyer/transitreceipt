@@ -1,4 +1,4 @@
-"""Pair TransLink bus GPS observations with scheduled calls, never infer arrivals."""
+"""Pair bus GPS observations with scheduled calls, never infer arrivals."""
 from collections import defaultdict
 import csv
 from datetime import date
@@ -25,13 +25,13 @@ def distance(a, b):
     return 6371000 * 2 * math.asin(min(1, math.sqrt(q)))
 
 
-def _stops(z):
+def _stops(z, code_pattern):
     stops = {}
     for r in records(z, 'stops'):
         stop, code = r['stop_id'], r['stop_code'].strip()
         lat, lon = float(r['stop_lat']), float(r['stop_lon'])
         if (stop in stops or r.get('location_type', '') not in ('', '0')
-                or not re.fullmatch('[0-9]+', stop) or not re.fullmatch('[0-9]{5}', code)
+                or not re.fullmatch('[0-9]+', stop) or not re.fullmatch(code_pattern, code)
                 or not (-90 <= lat <= 90 and -180 <= lon <= 180)):
             stops[stop] = None
         else:
@@ -68,7 +68,7 @@ def _calls(z, wanted):
 class PositionWindow:
     """One collector run. Use only the stop explicitly reported for this trip and sequence."""
 
-    def __init__(self, config, path):
+    def __init__(self, config, path, *, halifax=False):
         self.path = path
         self.table = config['table']
         self.routes = {rid: route_number(label) for rid, label in config['routes'].items()
@@ -77,13 +77,18 @@ class PositionWindow:
         self.issued = 0
         self.points = {}
         with ZipFile(path) as z:
-            self.stops = _stops(z)
+            self.stops = _stops(z, '[0-9]+' if halifax else '[0-9]{5}')
+        self.halifax = halifax
+        self.first = None
+        self.coverage = None
 
     def add(self, message, captured):
         if message.header.timestamp <= self.issued:
             return
         self.issued = message.header.timestamp
-        now = captured.timestamp()
+        now = int(captured.timestamp())
+        self.first = self.first or now
+        self.last = now
         for entity in message.entity:
             if entity.is_deleted or not entity.HasField('vehicle'):
                 continue
@@ -112,6 +117,8 @@ class PositionWindow:
     def rows(self):
         wanted = defaultdict(set)
         visits = []
+        eligible, matched = set(), set()
+        self.coverage = dict(start=self.first,end=self.last,eligible=0,matched=0) if self.first else None
         for (tid, day, seen), point in self.points.items():
             if point is None:
                 continue
@@ -119,10 +126,9 @@ class PositionWindow:
             if not self.stops.get(stop) or not (-90 <= lat <= 90 and -180 <= lon <= 180):
                 continue
             code, coordinates = self.stops[stop]
-            if distance((lat, lon), coordinates) > RADIUS:
-                continue
+            nearby = distance((lat, lon), coordinates) <= RADIUS
             wanted[tid].add(seq)
-            visits.append((tid, day, seen, seq, stop, direction, code))
+            visits.append((tid, day, seen, seq, stop, direction, code, nearby))
         if not visits:
             return []
         with self.path.open('rb') as source:
@@ -137,7 +143,7 @@ class PositionWindow:
             calls = dict(_calls(z, wanted))
         numbers = set(self.routes.values())
         results = {}
-        for tid, day, seen, seq, stop, reported, code in visits:
+        for tid, day, seen, seq, stop, reported, code, nearby in visits:
             trip = trips.get(tid)
             if not trip or (tid, seq) not in calls or not self.table.active(trip['service_id'], day):
                 continue
@@ -158,10 +164,19 @@ class PositionWindow:
             scheduled = service_timestamp(day, clock, self.table.zone)
             if abs(seen-scheduled) > MAX_GAP:
                 continue
+            # The denominator is the distinct dated trips with fresh GPS and
+            # a real boarding call. Repeated polls and multiple stops count once.
+            eligible.add((tid, day))
+            if not nearby:
+                continue
+            matched.add((tid, day))
             identity = json.dumps([tid, day, seq, stop], separators=(',', ':')).encode()
             key = hashlib.sha256(identity).hexdigest()[:20]
             if key not in results or seen < results[key]['seen']:
                 results[key] = dict(route=route, stop=stop, code=code, direction=direction,
                                     scheduled=scheduled, seen=seen, key=key,
                                     kind=2*int(origin) + int(call.get('timepoint') == '0'))
+                if self.halifax:
+                    results[key].update(trip=tid,day=day,seq=seq)
+        self.coverage.update(eligible=len(eligible),matched=len(matched))
         return sorted(results.values(), key=lambda r: (r['seen'], r['key']))

@@ -1,7 +1,7 @@
 import {availableMonths,departureResult,estimatedGap,reportMeaning} from './rider-model.mjs';
 import {byTime,times,baseline,series} from './departure-model.mjs';
 import {renderInsights} from './departure-insights.mjs';
-import {mountBoard,useTrip} from './board.mjs?v=20261217-1';
+import {mountBoard,useTrip} from './board.mjs?v=20261218-1';
 import {percent} from './compare-model.mjs';
 
 const $=id=>document.getElementById(id);
@@ -176,7 +176,7 @@ export function start(){
     return;
   }
   const laval=city==='laval';
-  write('question',laval?'Laval bus times and alerts':exact?'Was this bus on time?':city==='translink'?'Bus schedules and on-time history':'How often was my bus on time?');
+  write('question',laval?'Laval bus times and alerts':exact?'Was this bus on time?':'Bus schedules and on-time history');
   $('rider-status').hidden=true;
   $('local-stops').hidden=false;
   $('agency-link').href=source;
@@ -191,6 +191,11 @@ export function start(){
     $('bus-search').placeholder='Try 151, Cartier or #40151';
     $('route-links').querySelector('a[href="#sample-brief"]').textContent='Saved estimates, GPS and alerts';
     $('sample-brief').setAttribute('aria-label','STL sample for the selected stop');
+  }
+  if(city==='halifax'){
+    $('bus-search').placeholder='Try 1, Mumford or #6107';
+    $('route-links').querySelector('a[href="#sample-brief"]').textContent='Estimates and GPS';
+    $('sample-brief').setAttribute('aria-label','Halifax sample for the selected stop');
   }
   if(exact&&!laval)savedAnswer('Checking this trip…','');
   mountBoard({city,initial}).catch(()=>{

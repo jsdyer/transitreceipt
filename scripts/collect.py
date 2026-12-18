@@ -13,6 +13,7 @@ from common import ROOT,download,now,iso,date,digest,record,save,status
 
 from bus_positions import PositionWindow, distance
 from position_history import save as save_positions
+from halifax import Window as HalifaxWindow
 
 def stop_metadata(agency,config):
     cache=ROOT/'.cache'/f'{agency}.zip';cache.parent.mkdir(exist_ok=True)
@@ -108,6 +109,12 @@ def main():
     network = NetworkWindow(configs['translink']) if 'translink' in active and args.samples > 1 else None
     positions = (PositionWindow(configs['translink'], ROOT/'.cache/translink.zip')
                  if 'translink' in active else None)
+    regional = None
+    if 'halifax' in active:
+        try:
+            regional = HalifaxWindow(configs['halifax'], ROOT/'.cache/halifax.zip')
+        except (OSError, ValueError, KeyError, zipfile.BadZipFile, csv.Error) as error:
+            print(f'::warning::Halifax network unavailable ({type(error).__name__}). Keeping the previous sample.')
     for sample in range(args.samples):
         records=[]
         for agency,(config,key) in active.items():
@@ -123,6 +130,12 @@ def main():
                     elif network:
                         network.add(message, captured)
                     continue
+                if agency == 'halifax' and regional is not None:
+                    try:
+                        regional.add(field, message, raw, captured)
+                    except (ValueError, KeyError, TypeError) as error:
+                        print(f'::warning::Halifax network sample incomplete ({type(error).__name__}). Keeping the previous sample.')
+                        regional = None
                 groups=parser_func(message,metadata[agency],captured,config['timezone'])
                 if kind == 'observation':
                     c = counts[agency]
@@ -156,7 +169,12 @@ def main():
             print('::warning::No new verified GPS matches. Keeping the last dated sample.')
         print('TransLink bus visits near a scheduled stop:',len(visits),
               'across',len({r['route'] for r in visits}),'routes',flush=True)
-        states.append({'name':'TransLink · Metro Vancouver','status':'collected'})
+        states.append({'name':'TransLink · Metro Vancouver','status':'collected','gps':positions.coverage})
+    if regional is not None:
+        try:
+            regional.save()
+        except (OSError, ValueError, KeyError, TypeError, zipfile.BadZipFile, csv.Error) as error:
+            print(f'::warning::Halifax network unavailable ({type(error).__name__}). Keeping the previous sample.')
     states += [{'name':c['name'],'status':'collected','sample':counts[a]}
                for a,(c,k) in active.items() if a!='translink']
     status(states)
