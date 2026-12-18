@@ -29,9 +29,11 @@ class CollectorTests(unittest.TestCase):
               patch.object(collect,'save_positions') as store,
               patch.object(collect,'status') as status,
               patch.object(collect,'refresh_stop_schedule'),
+              patch('laval.refresh') as laval_refresh,
               patch.object(collect.time,'sleep')):
             gps.return_value.rows.return_value=[{'route':'555'}]
             collect.main()
+        laval_refresh.assert_called_once()
         self.assertEqual(get.call_count,8)
         self.assertEqual(forecasts.call_count,2)
         for fn in (forecasts,encounters):

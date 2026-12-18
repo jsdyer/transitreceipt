@@ -157,9 +157,11 @@ class NetworkTests(unittest.TestCase):
              patch.object(collect, 'now', side_effect=times), patch.object(collect.time, 'sleep'), \
              patch.object(collect, 'save') as archive, patch.object(collect, 'status'), \
              patch.object(collect, 'refresh_stop_schedule') as refresh, \
+             patch('laval.refresh') as laval_refresh, \
              patch.object(sys, 'argv', ['collect.py', '--samples', '2']):
             positions.return_value.rows.return_value = []
             collect.main()
+        laval_refresh.assert_called_once_with(decoder=collect.feed)
         self.assertEqual(positions.return_value.add.call_count, 2)
         self.assertEqual(download.call_count, 4)
         archive.assert_not_called()
