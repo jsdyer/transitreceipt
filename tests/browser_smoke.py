@@ -94,8 +94,10 @@ def check_rider(page,base):
                 assert '6107' in page.inner_text('#board-place')
                 assert 'halifaxnext/?stop=6107&route=1&date='+page.input_value('#bus-day') in page.get_attribute('#route-companion','href')
                 assert 'boarding stops' in page.inner_text('#network-size')
-                assert 'eligible trips' in page.inner_text('#sample-brief .gps-window summary')
-                assert 'matched' in page.inner_text('#sample-brief .gps-window summary')
+                counts=json.loads((ROOT/'dist/data/world/halifax/index.json').read_bytes())['coverage']
+                trips='trip' if counts['eligible']==1 else 'trips'
+                expected=f"Halifax GPS · {counts['eligible']:,} eligible {trips} · {counts['matched']:,} matched"
+                assert expected==page.inner_text('#sample-brief .gps-window summary')
                 page.click('#sample-brief .gps-window summary')
                 assert '30 metres' in page.inner_text('#sample-brief .gps-window')
                 assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')

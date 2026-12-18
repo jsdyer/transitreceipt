@@ -20,7 +20,7 @@ export function showCoverage(panel,data,city,timeZone) {
     box.append(el('summary','GPS trip counts unavailable'),el('p','This edition has no count of eligible trips. A set of matched stops alone can’t tell us how many trips were checked.'));
   }else{
     const n=v=>v.toLocaleString('en-CA');
-    box.append(el('summary',city+' GPS · '+n(view.eligible)+' eligible trips · '+n(view.matched)+' matched'),
+    box.append(el('summary',city+' GPS · '+n(view.eligible)+(view.eligible===1?' eligible trip · ':' eligible trips · ')+n(view.matched)+' matched'),
       el('p',view.label+' · '+city+' time. All routes in this sample.'),
       el('p','Eligible trips had a GPS reading up to two minutes old tied to a scheduled boarding stop. Each trip counts once per service day, even after repeated checks.'),
       el('p','A matched trip had at least one reading within 30 metres of its reported stop. A moving bus can qualify. This cannot confirm an arrival time or a missed trip.'));
