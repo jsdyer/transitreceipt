@@ -71,6 +71,53 @@ def check_facilities(page,base):
         assert page.url.endswith('?station=1071') and len(calls)==3
     page.unroute(api,facilities)
 
+def check_sweden(page,base):
+    from datetime import datetime
+    at='2026-12-19T12:00:00Z'
+    t=int(datetime.fromisoformat(at).timestamp())
+    source=dict(status='ok',checkedAt=at,lastSuccessAt=at)
+    rows=[dict(route='3',stop='Årsta',towards='Uppsala',scheduled=t+120,forecast=t+480,delay=360),
+          dict(route='101',stop='Södra',towards='<img>',scheduled=t+100,forecast=t+30,delay=-70)]
+    data=dict(checkedAt=at,sources=dict(static=source,realtime=source),issue=None,
+              sample=dict(operator='ul',issuedAt=at,checkedAt=at,matched=2,updates=5,cancelled=1,rows=rows))
+    pattern='**/data/world/sweden.json'
+    page.route(pattern,lambda route:route.fulfill(json=data))
+    try:
+        for width in (320,1280):
+            page.set_viewport_size({'width':width,'height':900})
+            page.goto(base+'sweden/')
+            page.locator('#trips li').first.wait_for()
+            assert page.locator('#trips li').count()==2 and not page.locator('#trips img').count()
+            assert '13:00:00' in page.inner_text('#window')
+            assert '1m 10s earlier' in page.locator('#trips li').first.inner_text()
+            assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+            page.select_option('#sort','change')
+            assert '6m later' in page.locator('#trips li').first.inner_text()
+            page.click('#histogram [data-bin="0"]')
+            assert 'No matches' in page.inner_text('#shown')
+            page.click('#histogram [data-bin="1"]')
+            assert page.locator('#trips li').count()==1
+            page.fill('#search','arsta')
+            assert 'Årsta' in page.inner_text('#trips')
+            page.select_option('#route','101')
+            assert 'No matches' in page.inner_text('#shown')
+            page.click('#reset')
+            assert page.locator('#trips li').count()==2
+        later='2026-12-20T12:00:00Z'
+        data['checkedAt']=later
+        data['sources']['static']=dict(source,checkedAt=later,lastSuccessAt=later)
+        data['sources']['realtime']=dict(source,checkedAt=later,status='rejected')
+        page.reload()
+        page.locator('#status.alert').wait_for()
+        assert 'API access rejected' in page.inner_text('#status') and page.is_visible('#report')
+        data['sample']=None
+        page.reload()
+        page.locator('#status.alert').wait_for()
+        assert 'No verified sample' in page.inner_text('#status') and not page.is_visible('#report')
+    finally:
+        page.unroute(pattern)
+
+
 def check_networks(page,base):
     # Keep both a stale and a fresh fixture so this still runs during an outage.
     sample={'status':'ok','checkedAt':'2026-12-19T00:00:01Z','lastSuccessAt':'2026-12-19T00:00:01Z'}
@@ -524,6 +571,7 @@ def main():
                 base=f'http://127.0.0.1:{server.server_port}/{slug}/'
                 check_facilities(page,base)
                 check_networks(page,base)
+                check_sweden(page,base)
                 check_gaps(page,base)
                 check_rider(page,base)
                 page.goto(base+'#day-title')

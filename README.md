@@ -15,7 +15,19 @@ In Laval, try route 151 or search for Montmorency. Select a direction and boardi
 Open What if I miss this bus? to compare route 3 at Mumford on December 10 with the next scheduled bus. Check unmatched trips before interpreting the single GPS pair. In the separate Toronto disruptions tab, choose 29 Dufferin and January 2025 to see TTC delay codes and counts.
 In More transit tools, compare trip IDs in saved GO Transit or OC Transpo reports. Switch to 511 Bay Area or Gotland to compare scheduled trip counts across one historical week.
 Open German station lifts and escalators. Select Berlin Hauptbahnhof and check status, then filter for lifts. Search for Gleis to find entries that mention a track. A lift with unknown status needs confirmation.
+In Uppsala, Sweden, choose a UL route. Compare each saved departure forecast with the scheduled time at that stop. Select a bar to see which trips account for the biggest differences. These are predictions. Check Gotland separately for a historical timetable comparison.
 <!-- /coolcode:guide -->
+
+## Uppsala departure forecasts
+
+[Compare UL departures](https://coolcode.ca/transitreceipt/sweden/) in Uppsala County, Sweden. Select a route, search by stop or destination and inspect early and late forecasts. The bars count one explicit upcoming forecast per matched trip and service day. The local timetable and prediction appear together. Filters stay in the tab. No transit API receives a browser request.
+
+[Samtrafiken / Trafiklab GTFS Regional](https://www.trafiklab.se/api/gtfs-datasets/gtfs-regional/) supplies the UL timetable and TripUpdates under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). The separate [Gotland comparison](https://coolcode.ca/transitreceipt/networks/?source=gotland) uses a KoDa timetable archive. Neither sample measures completed service.
+
+* Match the operator, trip, active date in calendar_dates.txt and stop sequence. If supplied, route, direction and stop ID must agree. A missing stop sequence requires a unique visit to the stop. Service hours after midnight use GTFS elapsed time from local noon minus twelve hours in Europe/Stockholm. Without a service date, just one candidate must fall within two hours of the feed timestamp.
+* Use the earliest explicit departure prediction in the next hour, with the scheduled time within two hours of the feed timestamp. An absolute forecast takes precedence over a stop-level delay. Do not assume a missing update means zero delay. Skip cancelled trips, non-scheduled stops, known non-boarding calls, duplicate trip descriptors and old per-trip reports. Explicit cancellations are counted separately. The denominator includes updates that cannot be joined.
+* Set Actions secrets `TRAFIKLAB_REGIONAL_STATIC_KEY` and `TRAFIKLAB_REGIONAL_RT_KEY` from the two **GTFS Regional** products, separately from KoDa and GTFS Sweden 3. The existing hourly workflow attempts the pair once each UTC day after 12:00 and on first publication. Bronze allows 65 monthly static requests. Each attempt uses one timetable ZIP and one TripUpdates request. For an intentional retry choose **Run workflow** and select **Recheck only the UL Regional timetable and trip forecasts**. Leave the other recheck box clear.
+* After installing requirements, `python3 scripts/sweden.py` uses the same gate. Set `RECHECK_SWEDEN=true` to force one sample. The [public snapshot](https://coolcode.ca/transitreceipt/data/world/sweden.json) contains public route, stop and destination labels, times and aggregate counts. It omits trip and vehicle IDs. Missing keys, upstream problems and invalid data have separate [receipts](https://coolcode.ca/transitreceipt/api-health.json). A failed join can retain two valid source checks while flagging the sample. The last verified data remains visible with a warning, and the workflow reports the failure.
 
 ## German station lifts and escalators
 

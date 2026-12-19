@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Uppsala departure forecasts · Transit Receipt</title>
+<meta name="description" content="Compare a saved hour of UL departure forecasts in Uppsala County, Sweden, with the published timetable. Explore the difference by route and stop.">
+<meta name="coolcode-tool" content="transitreceipt">
+<link rel="canonical" href="https://coolcode.ca/transitreceipt/sweden/">
+<link rel="icon" href="../ticket.svg">
+<link rel="stylesheet" href="./style.css">
+<script type="module" src="./app.mjs"></script>
+<script defer src="/assets/tool-metrics.js" referrerpolicy="no-referrer"></script>
+</head>
+<body data-tool-id="transitreceipt">
+<header>
+  <a href="../"><img src="../ticket.svg" width="36" height="36" alt="">Transit Receipt</a>
+  <a href="https://coolcode.ca/">CoolCode.ca</a>
+</header>
+<main>
+  <section class="board" aria-labelledby="title">
+    <svg class="sign" viewBox="0 0 176 134" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M14 119H164M33 119V95M60 119V95" opacity=".45"/>
+      <rect x="16" y="19" width="79" height="84" rx="13" fill="#103553"/>
+      <path d="M46 31H65M29 88H36M75 88H82"/>
+      <rect x="27" y="42" width="57" height="33" rx="3"/>
+      <path d="M35 77L47 64M61 76L72 64" stroke-width="3"/>
+      <g stroke="#ffda86">
+        <circle cx="125" cy="80" r="37" fill="#103553"/>
+        <path d="M125 58V80L142 87M125 80L140 67"/>
+        <circle cx="125" cy="80" r="2"/>
+      </g>
+    </svg>
+    <div class="stamp">UL · Uppsala County, Sweden</div>
+    <h1 id="title">Departure forecasts</h1>
+    <p>Compare the timetable with one saved prediction per trip. Actual departures may differ.</p>
+    <div class="date" id="window" hidden></div>
+  </section>
+  <noscript>Enable JavaScript to compare departures.</noscript>
+  <p id="status" role="status">Reading the saved sample…</p>
+  <section id="report" hidden aria-label="Compare departure times">
+    <div class="filters">
+      <label>Route<select id="route"><option value="">All routes</option></select></label>
+      <label>Find a stop or destination<input id="search" type="search" autocomplete="off" placeholder="Try Uppsala"></label>
+      <label>Sort by<select id="sort"><option value="time">Forecast time</option><option value="change">Largest difference</option><option value="early">Earliest vs schedule</option><option value="late">Latest vs schedule</option></select></label>
+    </div>
+    <h2>Difference from schedule</h2>
+    <p class="hint">Choose a bar to filter trips. Choose it again to clear.</p>
+    <div id="histogram" role="group" aria-label="Forecast differences for this route and search"></div>
+    <div class="count"><strong id="shown" aria-live="polite"></strong><button id="reset">Clear filters</button></div>
+    <div class="columns" aria-hidden="true"><span>Route and forecast stop</span><span>Timetable</span><span>Forecast</span><span>Change</span></div>
+    <ol id="trips" aria-label="Matched trips"></ol>
+    <button id="more" hidden>Show more departures</button>
+  </section>
+  <aside>
+    <h2>What made it into this hour?</h2>
+    <p id="coverage" hidden></p>
+    <p>For each matched trip, the board shows the first scheduled stop with an explicit departure forecast in the hour after the feed timestamp. The scheduled time must be within two hours of that timestamp.</p>
+    <p>A trip can be absent because the forecast falls outside this window, the source has no usable departure estimate or the timetable match is uncertain. This sample cannot measure service reliability.</p>
+    <details>
+      <summary>Sources and checks</summary>
+      <p>Transit Receipt pairs UL’s regional timetable with TripUpdates once a day after 12:00 UTC. Times on the board use the Stockholm time zone. The comparison excludes cancelled trips and does not infer individual departures from a general trip delay.</p>
+      <p id="checked" hidden></p>
+      <p><a href="../data/world/sweden.json" download id="download" hidden>Download the saved report (JSON)</a></p>
+      <p><a href="https://www.trafiklab.se/api/gtfs-datasets/gtfs-regional/">Trafiklab GTFS Regional · UL</a> · <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 1.0</a>. Search and filters stay in this tab. Your browser makes no transit API requests.</p>
+    </details>
+  </aside>
+  <footer>Explore another Swedish region · <a href="../networks/?source=gotland">Gotland’s historical timetables from KoDa</a></footer>
+</main>
+</body>
+</html>
