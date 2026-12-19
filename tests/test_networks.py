@@ -67,6 +67,9 @@ class NetworkTests(unittest.TestCase):
         self.assertEqual(n.http_state(429),'quota')
         self.assertEqual(n.http_state(504),'upstream')
         self.assertEqual(n.classify_text(b'Invalid API key'),'rejected')
+        for body in (b'Invalid API key',b'<html>Access denied</html>',b'{"error":"Invalid API key"}'):
+            with self.assertRaisesRegex(n.Failure,'rejected'):
+                n.feed(body,'vehicle',1700000000)
         self.assertEqual(n.classify_text(b'<html>Unavailable</html>'),'invalid')
     def test_keep_last_good_and_recover(self):
         with patch.dict(os.environ,{'SF511_API_KEY':'unit-secret'}):

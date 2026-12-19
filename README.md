@@ -13,6 +13,7 @@ In Vancouver, compare a scheduled time with the first GPS reading within 30 metr
 Open the selected Vancouver route in Fleet Sheet to compare saved vehicle positions. In Halifax, follow the departure link to Halifax Next with your stop, route and date selected. Halifax Next groups trips by service date, so some departures can run past midnight. Both tools open their own data, independent of a selected GPS reading.
 In Laval, try route 151 or search for Montmorency. Select a direction and boarding stop to see scheduled departures. The saved STL sample shows estimates, GPS readings and matching service alerts at the time of collection. Check STL for current service.
 Open What if I miss this bus? to compare route 3 at Mumford on December 10 with the next scheduled bus. Check unmatched trips before interpreting the single GPS pair. In the separate Toronto disruptions tab, choose 29 Dufferin and January 2025 to see TTC delay codes and counts.
+In More transit tools, compare trip IDs in saved GO Transit or OC Transpo reports. Switch to 511 Bay Area or Gotland to compare scheduled trip counts across one historical week.
 <!-- /coolcode:guide -->
 
 ## What if I miss this bus?
@@ -263,6 +264,8 @@ The stop directory at stops/ lists local capture dates. Each trip-stop visit cou
 
 ### Checking four more network feeds
 
+[Compare trip reports and service weeks](https://coolcode.ca/transitreceipt/networks/). The GO and Ottawa views compare distinct trip IDs in vehicle positions and stop updates, without claiming a particular stop, date or arrival. We reject feeds older than 20 minutes, more than five minutes ahead, or issued more than ten minutes apart. The historical tabs count active trip entries during the week of the previous month’s second Monday. Calendar exceptions apply. Frequency entries count once and a scheduled trip does not establish that the trip ran.
+
 The hourly Pages workflow checks Ontario feed coverage and revalidates the two historical timetable editions daily in UTC. Checks also run on trusted main updates. To recheck credentials immediately, run **Receipts → Run workflow** on main with **recheck_networks** selected. This skips the normal ten-minute bus sampling window for that run. Keep these four **repository Actions secrets** separate.
 
 | Secret | Official source | Scope |
@@ -274,4 +277,4 @@ The hourly Pages workflow checks Ontario feed coverage and revalidates the two h
 
 `python3 scripts/networks.py` updates a strictly validated aggregate in `web/data/world/networks.json`. Never paste credentials into commands, URLs, files or reports. No keyed request URLs, feed text, vehicle IDs or locations enter the published data. A missing credential, denied access, quota, outage or malformed response raises an Actions error annotation and keeps that provider's previous good data. The other sources can still publish. The build generates a separate [admin health summary](https://coolcode.ca/transitreceipt/api-health.json) with only key names, states and attempt/success timestamps. HTTP 401 and 403 indicate access refusal, including subscription and gateway restrictions. A successful Pages job alone does not establish upstream health.
 
-Contains information licensed under the [Open Government Licence - Ontario - Metrolinx](https://assets.metrolinx.com/image/upload/v1663237565/Documents/Metrolinx/Open-Government-Licence-Ontario-Metrolinx.pdf). Other credits include [OC Transpo](https://www.octranspo.com/en/plan-your-trip/travel-tools/developers/dev-terms/), 511.org and [Trafiklab KoDa, CC0](https://www.trafiklab.se/api/our-apis/koda/license/). An independent historical comparison, with no endorsement implied.
+Contains information licensed under the [Open Government Licence - Ontario - Metrolinx](https://assets.metrolinx.com/image/upload/v1663237565/Documents/Metrolinx/Open-Government-Licence-Ontario-Metrolinx.pdf). Other credits include [OC Transpo](https://www.octranspo.com/en/plan-your-trip/travel-tools/developers/dev-terms/) and [Trafiklab KoDa, CC0](https://www.trafiklab.se/api/our-apis/koda/license/). Data provided by [511.org](https://www.511.org/). An independent historical comparison, with no endorsement implied.

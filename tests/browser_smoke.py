@@ -17,6 +17,44 @@ def expand(page,*ids):
         if not page.locator('#'+name).evaluate('n=>n.open'):
             page.click('#'+name+'>summary')
 
+def check_networks(page,base):
+    # Keep both a stale and a fresh fixture so this still runs during an outage.
+    sample={'status':'ok','checkedAt':'2026-12-19T00:00:01Z','lastSuccessAt':'2026-12-19T00:00:01Z'}
+    pairs=dict(sample,data=dict(positions={'reports':9,'issued':1797638382},updates={'reports':5,'issued':1797638387},
+                                shared=2,gpsTrips=4,updateTrips=3))
+    week=dict(sample,data=dict(monday='2026-11-09',days=[3,4,6,7,8,3,4],templates=10))
+    sources=dict(go=pairs,ottawa=dict(pairs,status='rejected'),bay=week,gotland=dict(week,status='quota',data=None,lastSuccessAt=None))
+    pattern='**/data/world/networks.json'
+    page.route(pattern,lambda route:route.fulfill(json={'sources':sources}))
+    try:
+        for width in (320,1280):
+            page.set_viewport_size({'width':width,'height':900})
+            page.goto(base+'networks/')
+            page.wait_for_selector('#reports')
+            assert '50%' in page.inner_text('#overlap')
+            page.select_option('#base','updates')
+            assert '66.7%' in page.inner_text('#overlap')
+            assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+            page.reload()
+            page.wait_for_selector('#reports')
+            assert page.input_value('#base')=='updates'
+            page.click('#ottawa')
+            page.wait_for_selector('#reports')
+            assert 'API access rejected' in page.inner_text('#status')
+            page.click('#bay')
+            page.wait_for_selector('#week li')
+            assert page.locator('#week li').count()==7
+            assert '2 fewer' in page.inner_text('#difference')
+            page.select_option('#day','4')
+            assert '2 more' in page.inner_text('#difference')
+            assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+            page.click('#gotland')
+            page.wait_for_selector('#status.warn')
+            assert 'API limit reached' in page.inner_text('#status')
+            assert not page.is_visible('#schedule')
+    finally:
+        page.unroute(pattern)
+
 def check_gaps(page,base):
     for width in (320,1280):
         page.set_viewport_size({'width':width,'height':900})
@@ -426,6 +464,7 @@ def main():
                 import os
                 browser=p.chromium.launch(executable_path=os.environ.get("CHROME_BIN"));page=browser.new_page(viewport={'width':1280,'height':900});errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
                 base=f'http://127.0.0.1:{server.server_port}/{slug}/'
+                check_networks(page,base)
                 check_gaps(page,base)
                 check_rider(page,base)
                 page.goto(base+'#day-title')

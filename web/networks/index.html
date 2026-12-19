@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en-CA"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Transit feed coverage and service weeks · Transit Receipt</title>
+<meta name="description" content="Find out how often trip IDs match between saved GPS reports and stop updates in Ontario. Compare seven days of scheduled service in the Bay Area or Gotland.">
+<meta name="coolcode-tool" content="transitreceipt">
+<link rel="canonical" href="https://coolcode.ca/transitreceipt/networks/">
+<link rel="icon" href="../ticket.svg">
+<link rel="stylesheet" href="../gaps/style.css">
+<link rel="stylesheet" href="./style.css">
+<script type="module" src="./app.mjs"></script>
+<script defer src="/assets/tool-metrics.js" referrerpolicy="no-referrer"></script>
+</head><body data-tool-id="transitreceipt">
+<header>
+  <a href="../"><img src="../ticket.svg" width="36" height="36" alt="">Transit Receipt</a>
+  <a href="https://coolcode.ca/">CoolCode.ca</a>
+</header>
+<main>
+  <nav aria-label="Choose a network">
+    <a id="go" href="?source=go">GO Transit<small>Ontario</small></a>
+    <a id="ottawa" href="?source=ottawa">OC Transpo<small>Ottawa</small></a>
+    <a id="bay" href="?source=bay">511 Bay Area<small>California</small></a>
+    <a id="gotland" href="?source=gotland">Gotland<small>Sweden</small></a>
+  </nav>
+  <noscript>Enable JavaScript to compare the saved counts.</noscript>
+  <p id="type" class="eyebrow">Saved transit feeds</p>
+  <h1 id="question">Compare transit reports</h1>
+  <p id="status" role="status">Loading the last check…</p>
+  <article id="reports" hidden>
+    <label>Start with trips in
+      <select id="base"><option value="gps">Vehicle positions</option><option value="updates">Stop updates</option></select>
+    </label>
+    <div aria-live="polite" aria-atomic="true">
+      <h2 id="overlap"></h2>
+      <div class="track" aria-hidden="true"><div id="shared"></div></div>
+      <p id="unmatched"></p>
+    </div>
+    <div class="pair">
+      <div><h3>Vehicle positions</h3><strong id="gps-count"></strong><p id="gps-time"></p></div>
+      <div><h3>Stop updates</h3><strong id="update-count"></strong><p id="update-time"></p></div>
+    </div>
+    <p>Feeds can update at different times. A missing match does not tell us whether a trip ran or arrived on time.</p>
+  </article>
+  <article id="schedule" hidden>
+    <h2 id="period"></h2>
+    <div class="controls">
+      <label>Compare<select id="day"></select></label>
+      <label>With<select id="reference"></select></label>
+    </div>
+    <strong id="difference" aria-live="polite"></strong>
+    <ol id="week"></ol>
+    <p>Each bar counts active trip entries in the timetable. The busiest day sets the scale. Counts cannot tell us how many vehicles ran or people boarded.</p>
+  </article>
+  <section id="method" hidden>
+    <p id="saved"></p>
+    <details>
+      <summary>How we counted</summary>
+      <p id="rules"></p>
+      <p id="limits"></p>
+      <a href="../data/world/networks.json" download>Download aggregate counts and feed checksums (JSON)</a>
+    </details>
+  </section>
+  <footer>
+    <h2>Sources</h2>
+    <p><a href="https://api.openmetrolinx.com/OpenDataAPI/Help">GO Transit</a> · Contains information licensed under the <a href="https://assets.metrolinx.com/image/upload/v1663237565/Documents/Metrolinx/Open-Government-Licence-Ontario-Metrolinx.pdf">Open Government Licence - Ontario - Metrolinx</a>.</p>
+    <p><a href="https://nextrip-public-api.developer.azure-api.net/">OC Transpo</a> · <a href="https://www.octranspo.com/en/plan-your-trip/travel-tools/developers/dev-terms/">Ottawa terms of use</a>.</p>
+    <p>Data provided by <a href="https://www.511.org/">511.org</a> · <a href="https://511.org/open-data/transit">Bay Area regional timetable</a>.</p>
+    <p><a href="https://www.trafiklab.se/api/our-apis/koda/">Trafiklab KoDa</a> · Gotland schedule · <a href="https://www.trafiklab.se/api/our-apis/koda/license/">CC0</a>.</p>
+    <p>This independent comparison uses saved snapshots. Your selections appear in the page link. No request goes from your browser to a transit API.</p>
+  </footer>
+</main>
+</body></html>

@@ -14,6 +14,7 @@ import os
 from pathlib import Path
 import re
 import time
+import traceback
 from urllib.error import HTTPError
 from urllib.parse import urlencode
 from urllib.request import HTTPRedirectHandler, Request, build_opener
@@ -74,18 +75,23 @@ def download(url, headers, limit, deadline):
                 raise Failure('invalid')
             return data
     except HTTPError as exc:
+        # Fixed status only. The exception message may include the keyed URL.
         state = http_state(exc.code)
         if exc.code in (400, 403):
             classified = classify_text(exc.read(2048))
             if classified != 'invalid':
                 state = classified
-        raise Failure(state) from None
+        error = Failure(state)
+        error.code = int(exc.code)
+        raise error from None
     except OSError:
         raise Failure('upstream') from None
 
 
 def feed(raw,expected,now):
     """Accept GO's JSON representation and the standard binary GTFS-RT format."""
+    if raw.lstrip().startswith((b'<',b'[',b'Invalid ',b'Unauthorized',b'Access ')):
+        raise Failure(classify_text(raw[:2048]))
     if raw.lstrip().startswith(b'{'):
         obj = json.loads(raw)
         if 'header' not in obj:
@@ -284,11 +290,15 @@ def collect(source,old,now,force=False):
         require(key not in json.dumps(result))
         print(source,'validated')
         return dict(status='ok',checkedAt=checked,lastSuccessAt=checked,data=result)
-    except Failure as err:
-        state=str(err) if str(err) in STATES-{'ok','pending'} else 'invalid'
-    except Exception:
-        state='invalid'
-    print(f'::error title=Transit source check::{source} · {state}. See Transit Receipt network checks.')
+    except Exception as err:
+        state=str(err) if isinstance(err,Failure) and str(err) in STATES-{'ok','pending'} else 'invalid'
+        # Never print exception text, request data or paths. The last local
+        # call sites distinguish an unreadable ZIP from a calendar mismatch.
+        lines=[str(f.lineno) for f in traceback.extract_tb(err.__traceback__) if f.filename==__file__]
+        detail='lines ' + '/'.join(lines[-3:])
+        if isinstance(err,Failure) and type(getattr(err,'code',None)) is int:
+            detail+=f' HTTP {err.code}'
+        print(f'::error title=Transit source check::{source} · {state}. See Transit Receipt network checks ({detail}).')
     return dict(status=state,checkedAt=checked,lastSuccessAt=old.get('lastSuccessAt'),data=old.get('data'))
 
 

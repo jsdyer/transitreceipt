@@ -65,7 +65,15 @@
     "Mumford Terminal",
     "missed bus",
     "Toronto",
-    "TTC bus delays"
+    "TTC bus delays",
+    "GO Transit",
+    "Metrolinx",
+    "OC Transpo",
+    "Ottawa",
+    "Trafiklab",
+    "KoDa",
+    "Gotland",
+    "511 Bay Area"
   ],
   "icon": "history",
   "url": "/transitreceipt/",

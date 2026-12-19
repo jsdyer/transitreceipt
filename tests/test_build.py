@@ -83,6 +83,8 @@ class BuildTests(unittest.TestCase):
         self.assertIn('ticket.svg', page)
         self.assertIn('/development-charges/', sitemap)
         self.assertIn('/gaps/', sitemap)
+        self.assertIn('/networks/', sitemap)
+        self.assertTrue((self.root / 'dist/networks/index.html').is_file())
         self.assertTrue((self.root / 'dist/development-charges/index.html').is_file())
         for key, linked in [('translink-11810', True), ('halifax-6107', False)]:
             stop = (self.root / 'dist/stops' / key / 'index.html').read_text()
