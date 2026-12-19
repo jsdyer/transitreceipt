@@ -260,3 +260,18 @@ The optional archive chart subtracts the scheduled arrival from each time when a
 Static GTFS joins require a matching route, trip, service date (including exceptions), stop and sequence. Frequency trips, explicit trip start times and ambiguous stop times are skipped. GTFS clocks can exceed 24 hours and are measured from service-day local noon minus twelve hours. Approximate timepoints are labelled. New receipts retain the schedule version and ZIP checksum where matched. The dated retrospective references under timetables/ use the December 4, 2026 official feeds for older receipts through the capture cutoff in each file. These may reflect revisions and older records lack some service flags. Reproduce a reference with python scripts/timetable.py AGENCY ORIGINAL_ZIP YYYY-MM-DD against the corresponding archive revision. Preserve the historical files when feeds change.
 
 The stop directory at stops/ lists local capture dates. Each trip-stop visit counts once per date. Conflicting timetable times and missing comparisons are excluded from the median and the early, exact and late counts. A visit captured on two dates can appear on both. The full archive and the older 14-day download remain available.
+
+### Checking four more network feeds
+
+The hourly Pages workflow checks Ontario feed coverage and revalidates the two historical timetable editions daily in UTC. Checks also run on trusted main updates. To recheck credentials immediately, run **Receipts → Run workflow** on main with **recheck_networks** selected. This skips the normal ten-minute bus sampling window for that run. Keep these four **repository Actions secrets** separate.
+
+| Secret | Official source | Scope |
+| --- | --- | --- |
+| `METROLINX_API_KEY` | [GO Transit API](https://api.openmetrolinx.com/OpenDataAPI/Help) | GO trip updates and vehicle positions |
+| `OC_TRANSPO_API_KEY` | [OC Transpo GTFS-RT](https://nextrip-public-api.developer.azure-api.net/) | Ottawa trip updates and vehicle positions, one active subscription key |
+| `SF511_API_KEY` | [511 SF Bay](https://511.org/open-data/transit) | Historical regional schedule, operator RG |
+| `TRAFIKLAB_KODA_KEY` | [Trafiklab KoDa](https://www.trafiklab.se/api/our-apis/koda/) | Gotland's historical regional timetable |
+
+`python3 scripts/networks.py` updates a strictly validated aggregate in `web/data/world/networks.json`. Never paste credentials into commands, URLs, files or reports. No keyed request URLs, feed text, vehicle IDs or locations enter the published data. A missing credential, denied access, quota, outage or malformed response raises an Actions error annotation and keeps that provider's previous good data. The other sources can still publish. The build generates a separate [admin health summary](https://coolcode.ca/transitreceipt/api-health.json) with only key names, states and attempt/success timestamps. HTTP 401 and 403 indicate access refusal, including subscription and gateway restrictions. A successful Pages job alone does not establish upstream health.
+
+Contains information licensed under the [Open Government Licence - Ontario - Metrolinx](https://assets.metrolinx.com/image/upload/v1663237565/Documents/Metrolinx/Open-Government-Licence-Ontario-Metrolinx.pdf). Other credits include [OC Transpo](https://www.octranspo.com/en/plan-your-trip/travel-tools/developers/dev-terms/), 511.org and [Trafiklab KoDa, CC0](https://www.trafiklab.se/api/our-apis/koda/license/). An independent historical comparison, with no endorsement implied.

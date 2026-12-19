@@ -12,6 +12,9 @@ class ServiceTests(unittest.TestCase):
     def test_world_exports(self):
         for path in WORLD:
             source=DATA.parents[2]/path
+            if path=='web/data/world/networks.json' and not source.exists():
+                # Only created after the first trusted collection.
+                continue
             if path=='web/data/world/network-samples.json' and not source.exists():
                 # No file until a real multi-sample collection. The build-only
                 # placeholder must never pass collector publication checks.

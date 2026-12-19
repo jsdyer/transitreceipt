@@ -165,6 +165,10 @@ def build(root=ROOT):
     with tempfile.TemporaryDirectory(prefix="coolcode-tool-") as temporary:
         stage = Path(temporary) / "site"
         shutil.copytree(web, stage)
+        from networks import health
+        networks = stage / 'data/world/networks.json'
+        (stage / 'api-health.json').write_text(json.dumps(
+            health(json.loads(networks.read_bytes()) if networks.exists() else None))+'\n')
         index = stage / "index.html"
         page = index.read_text(encoding="utf-8")
         for token, key in {"TITLE": "title", "DESCRIPTION": "description", "TOOL_ID": "id", "SOURCE_URL": "source"}.items():

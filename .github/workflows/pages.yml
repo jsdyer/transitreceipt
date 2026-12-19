@@ -4,6 +4,12 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      recheck_networks:
+        description: 'Recheck GO, Ottawa, 511 and KoDa only, including daily timetable sources'
+        default: false
+        type: boolean
+        required: false
   schedule:
     - cron: '13 * * * *'
 permissions:
@@ -33,14 +39,23 @@ jobs:
           node-version: '24'
       - name: Install GTFS decoder
         run: python3 -m pip install -r requirements.txt
+      - name: Check Ontario trip reports and dated international timetables
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          METROLINX_API_KEY: ${{ secrets.METROLINX_API_KEY }}
+          OC_TRANSPO_API_KEY: ${{ secrets.OC_TRANSPO_API_KEY }}
+          TRAFIKLAB_KODA_KEY: ${{ secrets.TRAFIKLAB_KODA_KEY }}
+          SF511_API_KEY: ${{ secrets.SF511_API_KEY }}
+          RECHECK: ${{ inputs.recheck_networks }}
+        run: python3 scripts/networks.py
       - name: Monitor collection start
-        if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+        if: inputs.recheck_networks != true && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
         env:
           HC: ${{ secrets.HEALTHCHECKS_PING_URL }}
         run: |
           if [ -n "$HC" ]; then curl -fsS --retry 2 --max-time 15 "$HC/start" >/dev/null || true; fi
       - name: Collect transit route snapshots and directories
-        if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+        if: inputs.recheck_networks != true && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
         env:
           BODS_API_KEY: ${{ secrets.BODS_API_KEY }}
           MOBILITY_DATABASE_REFRESH_TOKEN: ${{ secrets.MOBILITY_DATABASE_REFRESH_TOKEN }}
@@ -53,7 +68,7 @@ jobs:
           STO_GTFS_RT_SECRET: ${{ secrets.STO_GTFS_RT_SECRET }}
         run: python3 scripts/world.py
       - name: Collect and preserve source receipts
-        if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+        if: inputs.recheck_networks != true && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
         env:
           TRANSLINK_API_KEY: ${{ secrets.TRANSLINK_API_KEY }}
         run: python3 scripts/collect.py --samples 10 --interval 60
@@ -78,7 +93,7 @@ jobs:
           retention-days: 7
       - name: Commit validated receipts
         id: save_receipts
-        if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -97,7 +112,7 @@ jobs:
         if: steps.save_receipts.outcome == 'success'
         run: python3 scripts/build.py
       - name: Monitor collection result
-        if: always() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+        if: always() && inputs.recheck_networks != true && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
         env:
           HC: ${{ secrets.HEALTHCHECKS_PING_URL }}
           JOB_STATUS: ${{ job.status }}
