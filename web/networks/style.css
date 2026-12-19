@@ -22,3 +22,7 @@ h1 {max-width:22ch}
   .pair {grid-template-columns:1fr}
   #week li {grid-template-columns:6.5em minmax(0,1fr) auto;gap:5px;font-size:.85rem}
 }
+#monthly {margin-top:22px;padding-top:20px;border-top:1px dashed #b6c9c9}
+#monthly caption {text-align:left;padding:10px 0;font-weight:650}
+#monthly tr.focus {font-weight:700;background:#e4f5ee}
+#monthly td, #monthly thead th:not(:first-child) {text-align:right;font-variant-numeric:tabular-nums}

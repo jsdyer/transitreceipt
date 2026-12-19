@@ -38,6 +38,17 @@ export function check(item, hourly, now = Date.now()) {
   if (!item) return 'The saved counts could not be loaded. Please retry later.'
   if (item.status !== 'ok') return (errors[item.status] || 'Source check failed.') + (item.data ?
     ' Showing the last successful snapshot.' : ' No verified snapshot is available.')
-  if (now - Date.parse(item.checkedAt) > (hourly ? 4 : 36) * 3600000) return 'Check overdue. Showing the last successful snapshot.'
+  if (now - Date.parse(item.checkedAt) > (hourly ? 4 : 42) * 3600000) return 'Check overdue. Showing the last successful snapshot.'
   return ''
+}
+
+export function change(data, day) {
+  const earlier = data.previous.days[day]
+  const delta = data.days[day] - earlier
+  const which = days[day] + ' in ' + data.monday.slice(0,7)
+  const since = ' compared with ' + data.previous.monday.slice(0,7) + '.'
+  if (delta === 0) return which + ' has the same count as ' + data.previous.monday.slice(0,7) + '.'
+  const share = earlier ? ' (' + percentage(Math.abs(delta), earlier) + ')' : ''
+  return which + ' has ' + num(Math.abs(delta)) + (delta > 0 ? ' more' : ' fewer') +
+    (Math.abs(delta) === 1 ? ' trip entry' : ' trip entries') + share + since
 }

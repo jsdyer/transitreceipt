@@ -50,6 +50,16 @@
     </div>
     <strong id="difference" aria-live="polite"></strong>
     <ol id="week"></ol>
+    <div id="monthly" hidden>
+      <h2>Has service changed since the earlier edition?</h2>
+      <p id="change" aria-live="polite"></p>
+      <table>
+        <caption>Scheduled trip entries by week starting</caption>
+        <thead><tr><th scope="col">Day</th><th scope="col" id="earlier"></th><th scope="col" id="later"></th></tr></thead>
+        <tbody id="compare"></tbody>
+      </table>
+      <p>Each week starts on the second Monday of its month. A holiday or changes in agency coverage can affect the result.</p>
+    </div>
     <p>Each bar counts active trip entries in the timetable. The busiest day sets the scale. Counts cannot tell us how many vehicles ran or people boarded.</p>
   </article>
   <section id="method" hidden>

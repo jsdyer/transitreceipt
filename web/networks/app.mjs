@@ -1,4 +1,4 @@
-import {overlap, difference, dates, days, check, num} from './model.mjs'
+import {overlap, change, difference, dates, days, check, num} from './model.mjs'
 const el = id => document.getElementById(id)
 const text = (id, value) => { el(id).textContent = value }
 const names = new Map([['go','GO Transit'],['ottawa','OC Transpo'],['bay','511 Bay Area'],['gotland','Gotland']])
@@ -59,17 +59,42 @@ function schedule(data) {
     row.append(label,bar,count)
     el('week').append(row)
   }
+  if (data.previous) {
+    el('monthly').hidden = false
+    text('earlier',data.previous.monday)
+    text('later',data.monday)
+    for (const [i,day] of days.entries()) {
+      const tr = document.createElement('tr')
+      const th = document.createElement('th')
+      th.scope = 'row'
+      th.textContent = day.slice(0,3)
+      tr.append(th)
+      for (const count of [data.previous.days[i],data.days[i]]) {
+        const td = document.createElement('td')
+        td.textContent = num(count)
+        tr.append(td)
+      }
+      el('compare').append(tr)
+    }
+  }
   el('day').value = '6'
   el('reference').value = '2'
   bind(['day','reference'], (day,reference) => {
     text('difference',difference(data.days,+day,+reference))
+    if (data.previous) {
+      text('change',change(data,+day))
+      Array.from(el('compare').children).forEach((tr,i) => tr.classList.toggle('focus', i === +day))
+    }
     Array.from(el('week').children).forEach((row,i) => {
       row.classList.toggle('focus', i === +day)
       row.classList.toggle('reference', i === +reference)
     })
   })
-  text('rules','We take the week starting on the second Monday of the previous calendar month and check its schedule daily. Each trip in trips.txt counts once per active service day, after calendar exceptions. We do not expand frequency-based entries into departures.')
-  text('limits','A zero may reflect a gap in the archive. Holidays can change the pattern. This edition contains ' + num(data.templates) + ' trip IDs across all dates. ' +
+  const sample = source === 'bay' ?
+    'We look for the latest two available monthly editions among the previous three months. Each week starts on the second Monday.' :
+    'We take the week starting on the second Monday of the previous month.'
+  text('rules',sample + ' We check daily. Each trip in trips.txt counts once per active service day, after calendar exceptions. We do not expand frequency-based entries into departures.')
+  text('limits','A zero may reflect a gap in the archive. Holidays can change the pattern. The displayed week comes from an edition with ' + num(data.templates) + ' trip IDs across all dates. ' +
     (source === 'bay' ? 'Source edition · 511.org regional feed RG for ' + data.monday.slice(0,7) : 'Source edition · Trafiklab KoDa Gotland for ' + data.monday) + '.')
 }
 

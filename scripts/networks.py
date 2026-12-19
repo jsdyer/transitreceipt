@@ -14,6 +14,7 @@ import os
 from pathlib import Path
 import re
 import time
+import tempfile
 import traceback
 from urllib.error import HTTPError
 from urllib.parse import urlencode
@@ -60,20 +61,21 @@ def classify_text(body):
     return 'invalid'
 
 
-def download(url, headers, limit, deadline):
+def download(url, headers, limit, deadline, *, disk=None):
     try:
         req = Request(url,headers={'User-Agent':'CoolCode-TransitReceipt/1 (+https://coolcode.ca/transitreceipt/)', **headers})
         with build_opener(NoRedirect()).open(req, timeout=35) as response:
             if response.status != 200:
                 raise Failure('upstream')
-            data = bytearray()
+            target = disk if disk is not None else io.BytesIO()
             while chunk := response.read(1024 * 512):
-                data.extend(chunk)
-                if len(data) > limit or time.monotonic() > deadline:
+                if target.tell() + len(chunk) > limit or time.monotonic() > deadline:
                     raise Failure('upstream')
-            if not data:
+                target.write(chunk)
+            if not target.tell():
                 raise Failure('invalid')
-            return data
+            target.seek(0)
+            return target.getvalue() if disk is None else target
     except HTTPError as exc:
         # Fixed status only. The exception message may include the keyed URL.
         state = http_state(exc.code)
@@ -170,7 +172,19 @@ def week(raw,monday):
     """Count active GTFS trip templates on seven service dates from one edition."""
     dates = [monday+timedelta(days=i) for i in range(7)]
     days = 'monday tuesday wednesday thursday friday saturday sunday'.split()
-    with zipfile.ZipFile(io.BytesIO(raw)) as z:
+    memory=isinstance(raw,(bytes,bytearray))
+    # The Bay Area regional archive is larger than the individual feeds.
+    # Keep it on temporary disk, open just three members and remove it at close.
+    if memory:
+        fingerprint=hashlib.sha256(raw).hexdigest()
+    else:
+        raw.seek(0)
+        if raw.read(2)!=b'PK':
+            raw.seek(0)
+            raise Failure(classify_text(raw.read(2048)))
+        raw.seek(0)
+        fingerprint=hashlib.file_digest(raw,'sha256').hexdigest()
+    with zipfile.ZipFile(io.BytesIO(raw) if memory else raw) as z:
         rows = calendar_rows(z)
         active = defaultdict(set)
         for r in rows('calendar.txt'):
@@ -201,18 +215,33 @@ def week(raw,monday):
         totals=[sum(n for s,n in counts.items() if idx in active.get(s,())) for idx in range(7)]
         require(sum(totals)>0)
         return dict(monday=monday.isoformat(),days=totals,templates=len(ids),
-                    sha256=hashlib.sha256(raw).hexdigest())
+                    sha256=fingerprint)
 
 
 def timetable(source,key,now,deadline):
     # Use the second Monday of the previous complete month to avoid partial
     # current-month exports and most holiday-week or timetable boundaries.
     first=(now.date().replace(day=1)-timedelta(days=1)).replace(day=1)
-    monday=first+timedelta(days=7+(-first.weekday())%7)
     if source=='bay':
-        url='https://api.511.org/transit/datafeeds?'+urlencode({'operator_id':'RG','historic':first.strftime('%Y-%m'),'api_key':key})
-    else:
-        url='https://api.koda.trafiklab.se/KoDa/api/v2/gtfs-static/gotland?'+urlencode({'date':monday.isoformat(),'key':key})
+        weeks=[]
+        for _ in range(3):
+            monday=first+timedelta(days=7+(-first.weekday())%7)
+            query=urlencode({'api_key':key,'operator_id':'RG','historic':first.strftime('%Y-%m')})
+            try:
+                with tempfile.TemporaryFile() as archive:
+                    stream=download('https://api.511.org/transit/datafeeds?'+query,{},1_200_000_000,deadline,disk=archive)
+                    weeks.append(week(stream,monday))
+                if len(weeks)==2:
+                    return dict(weeks[0],previous=weeks[1])
+            except Failure as err:
+                # At the change of month the new archive may not yet exist.
+                # Permit one missing edition, never retry a rejected key.
+                if getattr(err,'code',None)!=404:
+                    raise
+            first=(first-timedelta(days=1)).replace(day=1)
+        raise Failure('upstream')
+    monday=first+timedelta(days=7+(-first.weekday())%7)
+    url='https://api.koda.trafiklab.se/KoDa/api/v2/gtfs-static/gotland?'+urlencode({'date':monday.isoformat(),'key':key})
     raw=download(url,{},240_000_000,deadline)
     if not raw.startswith(b'PK'):
         raise Failure(classify_text(raw[:2048]))
@@ -243,6 +272,11 @@ def inspect(source,data):
         require(data['shared']<=data['gpsTrips']<=data['positions']['reports'])
         require(data['shared']<=data['updateTrips']<=data['updates']['reports'])
     else:
+        if source=='bay' and 'previous' in data:
+            data=dict(data)
+            prior=data.pop('previous')
+            inspect('schedule',prior)
+            require(prior['monday'][:7]<data['monday'][:7])
         require(set(data)=={'monday','days','templates','sha256'} and digest(data['sha256']))
         require(len(data['monday'])==10 and date.fromisoformat(data['monday']).weekday()==0)
         require(count(data['templates']) and len(data['days'])==7 and sum(data['days'])>0)
@@ -281,7 +315,7 @@ def collect(source,old,now,force=False):
     try:
         if not key:
             raise Failure('missing')
-        deadline=time.monotonic()+75
+        deadline=time.monotonic()+(130 if source=='bay' else 75)
         if source in REALTIME:
             result=ontario(source,key,deadline)
         else:

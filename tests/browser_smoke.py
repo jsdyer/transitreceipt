@@ -22,7 +22,8 @@ def check_networks(page,base):
     sample={'status':'ok','checkedAt':'2026-12-19T00:00:01Z','lastSuccessAt':'2026-12-19T00:00:01Z'}
     pairs=dict(sample,data=dict(positions={'reports':9,'issued':1797638382},updates={'reports':5,'issued':1797638387},
                                 shared=2,gpsTrips=4,updateTrips=3))
-    week=dict(sample,data=dict(monday='2026-11-09',days=[3,4,6,7,8,3,4],templates=10))
+    week=dict(sample,data=dict(monday='2026-11-09',days=[3,4,6,7,8,3,4],templates=10,
+                               previous=dict(monday='2026-10-12',days=[4,3,2,1,6,0,0],templates=8)))
     sources=dict(go=pairs,ottawa=dict(pairs,status='rejected'),bay=week,gotland=dict(week,status='quota',data=None,lastSuccessAt=None))
     pattern='**/data/world/networks.json'
     page.route(pattern,lambda route:route.fulfill(json={'sources':sources}))
@@ -45,8 +46,11 @@ def check_networks(page,base):
             page.wait_for_selector('#week li')
             assert page.locator('#week li').count()==7
             assert '2 fewer' in page.inner_text('#difference')
+            assert page.locator('#compare tr').count()==7
+            assert '4 more' in page.inner_text('#change') and '%' not in page.inner_text('#change')
             page.select_option('#day','4')
             assert '2 more' in page.inner_text('#difference')
+            assert '33.3%' in page.inner_text('#change')
             assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
             page.click('#gotland')
             page.wait_for_selector('#status.warn')

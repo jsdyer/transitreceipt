@@ -95,3 +95,41 @@ class NetworkTests(unittest.TestCase):
         data['sources']['go']['url']='never'
         with self.assertRaises(ValueError):
             n.health(data)
+    def test_spooled_regional_archive(self):
+        raw=schedule()
+        self.assertEqual(n.week(io.BytesIO(raw),self.monday),n.week(raw,self.monday))
+        with self.assertRaisesRegex(n.Failure,'rejected'):
+            n.week(io.BytesIO(b'Invalid API key'),self.monday)
+        with patch('networks.build_opener') as opener:
+            response=opener.return_value.open.return_value.__enter__.return_value
+            response.status=200
+            response.read.side_effect=[raw[:20],raw[20:],b'']
+            with n.tempfile.TemporaryFile() as file:
+                n.download('https://api.511.org/',{},len(raw),n.time.monotonic()+10,disk=file)
+                self.assertEqual(file.read(),raw)
+            response.read.side_effect=[raw,b'']
+            with n.tempfile.TemporaryFile() as file, self.assertRaises(n.Failure):
+                n.download('https://api.511.org/',{},len(raw)-1,n.time.monotonic()+10,disk=file)
+
+    def test_only_missing_edition_falls_back(self):
+        now=datetime(2027,2,1,tzinfo=timezone.utc)
+        missing=n.Failure('upstream')
+        missing.code=404
+        november=io.BytesIO()
+        with zipfile.ZipFile(november,'w') as archive:
+            archive.writestr('calendar_dates.txt','service_id,date,exception_type\nbase,20261109,1\n')
+            archive.writestr('trips.txt','service_id,trip_id\nbase,1\n')
+        with patch('networks.download',side_effect=[missing,schedule(),november.getvalue()]) as fetch:
+            result=n.timetable('bay','test-key',now,100)
+            self.assertEqual(result['monday'],'2026-12-14')
+            self.assertEqual(result['previous']['monday'],'2026-11-09')
+            n.inspect('bay',result)
+            with self.assertRaises(ValueError):
+                n.inspect('bay',dict(result,previous=dict(result['previous'],monday='2026-12-14')))
+            self.assertIn('historic=2027-01',fetch.call_args_list[0].args[0])
+            self.assertIn('historic=2026-12',fetch.call_args_list[1].args[0])
+        for failure in ('rejected','quota','upstream'):
+            with patch('networks.download',side_effect=n.Failure(failure)) as fetch:
+                with self.assertRaises(n.Failure):
+                    n.timetable('bay','test-key',now,100)
+                fetch.assert_called_once()

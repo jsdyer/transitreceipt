@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {overlap,difference,dates,check} from '../web/networks/model.mjs'
+import {overlap,change,difference,dates,check} from '../web/networks/model.mjs'
 
 test('overlap counts shared IDs from either perspective and leaves zero unmeasured',()=>{
   const data={gpsTrips:4,updateTrips:3,shared:2}
@@ -24,4 +24,11 @@ test('cached counts never hide a rejected key or an overdue collector',()=>{
   assert.match(check({...item,status:'rejected'},false,now),/access rejected.+last successful/)
   assert.match(check({...item,status:'quota',data:null},false,now),/No verified snapshot/)
   assert.match(check(null,false),/could not be loaded/)
+})
+
+test('monthly comparisons use the earlier week as the baseline',()=>{
+  const data={monday:'2026-11-09',days:[4,0,3],previous:{monday:'2026-10-12',days:[0,4,3]}}
+  assert.match(change(data,0),/4 more trip entries compared with 2026-10/)
+  assert.match(change(data,1),/4 fewer trip entries \(100%\)/)
+  assert.match(change(data,2),/same count/)
 })
