@@ -69,7 +69,9 @@ def download(url, headers, limit, deadline, *, disk=None):
                 raise Failure('upstream')
             target = disk if disk is not None else io.BytesIO()
             while chunk := response.read(1024 * 512):
-                if target.tell() + len(chunk) > limit or time.monotonic() > deadline:
+                if target.tell() + len(chunk) > limit:
+                    raise Failure('invalid')
+                if time.monotonic() > deadline:
                     raise Failure('upstream')
                 target.write(chunk)
             if not target.tell():

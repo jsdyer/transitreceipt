@@ -34,7 +34,7 @@ export function dates(monday) {
 
 export function check(item, hourly, now = Date.now()) {
   const errors = {pending:'Waiting for the first check.', missing:'Credential missing.', rejected:'API access rejected.',
-    quota:'API limit reached.', upstream:'Source unavailable or feed timestamps out of range.', invalid:'No usable records or an unexpected format.'}
+    quota:'API limit reached.', upstream:'Source unavailable or feed timestamps out of range.', invalid:'No usable records, an unexpected format or a file above the size limit.'}
   if (!item) return 'The saved counts could not be loaded. Please retry later.'
   if (item.status !== 'ok') return (errors[item.status] || 'Source check failed.') + (item.data ?
     ' Showing the last successful snapshot.' : ' No verified snapshot is available.')

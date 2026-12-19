@@ -108,8 +108,11 @@ class NetworkTests(unittest.TestCase):
                 n.download('https://api.511.org/',{},len(raw),n.time.monotonic()+10,disk=file)
                 self.assertEqual(file.read(),raw)
             response.read.side_effect=[raw,b'']
-            with n.tempfile.TemporaryFile() as file, self.assertRaises(n.Failure):
+            with n.tempfile.TemporaryFile() as file, self.assertRaisesRegex(n.Failure,'invalid'):
                 n.download('https://api.511.org/',{},len(raw)-1,n.time.monotonic()+10,disk=file)
+            response.read.side_effect=[raw,b'']
+            with n.tempfile.TemporaryFile() as file, self.assertRaisesRegex(n.Failure,'upstream'):
+                n.download('https://api.511.org/',{},len(raw),n.time.monotonic()-5,disk=file)
 
     def test_only_missing_edition_falls_back(self):
         now=datetime(2027,2,1,tzinfo=timezone.utc)
