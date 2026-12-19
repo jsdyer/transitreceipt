@@ -36,6 +36,13 @@
     "trains",
     "Fintraffic",
     "Helsinki",
+    "HSL",
+    "Digitransit",
+    "Portland",
+    "Oregon",
+    "Stockholm",
+    "SL",
+    "GTFS Sweden 3",
     "Digitraffic",
     "missed connection",
     "transfer wait",
@@ -97,7 +104,7 @@
   },
   "data_info": {
     "mode": "mixed",
-    "detail": "Halifax, TransLink and Laval schedules, GPS and alerts. UL departure forecasts in Uppsala, Sweden. Historical passenger counts, on-time results, Halifax bus gaps and TTC delay reports. Finnish trains and DB InfraGO station lift and escalator status in Germany on request.",
-    "cadence": "Hourly samples. Stop schedules and Trafiklab Regional forecasts sampled daily. Monthly series checked daily during backfill, then weekly. Historical route reports are dated snapshots. Finnish trains and German station equipment on request. Station equipment checks may be cached for three minutes."
+    "detail": "Halifax, TransLink and Laval schedules, GPS and alerts. Portland arrival forecasts and Helsinki, Stockholm and Uppsala departure forecasts. Historical passenger counts, on-time results, Halifax bus gaps and TTC delays. Finnish trains and DB InfraGO lifts and escalators on request.",
+    "cadence": "Hourly samples including Portland and Helsinki. Daily stop schedules and Stockholm and Uppsala forecasts. Monthly series checked daily during backfill, then weekly. Historical route reports are dated snapshots. Finnish trains and German station equipment on request. Equipment checks may be cached for three minutes."
   }
 }

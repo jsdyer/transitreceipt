@@ -16,7 +16,26 @@ Open What if I miss this bus? to compare route 3 at Mumford on December 10 with 
 In More transit tools, compare trip IDs in saved GO Transit or OC Transpo reports. Switch to 511 Bay Area or Gotland to compare scheduled trip counts across one historical week.
 Open German station lifts and escalators. Select Berlin Hauptbahnhof and check status, then filter for lifts. Search for Gleis to find entries that mention a track. A lift with unknown status needs confirmation.
 In Uppsala, Sweden, choose a UL route. Compare each saved departure forecast with the scheduled time at that stop. Select a bar to see which trips account for the biggest differences. These are predictions. Check Gotland separately for a historical timetable comparison.
+In Forecast vs schedule, compare Portland arrivals or departures in Helsinki and Stockholm. Sort by largest difference, select Earlier or Later and save the filtered trips as a CSV.
 <!-- /coolcode:guide -->
+
+## Forecast vs schedule
+
+Compare the scheduled time and the estimate for the same stop. Each city has its own dated one-hour window. The board keeps the first eligible stop per trip, then saves the earliest trips by forecast time, up to 100. Route, stop, destination and time-difference filters apply to those saved trips. The CSV follows the filters. Times on the board are local. Searches and exports stay in your browser. The samples cover different parts of each network and cannot establish actual arrival times or rank cities by punctuality.
+
+* [Portland, Oregon](https://coolcode.ca/transitreceipt/forecasts/?city=portland) uses [TriMet* Arrivals v2](https://developer.trimet.org/ws_docs/arrivals2_ws.shtml) at six downtown stops on SW 5th and 6th Avenues and around Pioneer Square. Only boardable arrivals with an estimate qualify. Streetcar and schedule-only entries are excluded. Scheduled times may be interpolated. Data provided as is under the [developer terms](https://developer.trimet.org/appid/registration/).
+* [Helsinki](https://coolcode.ca/transitreceipt/forecasts/?city=helsinki) uses [HSL stop times](https://www.digitransit.fi/en/developers/apis/1-routing-api/stops/) at Rautatientori and Elielinaukio. One request asks for up to 60 departures per station. CoolCode filters for updated departures with regular pickup and converts service-day offsets to timestamps. The saved timestamp records retrieval because the API supplies no individual forecast issue time. © Digitransit via HSL, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See the [terms of use](https://www.digitransit.fi/en/developers/apis/7-terms-of-use/).
+* [Stockholm](https://coolcode.ca/transitreceipt/forecasts/?city=stockholm) uses [Samtrafiken / Trafiklab GTFS Sweden 3](https://www.trafiklab.se/api/gtfs-datasets/gtfs-sweden/) under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). CoolCode matches explicit SL departure forecasts to the national timetable by trip, active service day and stop using the Uppsala rules below. The count before the 100-trip limit covers successful matches only.
+
+\* TriMet and TransitTracker are registered trademarks of TriMet. All rights reserved.
+
+### Checking the four sources
+
+Set `TRIMET_APP_ID`, `DIGITRANSIT_SUBSCRIPTION_KEY`, `TRAFIKLAB_SWEDEN3_STATIC_KEY` and `TRAFIKLAB_SWEDEN3_RT_KEY` as repository Actions secrets. The hourly workflow checks Portland and Helsinki when at least 45 minutes have elapsed. Stockholm uses one national timetable and one SL TripUpdates download on the first eligible run at or after 12:00 UTC each day. An initial check can run earlier.
+
+For a targeted check, run **Transit forecasts · Check selected sources** on main. Keep **due** to respect the intervals or choose one city to force a retry. Each forced Stockholm retry consumes another national timetable request. This workflow saves results for the next Pages build.
+
+The [source checks](https://coolcode.ca/transitreceipt/api-health.json) distinguish missing or rejected credentials, quota limits, upstream failures and invalid responses. A successful check can find no eligible trips in a quiet hour. A failed timetable match can also leave both source checks successful, but triggers a workflow failure. When no replacement sample is available, the board labels the last saved comparison and explains the latest check.
 
 ## Uppsala departure forecasts
 

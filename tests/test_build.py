@@ -85,10 +85,14 @@ class BuildTests(unittest.TestCase):
         self.assertIn('/gaps/', sitemap)
         self.assertIn('/facilities/', sitemap)
         self.assertTrue((self.root / 'dist/facilities/index.html').is_file())
+        self.assertIn('/forecasts/', sitemap)
+        self.assertTrue((self.root / 'dist/forecasts/index.html').is_file())
         self.assertIn('/sweden/', sitemap)
         self.assertTrue((self.root / 'dist/sweden/index.html').is_file())
         names = [r['key'] for r in json.loads((self.root / 'dist/api-health.json').read_text())]
         self.assertEqual(len(names),len(set(names)))
+        self.assertTrue({'TRIMET_APP_ID','DIGITRANSIT_SUBSCRIPTION_KEY',
+                         'TRAFIKLAB_SWEDEN3_STATIC_KEY','TRAFIKLAB_SWEDEN3_RT_KEY'}<=set(names))
         self.assertTrue({'TRAFIKLAB_REGIONAL_STATIC_KEY','TRAFIKLAB_REGIONAL_RT_KEY',
                          'TRAFIKLAB_KODA_KEY','OC_TRANSPO_API_KEY','METROLINX_API_KEY','SF511_API_KEY'}<=set(names))
         self.assertIn('/networks/', sitemap)

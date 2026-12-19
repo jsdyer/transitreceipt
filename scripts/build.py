@@ -167,11 +167,13 @@ def build(root=ROOT):
         shutil.copytree(web, stage)
         from networks import health
         from sweden import health as sweden_health
+        from forecasts import health as forecast_health
         networks = stage / 'data/world/networks.json'
         sweden = stage / 'data/world/sweden.json'
         (stage / 'api-health.json').write_text(json.dumps(
             health(json.loads(networks.read_bytes()) if networks.exists() else None) +
-            sweden_health(json.loads(sweden.read_bytes()) if sweden.exists() else None))+'\n')
+            sweden_health(json.loads(sweden.read_bytes()) if sweden.exists() else None) +
+            forecast_health(stage / 'data/world'))+'\n')
         index = stage / "index.html"
         page = index.read_text(encoding="utf-8")
         for token, key in {"TITLE": "title", "DESCRIPTION": "description", "TOOL_ID": "id", "SOURCE_URL": "source"}.items():

@@ -118,6 +118,95 @@ def check_sweden(page,base):
         page.unroute(pattern)
 
 
+def check_forecasts(page,base):
+    from datetime import datetime,timezone,timedelta
+    from zoneinfo import ZoneInfo
+    import csv
+    now=datetime.now(timezone.utc).replace(microsecond=0)
+    def stamp(when):
+        return when.strftime('%Y-%m-%dT%H:%M:%SZ')
+    def fixture(city,minutes):
+        capture=now-timedelta(minutes=minutes)
+        at=stamp(capture)
+        t=int(capture.timestamp())
+        rows=[dict(route='20',stop='Café, SW 5th',towards='East <img>',scheduled=t+180,forecast=t+60),
+              dict(route='3',stop='Alder',towards='Downtown',scheduled=t+240,forecast=t+240),
+              dict(route='20',stop='Pioneer',towards='West',scheduled=t+270,forecast=t+720)]
+        source=dict(status='ok',checkedAt=at,lastSuccessAt=at)
+        return dict(city=city,checkedAt=at,sources={city:source},issue=None,
+                    sample=dict(issuedAt=at,checkedAt=at,total=len(rows),rows=rows))
+    data=fixture('portland',10)
+    helsinki=fixture('helsinki',10)
+    pattern='**/data/world/portland.json'
+    finland='**/data/world/helsinki.json'
+    page.route(pattern,lambda route:route.fulfill(json=data))
+    page.route(finland,lambda route:route.fulfill(json=helsinki))
+    rows=page.locator('#rows li')
+    try:
+        for width in (320,1280):
+            page.set_viewport_size({'width':width,'height':900})
+            page.goto(base+'forecasts/?city=portland')
+            rows.first.wait_for()
+            assert rows.count()==3 and not page.locator('#rows img').count()
+            assert 'East <img>' in rows.first.inner_text() and rows.first.locator('.diff.early').count()==1
+            assert page.locator('#bins b').all_text_contents()==['1','1','1']
+            assert not page.is_visible('#notice.alert')
+            assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+            page.select_option('#sort','gap')
+            assert 'Pioneer' in rows.first.inner_text() and rows.first.locator('.diff.late').count()==1
+            page.click('[data-side=same]')
+            assert rows.count()==1 and 'Alder' in rows.first.inner_text()
+            assert page.get_attribute('[data-side=same]','aria-pressed')=='true'
+            page.click('[data-side=same]')
+            assert rows.count()==3
+            page.select_option('#route','20')
+            assert page.locator('#bins b').all_text_contents()==['1','0','1']
+            page.fill('#query','cafe')
+            assert rows.count()==1 and 'Café' in rows.first.inner_text()
+            with page.expect_download() as info:
+                page.click('#csv')
+            assert info.value.suggested_filename.endswith('.csv')
+            with info.value.path().open(encoding='utf-8-sig',newline='') as file:
+                records=list(csv.reader(file))
+            assert len(records)==2
+            saved=dict(zip(*records))
+            assert saved['stop']=='Café, SW 5th' and saved['difference_seconds']=='-120'
+            assert saved['sample_checked_utc']==data['checkedAt'] and 'TriMet' in saved['source']
+            page.fill('#query','downtown')
+            assert rows.count()==0 and page.is_disabled('#csv')
+            page.click('#clear')
+            assert rows.count()==3 and not page.input_value('#route') and not page.input_value('#query')
+            page.click('[data-city=helsinki]')
+            page.locator('[data-city=helsinki][aria-current]').wait_for()
+            rows.first.wait_for()
+            forecast=helsinki['sample']['rows'][0]['forecast']
+            expected=datetime.fromtimestamp(forecast,ZoneInfo('Europe/Helsinki')).strftime('%H:%M:%S')
+            assert expected in rows.first.locator('.time b').all_text_contents()
+        data=fixture('portland',300)
+        page.goto(base+'forecasts/?city=portland')
+        page.locator('#notice.alert').wait_for()
+        assert 'overdue' in page.inner_text('#notice') and rows.count()==3
+        data['checkedAt']=stamp(now)
+        data['sources']['portland'].update(checkedAt=stamp(now),status='rejected')
+        page.reload()
+        page.locator('#notice.alert').wait_for()
+        assert 'rejected' in page.inner_text('#notice') and 'previous sample' in page.inner_text('#notice')
+        assert rows.count()==3
+        data['sample']=None
+        page.reload()
+        page.locator('#notice.alert').wait_for()
+        assert 'reject' in page.inner_text('#notice').lower() and not page.is_visible('#board')
+        data['sources']['portland'].update(status='ok',lastSuccessAt=stamp(now))
+        data['issue']='quiet'
+        page.reload()
+        page.locator('#checks li').wait_for(state='attached')
+        assert not page.is_visible('#board') and 'no eligible forecasts' in page.inner_text('#notice')
+        assert 'Check passed' in page.locator('#checks li').text_content()
+    finally:
+        page.unroute(pattern)
+        page.unroute(finland)
+
+
 def check_networks(page,base):
     # Keep both a stale and a fresh fixture so this still runs during an outage.
     sample={'status':'ok','checkedAt':'2026-12-19T00:00:01Z','lastSuccessAt':'2026-12-19T00:00:01Z'}
@@ -572,6 +661,7 @@ def main():
                 check_facilities(page,base)
                 check_networks(page,base)
                 check_sweden(page,base)
+                check_forecasts(page,base)
                 check_gaps(page,base)
                 check_rider(page,base)
                 page.goto(base+'#day-title')

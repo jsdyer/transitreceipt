@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Forecasts vs schedules in Portland, Helsinki and Stockholm · Transit Receipt</title>
+<meta name="description" content="See how Portland arrival estimates and Helsinki and Stockholm departure forecasts compared with the timetable at a saved moment. Filter by line, stop and time difference.">
+<meta name="coolcode-tool" content="transitreceipt">
+<link rel="canonical" href="https://coolcode.ca/transitreceipt/forecasts/">
+<link rel="icon" href="../ticket.svg">
+<link rel="stylesheet" href="./style.css">
+<script type="module" src="./app.mjs"></script>
+<script defer src="/assets/tool-metrics.js" referrerpolicy="no-referrer"></script>
+</head>
+<body data-tool-id="transitreceipt">
+<header><a href="../"><img src="../ticket.svg" width="34" height="34" alt="">Transit Receipt</a><a href="https://coolcode.ca/">CoolCode.ca</a></header>
+<main>
+  <section class="lead">
+    <div><div class="kicker">Saved transit forecasts</div>
+    <h1>Forecast vs schedule</h1>
+    <p>How far did the estimate move from the timetable? Look back at one hour of predictions in each city.</p></div>
+    <svg viewBox="0 0 230 130" class="train" aria-hidden="true" fill="none" stroke="#90e5dc" stroke-linejoin="round" stroke-linecap="round" stroke-width="3">
+      <path d="M3 113H228M11 123H216M14 90H43M2 80H34M55 15H210M83 15L99 36H135L151 15"/>
+      <path d="M35 45Q35 35 45 35H156Q174 35 185 53L205 85Q213 103 193 103H35Z" fill="#16374f"/>
+      <path d="M48 47H73V72H48ZM84 47H111V72H84ZM123 48H145V102H123ZM159 48Q170 48 177 61L185 74H159Z"/>
+      <path d="M35 86H122M145 86H204" stroke="#ffda86" stroke-width="6"/>
+      <path d="M52 104a8 8 0 0 0 16 0M161 104a8 8 0 0 0 16 0" fill="#90e5dc"/>
+      <circle cx="48" cy="43" r="35" stroke="#ffda86" fill="#16374f"/>
+      <path d="M48 21V43L64 51M48 13V16M48 70V73M18 43H21M75 43H78" stroke="#ffda86" stroke-width="4"/>
+    </svg>
+  </section>
+  <nav aria-label="Choose a city" id="cities">
+    <a data-city="portland" href="?city=portland">Portland<small>Arrivals</small></a>
+    <a data-city="helsinki" href="?city=helsinki">Helsinki<small>Departures</small></a>
+    <a data-city="stockholm" href="?city=stockholm">Stockholm<small>Departures</small></a>
+  </nav>
+  <noscript>Enable JavaScript to explore the saved forecasts.</noscript>
+  <div class="scope">
+    <h2 id="heading">Saved forecasts</h2>
+    <p id="area"></p>
+    <p id="window"></p>
+    <p id="notice" role="status">Reading the latest check…</p>
+  </div>
+  <section id="board" hidden aria-label="Saved trip estimates">
+    <div class="tools">
+      <label>Route<select id="route"><option value="">All routes</option></select></label>
+      <label>Stop or destination<input type="search" id="query" maxlength="100" placeholder="Search the saved trips" autocomplete="off"></label>
+      <label>Order by<select id="sort"><option value="soon">Forecast time</option><option value="gap">Largest difference</option><option value="route">Route</option></select></label>
+    </div>
+    <div id="bins" role="group" aria-label="Filter by forecast difference">
+      <button data-side="early" aria-pressed="false"><span>Earlier</span><b>0</b><i></i></button>
+      <button data-side="same" aria-pressed="false"><span>Same time</span><b>0</b><i></i></button>
+      <button data-side="late" aria-pressed="false"><span>Later</span><b>0</b><i></i></button>
+    </div>
+    <div class="results"><span id="shown" aria-live="polite"></span><button id="clear">Reset filters</button></div>
+    <div class="head" aria-hidden="true"><span>Route and stop</span><span>Scheduled</span><span>Forecast</span><span>Difference</span></div>
+    <ol id="rows"></ol>
+    <div class="downloads"><button id="csv">Save filtered CSV</button><a id="share">Link to this city</a></div>
+  </section>
+  <aside>
+    <h2>What the times mean</h2>
+    <p>Each trip appears once, at its next eligible stop in the sample. Times are local. A matching forecast and schedule can still differ from when the vehicle actually came. Use the operator’s journey planner for travel today.</p>
+    <p id="method"></p>
+    <div id="credit"></div>
+    <details>
+      <summary>Source checks and saved data</summary>
+      <ul id="checks"></ul>
+      <p>We keep the previous sample when a check fails or finds no eligible forecasts. Filtering and CSV downloads stay in your browser.</p>
+      <a id="json" hidden download>Download this city’s report (JSON)</a>
+    </details>
+  </aside>
+  <footer>Explore Sweden · <a href="../sweden/">Uppsala departure forecasts</a> · <a href="../networks/?source=gotland">Gotland timetables</a></footer>
+</main>
+</body>
+</html>
