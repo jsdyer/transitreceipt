@@ -17,6 +17,60 @@ def expand(page,*ids):
         if not page.locator('#'+name).evaluate('n=>n.open'):
             page.click('#'+name+'>summary')
 
+def check_facilities(page,base):
+    from datetime import datetime,timezone,timedelta
+    api='https://coolcode-mobility-api.jeffdyer.workers.dev/facilities?station=*'
+    calls=[]
+    def facilities(route):
+        calls.append(route.request.url)
+        headers={'Access-Control-Allow-Origin':'*'}
+        if len(calls)==2:
+            return route.fulfill(status=503,headers=headers,json={'error':{'code':'rejected'}})
+        age=6 if len(calls)==3 else 0
+        stamp=(datetime.now(timezone.utc)-timedelta(minutes=age)).isoformat().replace('+00:00','Z')
+        route.fulfill(headers=headers,json={'name':'Hamburg Hbf','station':2514,'truncated':False,
+            'fetchedAt':stamp,'results':[
+                {'id':1,'type':'ESCALATOR','state':'ACTIVE','description':'Gleis 2'},
+                {'id':2,'type':'ELEVATOR','state':'UNKNOWN'},
+                {'id':3,'type':'ELEVATOR','state':'INACTIVE','description':'Gleis 3 <img>',
+                 'reason':'UNDER_CONSTRUCTION','plannedReturn':'2021-10-01'}]})
+    page.route(api,facilities)
+    for width in [320,1280]:
+        calls.clear()
+        page.set_viewport_size({'width':width,'height':900})
+        page.goto(base+'facilities/?station=2514')
+        page.locator('#check:enabled').wait_for()
+        assert page.locator('#station option').count()==12
+        assert page.input_value('#station')=='2514' and not calls
+        assert page.get_attribute('#plan','href')=='https://www.bahnhof.de/downloads/station-plans/2514.pdf'
+        page.click('#check')
+        page.locator('#report').wait_for()
+        assert 'Berlin time' in page.inner_text('#clock')
+        assert page.locator('#facilities li').count()==3
+        assert 'Out of service' in page.locator('#facilities li').first.inner_text()
+        assert 'Previous return estimate' in page.inner_text('#facilities')
+        assert '<img>' in page.inner_text('#facilities') and not page.locator('#facilities img').count()
+        assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+        page.select_option('#kind','ELEVATOR')
+        page.select_option('#state','UNKNOWN')
+        assert '1 of 3' in page.inner_text('#shown')
+        page.fill('#search','Gleis 3')
+        assert 'No matches' in page.inner_text('#shown')
+        page.click('#reset')
+        assert '3 of 3' in page.inner_text('#shown')
+        assert calls==['https://coolcode-mobility-api.jeffdyer.workers.dev/facilities?station=2514']
+        page.click('#check')
+        page.locator('#status.alert').wait_for()
+        assert 'connection needs attention' in page.inner_text('#status')
+        assert 'Earlier report' in page.inner_text('#status') and page.is_visible('#report')
+        page.click('#check')
+        page.locator('#check:enabled').wait_for()
+        assert 'Over five minutes old' in page.inner_text('#status')
+        page.select_option('#station','1071')
+        assert not page.is_visible('#report') and not page.inner_text('#status')
+        assert page.url.endswith('?station=1071') and len(calls)==3
+    page.unroute(api,facilities)
+
 def check_networks(page,base):
     # Keep both a stale and a fresh fixture so this still runs during an outage.
     sample={'status':'ok','checkedAt':'2026-12-19T00:00:01Z','lastSuccessAt':'2026-12-19T00:00:01Z'}
@@ -468,6 +522,7 @@ def main():
                 import os
                 browser=p.chromium.launch(executable_path=os.environ.get("CHROME_BIN"));page=browser.new_page(viewport={'width':1280,'height':900});errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
                 base=f'http://127.0.0.1:{server.server_port}/{slug}/'
+                check_facilities(page,base)
                 check_networks(page,base)
                 check_gaps(page,base)
                 check_rider(page,base)

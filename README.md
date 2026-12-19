@@ -14,7 +14,16 @@ Open the selected Vancouver route in Fleet Sheet to compare saved vehicle positi
 In Laval, try route 151 or search for Montmorency. Select a direction and boarding stop to see scheduled departures. The saved STL sample shows estimates, GPS readings and matching service alerts at the time of collection. Check STL for current service.
 Open What if I miss this bus? to compare route 3 at Mumford on December 10 with the next scheduled bus. Check unmatched trips before interpreting the single GPS pair. In the separate Toronto disruptions tab, choose 29 Dufferin and January 2025 to see TTC delay codes and counts.
 In More transit tools, compare trip IDs in saved GO Transit or OC Transpo reports. Switch to 511 Bay Area or Gotland to compare scheduled trip counts across one historical week.
+Open German station lifts and escalators. Select Berlin Hauptbahnhof and check status, then filter for lifts. Search for Gleis to find entries that mention a track. A lift with unknown status needs confirmation.
 <!-- /coolcode:guide -->
+
+## German station lifts and escalators
+
+[Check German stations](https://coolcode.ca/transitreceipt/facilities/) uses [DB InfraGO AG’s FaSta API](https://developers.deutschebahn.com/db-api-marketplace/apis/product/fasta) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). We select public equipment IDs, location descriptions, status, explanatory text and any planned return dates. We translate the status labels and put reported outages and unknowns first. An operating lift does not establish step-free access for a whole journey. Confirm the route and any assistance with DB.
+
+The visitor chooses a station and explicitly requests the report. Only its station number is sent to the CoolCode mobility Worker. Filters stay in memory. The Worker holds both credentials, checks returned station IDs, rejects empty or malformed inventories and caches successful reports for three minutes. The retrieval time uses Europe/Berlin. The screen warns after five minutes and on a failed refresh. Selecting another station clears the previous results.
+
+Station numbers in `web/facilities/model.mjs` were matched to DB’s numbered [station plans](https://www.bahnhof.de/downloads/station-plans/1071.pdf) on December 19, 2026. They differ from journey planner EVA IDs. To add a station, verify its plan, add its number to the [Worker allowlist](https://github.com/jsdyer/jsdyer.github.io/blob/main/services/provider-apis/src/db.mjs) and test the deployed endpoint before adding the station to that map. The Worker needs `DB_CLIENT_ID` and `DB_CLIENT_SECRET` for the FaSta product. Monitor the paired check under [API keys](https://coolcode.ca/admin/#api-keys). No DB credentials belong in Transit Receipt.
 
 ## What if I miss this bus?
 

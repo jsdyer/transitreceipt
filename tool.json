@@ -73,7 +73,14 @@
     "Trafiklab",
     "KoDa",
     "Gotland",
-    "511 Bay Area"
+    "511 Bay Area",
+    "Germany",
+    "Deutsche Bahn",
+    "Berlin Hauptbahnhof",
+    "station lifts",
+    "elevators",
+    "escalators",
+    "FaSta"
   ],
   "icon": "history",
   "url": "/transitreceipt/",
@@ -86,7 +93,7 @@
   },
   "data_info": {
     "mode": "mixed",
-    "detail": "Halifax, TransLink and Laval schedules, GPS and alerts. Historical passenger counts, on-time results, Halifax bus gaps and TTC delay reports. Finnish trains on request.",
-    "cadence": "Hourly samples. Stop schedules updated daily. Monthly series checked daily during backfill, then weekly. Historical route reports are dated snapshots. Finnish trains on request."
+    "detail": "Halifax, TransLink and Laval schedules, GPS and alerts. Historical passenger counts, on-time results, Halifax bus gaps and TTC delay reports. Finnish trains and DB InfraGO station lift and escalator status in Germany on request.",
+    "cadence": "Hourly samples. Stop schedules updated daily. Monthly series checked daily during backfill, then weekly. Historical route reports are dated snapshots. Finnish trains and German station equipment on request. Station equipment checks may be cached for three minutes."
   }
 }
