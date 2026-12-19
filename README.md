@@ -283,6 +283,10 @@ Static GTFS joins require a matching route, trip, service date (including except
 
 The stop directory at stops/ lists local capture dates. Each trip-stop visit counts once per date. Conflicting timetable times and missing comparisons are excluded from the median and the early, exact and late counts. A visit captured on two dates can appear on both. The full archive and the older 14-day download remain available.
 
+### Testing a changed Regional key
+
+For a short, explicit verification without running the bus archive, select **Uppsala · Check Regional sources** on main. It checks one pair, runs the parser tests and saves the validated public snapshot or failure status for the next full Pages publication. The same two calls count toward the monthly limits. Check the new timestamp before dispatching again. The collector advertises gzip support as [required by Trafiklab](https://support.trafiklab.se/org/trafiklabse/d/gtfs-and-gtfs-rt-data/). An HTTP 406 indicates a rejected representation.
+
 ### Checking four more network feeds
 
 [Compare trip reports and service weeks](https://coolcode.ca/transitreceipt/networks/). The GO and Ottawa views compare distinct trip IDs in vehicle positions and stop updates, without claiming a particular stop, date or arrival. We reject feeds older than 20 minutes, more than five minutes ahead, or issued more than ten minutes apart. The historical tabs count active trip entries for seven days starting on the second Monday of each sampled month. Gotland uses the last complete month. The Bay Area compares two monthly editions among the last three completed months, with their dates printed above the table. A missing monthly release may be skipped only after a 404. A quota or access error stops the attempt. The large regional 511 zip files stream to temporary disk one at a time. We read only the calendar, exceptions and trips, then close and delete the temporary archive. Calendar exceptions apply. Frequency entries count once and a scheduled trip does not establish that the trip ran.

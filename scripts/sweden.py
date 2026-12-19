@@ -1,5 +1,6 @@
 """One dated UL sample. Only public stop/route labels, counts and times are retained."""
 import csv
+import gzip
 from collections import Counter, defaultdict
 from datetime import datetime, timedelta, timezone
 import io
@@ -239,7 +240,14 @@ def collect(previous,now,keys,fetch=download):
             if not key:
                 raise Failure('missing')
             url='https://opendata.samtrafiken.se/'+PATHS[source]+'?'+urlencode({'key':key})
-            raw=fetch(url,{},120_000_000 if source=='static' else 15_000_000,time.monotonic()+75)
+            limit=120_000_000 if source=='static' else 15_000_000
+            # Trafiklab rejects identity-only clients (HTTP 406). ZIPs may still
+            # arrive without transport compression. Limit the expanded size too.
+            raw=fetch(url,{'Accept-Encoding':'gzip','Accept':'*/*'},limit,time.monotonic()+75)
+            if raw.startswith(b'\x1f\x8b'):
+                with gzip.GzipFile(fileobj=io.BytesIO(raw)) as zipped:
+                    raw=zipped.read(limit+1)
+                require(0<len(raw)<=limit)
             values[source]=(timetable if source=='static' else updates)(raw,now)
             last=checked
             state='ok'
@@ -248,6 +256,8 @@ def collect(previous,now,keys,fetch=download):
             # Only local line numbers and a numeric HTTP status can leave the runner.
             trace='/'.join(str(f.lineno) for f in traceback.extract_tb(err.__traceback__) if f.filename==__file__)
             status=getattr(err,'code',None)
+            if status==406:
+                state='invalid'  # Representation rejected, not evidence of an outage.
             print('::error title=Trafiklab Regional::',source,state,trace,status if type(status)==int else '')
         sources[source]=dict(checkedAt=checked,lastSuccessAt=last,status=state)
     issue=None

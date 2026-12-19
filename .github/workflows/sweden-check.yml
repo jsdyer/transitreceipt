@@ -1,0 +1,43 @@
+name: Uppsala · Check Regional sources
+on: workflow_dispatch
+permissions:
+  contents: read
+concurrency:
+  group: ul-source-check
+  cancel-in-progress: false
+jobs:
+  check:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Test the timetable and forecast match
+        run: |
+          python3 -m pip install -r requirements.txt
+          python3 -m unittest discover -s tests -p test_sweden.py -v
+      - name: Match Uppsala forecasts to the Regional timetable
+        id: sweden
+        env:
+          TRAFIKLAB_REGIONAL_STATIC_KEY: ${{ secrets.TRAFIKLAB_REGIONAL_STATIC_KEY }}
+          TRAFIKLAB_REGIONAL_RT_KEY: ${{ secrets.TRAFIKLAB_REGIONAL_RT_KEY }}
+          RECHECK_SWEDEN: 'true'
+        run: python3 scripts/sweden.py
+      - name: Save validated public data for the next Pages build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          python3 scripts/publish_receipts.py "$RUNNER_TEMP/validated-regional.patch" --github-auth
+      - name: Signal a failed check after saving the outcome
+        if: steps.sweden.outputs.failed == 'true'
+        run: exit 1

@@ -1,6 +1,7 @@
 from copy import deepcopy
 from datetime import datetime,timedelta,timezone
 import io
+import gzip
 import json
 from pathlib import Path
 import sys
@@ -126,6 +127,24 @@ class TestRegional(unittest.TestCase):
             self.assertEqual(self.collect(updates=feed(NOW-timedelta(minutes=10)))['sources']['realtime']['status'],'upstream')
             self.assertEqual(self.collect(schedule(stop=KEYS[s.KEYS['static']]))['issue'],'invalid')
             self.assertNotIn('fixture-only-private',str(log.call_args_list)+json.dumps(first))
+
+    def test_gzip_negotiation_and_plain_zip(self):
+        def mixed(url,headers,*_):
+            self.assertEqual(headers['Accept-Encoding'],'gzip')
+            return schedule() if '/gtfs/' in url else gzip.compress(feed().SerializeToString())
+        result=s.collect(None,NOW,KEYS,mixed)
+        self.assertEqual(result['sample']['matched'],1)
+        self.assertEqual(self.collect(gzip.compress(schedule()))['sample']['matched'],1)
+        broken=self.collect(b'\x1f\x8btruncated')
+        self.assertEqual(broken['sources']['static']['status'],'invalid')
+        self.assertEqual(broken['sources']['realtime']['status'],'ok')
+
+    def test_not_acceptable_is_not_a_key_or_outage_diagnosis(self):
+        err=s.Failure('upstream')
+        err.code=406
+        with patch('networks.download',side_effect=err) as fetch:
+            result=s.collect(None,NOW,KEYS,fetch)
+        self.assertEqual([x['status'] for x in s.health(result)],['invalid','invalid'])
 
     def test_daily_gate_and_explicit_refresh(self):
         first=self.collect()
