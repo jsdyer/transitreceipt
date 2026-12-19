@@ -13,6 +13,7 @@ WORLD = {'web/data/world/'+key+'.json' for key in
          ('stm','sto','nyc','london','operators','directory','england','status','qc-names')}
 WORLD.add('web/data/feeds.json')
 WORLD.add('web/data/world/networks.json')
+WORLD.add('web/data/world/sweden.json')
 WORLD.add('web/data/world/performance.json')
 WORLD.add('web/data/world/laval.json')
 WORLD.add('web/data/world/halifax.json')
@@ -21,6 +22,9 @@ WORLD.update({'web/data/world/stop-schedule.json','web/data/world/translink-netw
 
 
 def validate_world(path, data):
+    if path == 'web/data/world/sweden.json':
+        from sweden import verify
+        return verify(data)
     if path == 'web/data/world/networks.json':
         from networks import verify
         return verify(data)
