@@ -124,10 +124,10 @@ def public_text(value):
             and not re.search(r'https?://|\?key=',value,re.I))
 
 
-def match(data,feed,checked):
+def match(data,feed,checked,lookup=stop_times):
     issued,items=feed
     wanted={u.trip.trip_id for u in items if u.trip.schedule_relationship==0 and u.trip.trip_id}
-    by_seq,by_stop=stop_times(data,wanted)
+    by_seq,by_stop=lookup(data,wanted)
     # Duplicate trip descriptors, even a cancellation alongside a scheduled report,
     # cannot be resolved by taking the last record in the feed.
     refs=Counter((u.trip.trip_id,u.trip.start_date) for u in items)
