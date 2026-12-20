@@ -332,6 +332,9 @@ def check_rider(page,base):
         page.goto(base)
         page.wait_for_selector('#headline')
         assert page.locator('#headline').bounding_box()['y']<680
+        assert page.text_content('#bus-destination') == 'WINNIPEG'
+        assert page.locator('#headline strong').count() == 1
+        assert page.locator('.city-choice a:visible').count() == 5
         assert not page.is_visible('#archive-tools') and not page.is_visible('#world-tabs')
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
         page.select_option('#period','2026-10')
@@ -361,6 +364,7 @@ def check_rider(page,base):
         page.wait_for_selector('#headline')
         page.select_option('#period','2026-10')
         assert '84.4%' in page.inner_text('#headline')
+        assert page.text_content('#bus-destination') == 'EDMONTON'
         assert not page.is_visible('#window-rule')
         assert not page.is_visible('#line') and not page.is_visible('#breakdown')
         page.locator('#di-history [data-month="2026-09"]').first.click()
@@ -369,6 +373,7 @@ def check_rider(page,base):
         page.click('[data-place=laval]')
         page.wait_for_selector('#board-place')
         assert 'Laval' in page.inner_text('#question')
+        assert page.text_content('#bus-destination') == 'LAVAL'
         assert 'Laval local time' in page.inner_text('#board-note')
         assert 'STL' in page.inner_text('#board-credit')
         assert page.is_visible('#sample-brief .gps-window')
@@ -396,6 +401,7 @@ def check_rider(page,base):
             page.click(f'[data-place={agency}]')
             page.wait_for_selector('#agency-records h2')
             assert not page.is_visible('#local-answer')
+            assert page.text_content('#bus-destination') == ('HALIFAX' if agency=='halifax' else 'VANCOUVER')
             assert page.is_visible('#board')
             if agency=='halifax':
                 assert '67%' in page.inner_text('#ar-title')

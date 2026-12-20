@@ -63,7 +63,10 @@ export async function loadDepartures(){
     splitBar(v?.split);
     $('compare-more').hidden=!selected.win?.total||!Number.isFinite(selected.edmonton);
     $('compare-more').href='?'+new URLSearchParams({view:'compare',month:selected.month,route});
-    write('headline',v ? percent(v.rate)+' of '+(isWin?'recorded departures':'departures at designated stops')+' were on time.' : 'No departure records for this selection.');
+    if(v){
+      $('headline').replaceChildren(create('strong',percent(v.rate)),
+        ' of '+(isWin?'recorded departures':'departures at designated stops')+' were on time.');
+    }else write('headline','No departure records for this selection.');
     let note='',sample='';
     if(v?.split){
       note='Based on '+number(v.split.total)+' departures at bus stops.';
@@ -166,7 +169,9 @@ export function showTrip({r,point,observation,zone,stop,route,history}){
 }
 
 export function start(){
-  document.querySelector('[data-place="'+city+'"]').setAttribute('aria-current','page');
+  const currentPlace=document.querySelector('[data-place="'+city+'"]');
+  currentPlace.setAttribute('aria-current','page');
+  write('bus-destination',currentPlace.textContent.toUpperCase());
   if(!stopCity&&city!=='laval'){
     loadDepartures().catch(()=>{
       write('rider-status','We couldn’t load the monthly departure records. ');
