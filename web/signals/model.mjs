@@ -1,4 +1,7 @@
 export const cities = {
+  saopaulo: {name:'São Paulo', scope:'SPTrans buses', zone:'America/Sao_Paulo',
+    provider:'SPTrans · Olho Vivo', url:'https://www.sptrans.com.br/desenvolvedores/api-do-olho-vivo-guia-de-referencia/documentacao-api/'},
+
   auckland: {name:'Auckland', scope:'Buses, trains and ferries', zone:'Pacific/Auckland',
     provider:'Auckland Transport', url:'https://at.govt.nz/about-us/at-data-sources/'},
   prague: {name:'Prague', scope:'PID network', zone:'Europe/Prague',

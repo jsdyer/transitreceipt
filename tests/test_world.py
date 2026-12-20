@@ -12,14 +12,17 @@ class ServiceTests(unittest.TestCase):
     def test_world_exports(self):
         for path in WORLD:
             source=DATA.parents[2]/path
-            if path=='web/data/world/signals.json' and not source.exists():
-                # Only authenticated workflow runs get to write position checks.
-                from signals import read
-                pending=read(source)
-                self.assertTrue(all(r['status']=='pending' for r in pending.values()))
+            if path=='web/data/world/boards.json' and not source.exists():
+                from boards import read
                 with self.assertRaises(ValueError):
-                    validate_world(path,pending)
+                    validate_world(path,read(source))
                 continue
+            if path=='web/data/world/signals.json':
+                from signals import read
+                if read(source)['saopaulo']['status']=='pending':
+                    with self.assertRaises(ValueError):
+                        validate_world(path,read(source))
+                    continue
             if path=='web/data/world/networks.json' and not source.exists():
                 # Only created after the first trusted collection.
                 continue

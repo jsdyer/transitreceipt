@@ -104,7 +104,20 @@
     "Sydney",
     "Transport for NSW",
     "vehicle position reports",
-    "GPS report age"
+    "GPS report age",
+    "São Paulo",
+    "Brazil",
+    "SPTrans",
+    "Olho Vivo",
+    "Châtelet",
+    "Paris",
+    "PRIM",
+    "Île-de-France Mobilités",
+    "Gothenburg",
+    "Göteborg",
+    "Swiss trip updates",
+    "Switzerland",
+    "Trafiklab Realtime"
   ],
   "icon": "history",
   "url": "/transitreceipt/",
@@ -117,7 +130,7 @@
   },
   "data_info": {
     "mode": "mixed",
-    "detail": "Halifax, TransLink and Laval schedules, GPS and alerts. Forecasts in Portland, Helsinki, Stockholm and Uppsala. GPS report age in Auckland, Prague, Washington DC and NSW. Historical passenger counts, on-time results, Halifax bus gaps and TTC delays. Finnish trains and German station equipment on request.",
-    "cadence": "Hourly samples including Portland and Helsinki. Daily stop schedules and Stockholm and Uppsala forecasts. Monthly series checked daily during backfill, then weekly. Historical route reports are dated snapshots. Finnish trains and German station equipment on request. Equipment checks may be cached for three minutes."
+    "detail": "Bus schedules, GPS and alerts in Halifax, Vancouver and Laval. Dated forecasts and departures in six cities, including Paris and Gothenburg. GPS report age across five networks including São Paulo. Swiss trip updates, Finnish trains and German station equipment on request.",
+    "cadence": "Hourly GPS samples and selected departures. Daily stop schedules and Stockholm and Uppsala forecasts. Historical route reports are dated snapshots. Swiss trip updates on request with a 30-second cache. German equipment checks may be cached for three minutes."
   }
 }

@@ -1,4 +1,4 @@
-"""Check four position feeds. Only dates, fixed states and computed counts survive."""
+"""Check five position feeds. Only dates, fixed states and computed counts survive."""
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 import json
@@ -9,7 +9,8 @@ from networks import CLOCK, Failure, require, stamp
 
 FILE = Path(__file__).resolve().parents[1] / 'web/data/world/signals.json'
 KEYS = {'auckland':'AT_NZ_API_KEY', 'prague':'GOLEMIO_API_TOKEN',
-        'washington':'WMATA_API_KEY', 'sydney':'TFNSW_API_KEY'}
+        'washington':'WMATA_API_KEY', 'sydney':'TFNSW_API_KEY',
+        'saopaulo':'SPTRANS_API_TOKEN'}
 ERRORS = ('upstream', 'missing', 'rejected', 'quota', 'invalid')
 STATS = ('total', 'located', 'timed', 'recent')
 
@@ -25,7 +26,11 @@ def verify_sample(sample, checked):
 
 
 def verify(data):
-    require(set(data) == set(KEYS))
+    return verify_rows(data, KEYS, verify_sample)
+
+
+def verify_rows(data, keys, validate):
+    require(set(data) == set(keys))
     for row in data.values():
         require(set(row) == {'status', 'checkedAt', 'lastSuccessAt', 'sample'})
         require(row['status'] in ('ok', *ERRORS))
@@ -36,7 +41,7 @@ def verify(data):
         else:
             last = stamp(row['lastSuccessAt'])
             require(last <= checked)
-            verify_sample(row['sample'], last)
+            validate(row['sample'], last)
     return max(stamp(row['checkedAt']) for row in data.values())
 
 
@@ -45,7 +50,12 @@ def read(path):
         return {city:dict(status='pending', checkedAt=None, lastSuccessAt=None, sample=None)
                 for city in KEYS}
     data = json.loads(path.read_bytes())
-    verify(data)
+    if set(data)==set(KEYS)-{'saopaulo'}:
+        # An existing checkout may predate the first authenticated SPTrans run.
+        verify_rows(data, data.keys(), verify_sample)
+        data['saopaulo']=dict(status='pending',checkedAt=None,lastSuccessAt=None,sample=None)
+    else:
+        verify(data)
     return data
 
 
@@ -67,7 +77,7 @@ def embed(stage):
             for city, key in KEYS.items()]
 
 
-def collect(city, key, now, previous, fetch):
+def collect(city, key, now, previous, fetch, validate=verify_sample):
     checked = now.strftime(CLOCK)
     try:
         if not key or not key.strip():
@@ -77,7 +87,8 @@ def collect(city, key, now, previous, fetch):
         result = fetch(city, key, now)
         require('checkedAt' not in result)
         sample = dict(checkedAt=checked, **result)
-        verify_sample(sample, stamp(checked))
+        validate(sample, stamp(checked))
+        require(key not in json.dumps(sample,ensure_ascii=False))
         return dict(checkedAt=checked, lastSuccessAt=checked, status='ok', sample=sample)
     except Failure as error:
         state = error.args[0] if len(error.args) == 1 and error.args[0] in ERRORS else 'invalid'
@@ -98,7 +109,7 @@ def due(previous, now, event, force):
 
 
 def main():
-    import citybus
+    import citybus, saopaulo
     prior = read(FILE)
     force = os.getenv('RECHECK_SIGNALS') == 'true'
     event = os.getenv('GITHUB_EVENT_NAME')
@@ -107,7 +118,8 @@ def main():
         now = datetime.now(timezone.utc)
         if not due(prior[city], now, event, force):
             return prior[city]
-        return collect(city, os.getenv(KEYS[city]), now, prior[city], citybus.fetch)
+        fetch = saopaulo.fetch if city=='saopaulo' else citybus.fetch
+        return collect(city, os.getenv(KEYS[city]), now, prior[city], fetch)
 
     with ThreadPoolExecutor(max_workers=4) as pool:
         data = dict(zip(KEYS, pool.map(check, KEYS)))

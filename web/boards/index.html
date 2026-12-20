@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Departure boards in Paris and Gothenburg · Transit Receipt</title>
+<meta name="description" content="Which departures had a real-time estimate? Explore an hour of saved departure times at Châtelet in Paris and Gothenburg Central in Sweden.">
+<meta name="coolcode-tool" content="transitreceipt">
+<link rel="canonical" href="https://coolcode.ca/transitreceipt/boards/">
+<link rel="icon" href="../ticket.svg">
+<link rel="stylesheet" href="./style.css">
+<script type="module" src="./app.mjs"></script>
+<script defer src="/assets/tool-metrics.js" referrerpolicy="no-referrer"></script>
+</head>
+<body data-tool-id="transitreceipt">
+<header><a href="../"><img src="../ticket.svg" width="34" height="34" alt="">Transit Receipt</a><a href="https://coolcode.ca/">CoolCode.ca</a></header>
+<main>
+  <section class="lead">
+    <div><div class="eyebrow">Saved departure boards</div>
+      <h1>Which departures had an estimate?</h1>
+      <p>Pick a station to explore one saved hour of departures. See which times came from a prediction and which came from the timetable alone.</p>
+    </div>
+    <svg viewBox="0 0 202 125" aria-hidden="true" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-width="4">
+      <g stroke="#95e8d9"><path d="M60 7v19M147 7v19"/><rect x="7" y="26" width="188" height="91" rx="9"/>
+        <path d="M26 49h16m0 23H26m0 22h16M60 49h50M60 72h36M60 94h55"/></g>
+      <path stroke="#ffcf76" d="M142 49h7m14 0h11m-32 23h7m14 0h11m-32 22h7m14 0h11"/>
+    </svg>
+  </section>
+  <nav id="cities" aria-label="Departure board">
+    <a data-city="paris" href="?city=paris">Paris<small>Châtelet</small></a>
+    <a data-city="sweden" href="?city=sweden">Gothenburg<small>Göteborg Centralstation</small></a>
+  </nav>
+  <noscript>Enable JavaScript to inspect the saved departures.</noscript>
+  <section class="station">
+    <h2 id="station">Departure times</h2>
+    <p id="scope"></p>
+    <p id="window"></p>
+    <p id="status" role="status">Loading the saved check…</p>
+    <p class="credit"><a id="provider"></a> · <a id="terms"></a> · Times grouped by CoolCode</p>
+  </section>
+  <section id="board" hidden aria-label="Saved departures">
+    <div class="coverage"><strong id="coverage"></strong> <span id="metric"></span></div>
+    <p class="key"><span>Real-time estimate</span> <span>No confirmed estimate</span></p>
+    <div id="timeline" role="group" aria-label="Filter by minutes after the window started"></div>
+    <p id="hint">Each interval shows how many departures had estimates. Select an interval to see those departures or select it again for the full hour.</p>
+    <div class="tools">
+      <label>Show<select id="kind">
+        <option value="all">All departures</option><option value="realtime">Real-time estimate</option>
+        <option value="other">No confirmed estimate</option><option value="paired">Both times available</option>
+      </select></label>
+      <label>Line or destination<input id="query" type="search" maxlength="100" autocomplete="off" placeholder="Search departures"></label>
+      <label>Sort by<select id="sort">
+        <option value="soon">Departure time</option><option value="difference">Largest difference</option><option value="line">Line</option>
+      </select></label>
+    </div>
+    <div class="result"><span id="shown" aria-live="polite"></span><button id="clear">Reset filters</button></div>
+    <div class="head" aria-hidden="true"><span>Line and destination</span><span>Scheduled</span><span>Estimate</span><span>Compared with schedule</span></div>
+    <ol id="rows"></ol>
+  </section>
+  <aside>
+    <h2>How to read this board</h2>
+    <p id="method"></p>
+    <p id="paris-credit" hidden>Contains information from Île-de-France Mobilités PRIM, made available under the Licence Mobilité. <a href="https://github.com/jsdyer/transitreceipt/blob/main/scripts/paris.py">Paris selection method</a></p>
+    <p>We check roughly hourly. Each sample includes up to 80 departures in the next 60 minutes. A source may cover a shorter period or part of the station. An empty interval means no matching record in the sample.</p>
+    <p>Estimates can change. These times cannot establish when a vehicle departed. Use the operator’s journey planner before travelling.</p>
+    <details><summary>Counting rules and privacy</summary>
+      <p>The chart counts departures by estimate where available, otherwise by scheduled time. Its scale uses the busiest interval in this sample. Filters change the list below it. A dash marks a missing time. Differences require both times.</p>
+      <p>The station choice is part of the link. This page reads a saved file on CoolCode. Searches and filters run in your browser. No request goes to either operator unless you follow a source link.</p>
+    </details>
+  </aside>
+  <footer>Explore more · <a href="../forecasts/">Forecast vs schedule</a> · <a href="../signals/">Age of GPS reports</a></footer>
+</main>
+</body>
+</html>

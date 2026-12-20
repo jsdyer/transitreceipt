@@ -5,8 +5,13 @@ on:
     branches: [main]
   workflow_dispatch:
     inputs:
+      recheck_boards:
+        description: 'Recheck only Paris and Gothenburg departures'
+        default: false
+        type: boolean
+        required: false
       recheck_signals:
-        description: 'Recheck only the four vehicle position feeds'
+        description: 'Recheck only the five vehicle position feeds'
         default: false
         type: boolean
         required: false
@@ -30,6 +35,7 @@ concurrency:
 jobs:
   build:
     outputs:
+      boards_failed: ${{ steps.boards.outputs.failed }}
       signals_failed: ${{ steps.signals.outputs.failed }}
       forecasts_failed: ${{ steps.forecasts.outputs.failed }}
       sweden_failed: ${{ steps.sweden.outputs.failed }}
@@ -53,10 +59,19 @@ jobs:
           node-version: '24'
       - name: Install GTFS decoder
         run: python3 -m pip install -r requirements.txt
-      - name: Check Auckland, Prague, Washington and NSW position reports
-        id: signals
-        if: inputs.recheck_sweden != true && inputs.recheck_networks != true && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+      - name: Check Paris and Gothenburg departures
+        id: boards
+        if: inputs.recheck_signals != true && inputs.recheck_sweden != true && inputs.recheck_networks != true && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         env:
+          TRAFIKLAB_REALTIME_API_KEY: ${{ secrets.TRAFIKLAB_REALTIME_API_KEY }}
+          IDFM_PRIM_API_KEY: ${{ secrets.IDFM_PRIM_API_KEY }}
+          RECHECK_BOARDS: ${{ inputs.recheck_boards }}
+        run: python3 scripts/boards.py
+      - name: Check Auckland, Prague, Washington, NSW and São Paulo position reports
+        id: signals
+        if: inputs.recheck_boards != true && inputs.recheck_sweden != true && inputs.recheck_networks != true && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          SPTRANS_API_TOKEN: ${{ secrets.SPTRANS_API_TOKEN }}
           AT_NZ_API_KEY: ${{ secrets.AT_NZ_API_KEY }}
           GOLEMIO_API_TOKEN: ${{ secrets.GOLEMIO_API_TOKEN }}
           WMATA_API_KEY: ${{ secrets.WMATA_API_KEY }}
@@ -65,7 +80,7 @@ jobs:
         run: python3 scripts/signals.py
       - name: Compare Portland, Helsinki and Stockholm forecasts with schedules
         id: forecasts
-        if: inputs.recheck_signals != true && inputs.recheck_sweden != true && inputs.recheck_networks != true && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        if: inputs.recheck_boards != true && inputs.recheck_signals != true && inputs.recheck_sweden != true && inputs.recheck_networks != true && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         env:
           TRIMET_APP_ID: ${{ secrets.TRIMET_APP_ID }}
           DIGITRANSIT_SUBSCRIPTION_KEY: ${{ secrets.DIGITRANSIT_SUBSCRIPTION_KEY }}
@@ -74,14 +89,14 @@ jobs:
         run: python3 scripts/forecasts.py due
       - name: Match Uppsala forecasts to the Regional timetable
         id: sweden
-        if: inputs.recheck_signals != true && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && inputs.recheck_networks != true
+        if: inputs.recheck_boards != true && inputs.recheck_signals != true && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && inputs.recheck_networks != true
         env:
           TRAFIKLAB_REGIONAL_STATIC_KEY: ${{ secrets.TRAFIKLAB_REGIONAL_STATIC_KEY }}
           TRAFIKLAB_REGIONAL_RT_KEY: ${{ secrets.TRAFIKLAB_REGIONAL_RT_KEY }}
           RECHECK_SWEDEN: ${{ inputs.recheck_sweden }}
         run: python3 scripts/sweden.py
       - name: Check Ontario trip reports and dated international timetables
-        if: inputs.recheck_signals != true && inputs.recheck_sweden != true && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        if: inputs.recheck_boards != true && inputs.recheck_signals != true && inputs.recheck_sweden != true && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         env:
           METROLINX_API_KEY: ${{ secrets.METROLINX_API_KEY }}
           OC_TRANSPO_API_KEY: ${{ secrets.OC_TRANSPO_API_KEY }}
@@ -90,7 +105,7 @@ jobs:
           RECHECK: ${{ inputs.recheck_networks }}
         run: python3 scripts/networks.py
       - name: Save the validated network counts before the longer bus sample
-        if: inputs.recheck_signals != true && inputs.recheck_sweden != true && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        if: inputs.recheck_boards != true && inputs.recheck_signals != true && inputs.recheck_sweden != true && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
@@ -98,13 +113,13 @@ jobs:
           path: web/data/world/networks.json
           retention-days: 1
       - name: Monitor collection start
-        if: inputs.recheck_signals != true && inputs.recheck_networks != true && inputs.recheck_sweden != true && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+        if: inputs.recheck_boards != true && inputs.recheck_signals != true && inputs.recheck_networks != true && inputs.recheck_sweden != true && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
         env:
           HC: ${{ secrets.HEALTHCHECKS_PING_URL }}
         run: |
           if [ -n "$HC" ]; then curl -fsS --retry 2 --max-time 15 "$HC/start" >/dev/null || true; fi
       - name: Collect transit route snapshots and directories
-        if: inputs.recheck_signals != true && inputs.recheck_networks != true && inputs.recheck_sweden != true && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+        if: inputs.recheck_boards != true && inputs.recheck_signals != true && inputs.recheck_networks != true && inputs.recheck_sweden != true && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
         env:
           BODS_API_KEY: ${{ secrets.BODS_API_KEY }}
           MOBILITY_DATABASE_REFRESH_TOKEN: ${{ secrets.MOBILITY_DATABASE_REFRESH_TOKEN }}
@@ -117,7 +132,7 @@ jobs:
           STO_GTFS_RT_SECRET: ${{ secrets.STO_GTFS_RT_SECRET }}
         run: python3 scripts/world.py
       - name: Collect and preserve source receipts
-        if: inputs.recheck_signals != true && inputs.recheck_networks != true && inputs.recheck_sweden != true && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+        if: inputs.recheck_boards != true && inputs.recheck_signals != true && inputs.recheck_networks != true && inputs.recheck_sweden != true && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
         env:
           TRANSLINK_API_KEY: ${{ secrets.TRANSLINK_API_KEY }}
         run: python3 scripts/collect.py --samples 10 --interval 60
@@ -161,7 +176,7 @@ jobs:
         if: steps.save_receipts.outcome == 'success'
         run: python3 scripts/build.py
       - name: Monitor collection result
-        if: inputs.recheck_signals != true && always() && inputs.recheck_networks != true && inputs.recheck_sweden != true && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+        if: inputs.recheck_boards != true && inputs.recheck_signals != true && always() && inputs.recheck_networks != true && inputs.recheck_sweden != true && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
         env:
           HC: ${{ secrets.HEALTHCHECKS_PING_URL }}
           JOB_STATUS: ${{ job.status }}
@@ -225,4 +240,16 @@ jobs:
       - name: Flag failed position checks independently of Pages
         run: |
           echo "::error::Check the affected vehicle position source at https://coolcode.ca/transitreceipt/signals/ and the CoolCode API keys panel."
+          exit 1
+
+  boards-health:
+    needs: build
+    if: needs.build.outputs.boards_failed == 'true'
+    permissions: {}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Flag departure source failures independently of Pages
+        run: |
+          echo "::error::Check the Paris and Gothenburg departure sources and API keys panel at https://coolcode.ca/transitreceipt/boards/"
           exit 1

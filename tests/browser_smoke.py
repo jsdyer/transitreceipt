@@ -71,19 +71,90 @@ def check_facilities(page,base):
         assert page.url.endswith('?station=1071') and len(calls)==3
     page.unroute(api,facilities)
 
+def check_boards(page,base):
+    from datetime import datetime,timezone
+    now=datetime.now(timezone.utc).replace(microsecond=0)
+    at=now.strftime('%Y-%m-%dT%H:%M:%SZ')
+    epoch=int(now.timestamp())
+    sample=dict(issuedAt=at,checkedAt=at,rows=[
+        dict(line='M4',destination='Porte',scheduled=None,expected=epoch+30,realtime=True),
+        dict(line='B',destination='Central',scheduled=epoch+960,expected=epoch+1020,realtime=True),
+        dict(line='A',destination='Airport',scheduled=epoch+1900,expected=None,realtime=False)])
+    entry=dict(checkedAt=at,lastSuccessAt=at,status='ok',sample=sample)
+    pattern='**/data/world/boards.json'
+    page.route(pattern,lambda route:route.fulfill(json=dict(paris=entry,sweden=dict(entry,status='quota'))))
+    try:
+        for width in [320,1280]:
+            page.set_viewport_size({'width':width,'height':900})
+            page.goto(base+'boards/?city=paris')
+            page.locator('#board').wait_for()
+            assert page.inner_text('#coverage')=='2 of 3'
+            assert 'Estimate only' in page.inner_text('#rows')
+            page.select_option('#kind','paired')
+            assert page.locator('#rows li').count()==1 and 'later' in page.inner_text('#rows')
+            page.click('#clear')
+            page.click('#timeline button[data-slot="0"]')
+            assert page.locator('#rows li').count()==1
+            page.click('[data-city=sweden]')
+            assert 'last successful' in page.inner_text('#status')
+            page.fill('#query','airport')
+            assert page.locator('#rows li').count()==1 and 'Schedule only' in page.inner_text('#rows')
+            assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+            page.go_back()
+            assert page.inner_text('#station')=='Châtelet'
+    finally:
+        page.unroute(pattern)
+
+def check_swiss(page,base):
+    from datetime import datetime,timezone,timedelta
+    calls=[]
+    endpoint='https://coolcode-mobility-api.jeffdyer.workers.dev/swiss'
+    def serve(route):
+        calls.append(route.request.url)
+        headers={'Access-Control-Allow-Origin':'*'}
+        if len(calls)==2:
+            return route.fulfill(status=502,headers=headers,json=dict(error=dict(code='rejected')))
+        now=datetime.now(timezone.utc)
+        if len(calls)==3:
+            now-=timedelta(seconds=35)
+        at=now.isoformat(timespec='milliseconds').replace('+00:00','Z')
+        return route.fulfill(headers=headers,json=dict(fetchedAt=at,truncated=False,results=[
+            dict(issuedAt=at,updates=20,withStops=17,cancelled=1,edition='20261215')]))
+    page.route(endpoint,serve)
+    try:
+        for width in [320,1280]:
+            calls.clear()
+            page.set_viewport_size({'width':width,'height':900})
+            page.goto(base+'swiss/')
+            page.locator('#check:enabled').wait_for()
+            assert not calls
+            page.click('#check')
+            page.locator('#report').wait_for()
+            assert page.inner_text('#updates')=='20' and '85%' in page.inner_text('#stops-share')
+            page.select_option('#zone','UTC')
+            assert calls==[endpoint]
+            assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+            for label in ['rejected','expired']:
+                page.click('#check')
+                page.locator('#status.warn').filter(has_text=label).wait_for()
+                assert not page.is_visible('#report')
+    finally:
+        page.unroute(endpoint)
+
+
 def check_signals(page,base):
     import re
     at='2026-12-19T12:00:00Z'
     good=dict(status='ok',checkedAt=at,lastSuccessAt=at,
               sample=dict(checkedAt=at,issuedAt=at,total=10,located=9,timed=8,recent=6))
-    data=dict(auckland=good,prague=dict(good,status='rejected',checkedAt='2026-12-19T13:00:00Z'),
+    data=dict(auckland=good,saopaulo=good,prague=dict(good,status='rejected',checkedAt='2026-12-19T13:00:00Z'),
               washington=dict(status='quota',checkedAt=at,lastSuccessAt=None,sample=None),
               sydney=dict(good,sample=dict(good['sample'],total=0,located=0,timed=0,recent=0)))
     page.goto(base)
     expand(page,'more-tools')
     page.click('a[href="./signals/"]')
     page.wait_for_selector('#cities [data-city=prague]')
-    assert page.locator('#cities a').count()==4
+    assert page.locator('#cities a').count()==5
     pattern='**/signals/?city=auckland'
     def sample(route):
         html=(ROOT/'dist/signals/index.html').read_text()
@@ -99,6 +170,8 @@ def check_signals(page,base):
             assert '60%' in page.inner_text('#summary')
             page.select_option('#base','timed')
             assert '75%' in page.inner_text('#summary')
+            page.click('#cities a[data-city=saopaulo]')
+            assert 'São Paulo' in page.inner_text('#city-name')
             page.locator('#cities a[data-city=prague]').press('Enter')
             assert 'rejected' in page.inner_text('#status') and page.inner_text('#recent')=='6'
             assert page.url.endswith('city=prague')
@@ -708,6 +781,8 @@ def main():
                 browser=p.chromium.launch(executable_path=os.environ.get("CHROME_BIN"));page=browser.new_page(viewport={'width':1280,'height':900});errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
                 base=f'http://127.0.0.1:{server.server_port}/{slug}/'
                 check_facilities(page,base)
+                check_boards(page,base)
+                check_swiss(page,base)
                 check_signals(page,base)
                 check_networks(page,base)
                 check_sweden(page,base)

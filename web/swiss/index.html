@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Swiss trip updates · Transit Receipt</title>
+<meta name="description" content="Check Switzerland’s public transport feed. Compare trip updates with stop information and cancellations, and inspect the feed time and timetable edition.">
+<meta name="coolcode-tool" content="transitreceipt">
+<link rel="canonical" href="https://coolcode.ca/transitreceipt/swiss/">
+<link rel="icon" href="../ticket.svg">
+<link rel="stylesheet" href="./style.css">
+<script type="module" src="./app.mjs"></script>
+<script defer src="/assets/tool-metrics.js" referrerpolicy="no-referrer"></script>
+</head>
+<body data-tool-id="transitreceipt">
+<header>
+  <a href="../"><img src="../ticket.svg" width="36" height="36" alt="">Transit Receipt</a>
+  <a href="https://coolcode.ca/">CoolCode.ca</a>
+</header>
+<main>
+  <section class="crest" aria-labelledby="title">
+    <div class="words">
+      <p class="kicker">Switzerland · Public transport</p>
+      <h1 id="title">Swiss trip updates</h1>
+      <p>How many updates include details about stops? How many flag a cancellation?</p>
+    </div>
+    <svg viewBox="0 0 320 158" aria-hidden="true" fill="none">
+      <circle cx="228" cy="36" r="27" fill="#f5ae74"/>
+      <path fill="#73959b" d="M0 108 72 44l30 22L158 2l75 84 43-46 44 47v59H0Z"/>
+      <path fill="#fffdf5" d="M40 73 72 44l22 16-24-4-5 10-10-5Zm74-21 44-50 47 53-34-23-4 14-15-19-8 17-6-5Zm140 12 22-24 25 27-23-12-6 6-3-5Z"/>
+      <path fill="#33576a" d="M0 69 99 97l91-31 54 26 76-21v73H0Z"/>
+      <path fill="#fffdf5" d="M0 126h320v32h-24a27 27 0 0 0-54 0h-15a27 27 0 0 0-54 0h-15a27 27 0 0 0-54 0H89a27 27 0 0 0-54 0H0Z"/>
+      <path stroke="#183648" stroke-width="5" d="M0 124h320"/>
+      <path stroke="#183648" fill="#fffdf5" stroke-width="3" d="M24 120V90h219q15 0 33 18l10 12Z"/>
+      <path fill="#cb292a" d="M26 108h248l8 10H26Z"/>
+      <path fill="#183648" d="M236 94h11q10 1 21 12h-32Z"/>
+      <path stroke="#183648" stroke-width="9" stroke-dasharray="15 5" d="M34 100h184"/>
+      <path stroke="#183648" stroke-width="4" d="M105 90v31m90-31v31m-47-31-15-9 9-6h15"/>
+    </svg>
+  </section>
+  <div class="control">
+    <button id="check" type="button" disabled>Check Swiss feed</button>
+    <label>Time zone
+      <select id="zone">
+        <option value="Europe/Zurich">Switzerland</option>
+        <option value="UTC">UTC</option>
+      </select>
+    </label>
+  </div>
+  <noscript>Enable JavaScript to check the feed.</noscript>
+  <p id="status" role="status">One check shows a snapshot for up to 30 seconds. Refresh manually to check again.</p>
+  <section id="report" aria-labelledby="heading" hidden>
+    <div class="total">
+      <h2 id="heading">Trip update messages</h2>
+      <strong id="updates"></strong>
+    </div>
+    <div class="metric">
+      <div><span>With stop details</span><strong id="withStops"></strong><span id="stops-share"></span></div>
+      <div class="track" aria-hidden="true"><div id="stops-bar"></div></div>
+    </div>
+    <div class="metric">
+      <div><span>Marked cancelled</span><strong id="cancelled"></strong><span id="cancelled-share"></span></div>
+      <div class="track" aria-hidden="true"><div id="cancelled-bar"></div></div>
+    </div>
+    <p id="note"></p>
+    <dl>
+      <div><dt>Feed issued</dt><dd id="issued"></dd></div>
+      <div><dt>Checked by CoolCode</dt><dd id="fetched"></dd></div>
+      <div><dt>Feed age at check</dt><dd id="age"></dd></div>
+      <div><dt>Timetable edition</dt><dd id="edition"></dd></div>
+    </dl>
+  </section>
+  <section class="guide" aria-labelledby="guide">
+    <h2 id="guide">What does one update mean?</h2>
+    <p>A single message can describe a delay at several stops, a route change or a cancellation. Each message counts once. Trips without an update can be missing from the feed, so these figures cannot tell you the percentage of all services cancelled.</p>
+    <p>The Swiss feed omits vehicle locations. We show the timetable edition supplied by the feed, when available, without matching individual trips to a schedule.</p>
+  </section>
+  <footer>
+    <p>Analysis by CoolCode using <a href="https://opentransportdata.swiss/en/cookbook/realtime-prediction-cookbook/gtfs-rt/">opentransportdata.swiss · GTFS Realtime trip updates</a>.</p>
+    <p>Only the check button contacts CoolCode’s lookup service for this feed. Everyone requests the same national data. Results can be shared for up to 30 seconds. Your time zone choice stays in this tab.</p>
+    <p><a href="../signals/">Compare GPS reports elsewhere</a> · <a href="../">All transit tools</a></p>
+  </footer>
+</main>
+</body>
+</html>

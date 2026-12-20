@@ -96,6 +96,9 @@ class BuildTests(unittest.TestCase):
         self.assertTrue({'TRAFIKLAB_REGIONAL_STATIC_KEY','TRAFIKLAB_REGIONAL_RT_KEY',
                          'TRAFIKLAB_KODA_KEY','OC_TRANSPO_API_KEY','METROLINX_API_KEY','SF511_API_KEY'}<=set(names))
         self.assertTrue({'AT_NZ_API_KEY','GOLEMIO_API_TOKEN','WMATA_API_KEY','TFNSW_API_KEY'} <= set(names))
+        self.assertTrue({'SPTRANS_API_TOKEN','TRAFIKLAB_REALTIME_API_KEY','IDFM_PRIM_API_KEY'}<=set(names))
+        self.assertIn('/boards/',sitemap)
+        self.assertIn('/swiss/',sitemap)
         self.assertIn('/signals/', sitemap)
         self.assertFalse((self.root / 'dist/data/world/signals.json').exists())
         self.assertIn('"auckland":', (self.root / 'dist/signals/index.html').read_text())
