@@ -1,54 +1,54 @@
 {
   "auckland": {
-    "checkedAt": "2026-12-20T08:00:21Z",
-    "lastSuccessAt": "2026-12-20T08:00:21Z",
+    "checkedAt": "2026-12-20T08:51:46Z",
+    "lastSuccessAt": "2026-12-20T08:51:46Z",
     "status": "ok",
     "sample": {
-      "checkedAt": "2026-12-20T08:00:21Z",
-      "issuedAt": "2026-12-20T08:00:22Z",
-      "total": 1180,
-      "located": 1180,
-      "timed": 1180,
-      "recent": 1107
+      "checkedAt": "2026-12-20T08:51:46Z",
+      "issuedAt": "2026-12-20T08:51:47Z",
+      "total": 1119,
+      "located": 1119,
+      "timed": 1119,
+      "recent": 1056
     }
   },
   "prague": {
-    "checkedAt": "2026-12-20T08:00:21Z",
-    "lastSuccessAt": "2026-12-20T08:00:21Z",
+    "checkedAt": "2026-12-20T08:51:46Z",
+    "lastSuccessAt": "2026-12-20T08:51:46Z",
     "status": "ok",
     "sample": {
-      "checkedAt": "2026-12-20T08:00:21Z",
-      "issuedAt": "2026-12-20T08:00:20Z",
-      "total": 1212,
-      "located": 1212,
-      "timed": 1212,
-      "recent": 1131
+      "checkedAt": "2026-12-20T08:51:46Z",
+      "issuedAt": "2026-12-20T08:51:44Z",
+      "total": 1248,
+      "located": 1248,
+      "timed": 1248,
+      "recent": 1181
     }
   },
   "washington": {
-    "checkedAt": "2026-12-20T08:00:21Z",
-    "lastSuccessAt": "2026-12-20T08:00:21Z",
+    "checkedAt": "2026-12-20T08:51:46Z",
+    "lastSuccessAt": "2026-12-20T08:51:46Z",
     "status": "ok",
     "sample": {
-      "checkedAt": "2026-12-20T08:00:21Z",
-      "issuedAt": "2026-12-20T08:00:18Z",
-      "total": 197,
-      "located": 197,
-      "timed": 197,
-      "recent": 182
+      "checkedAt": "2026-12-20T08:51:46Z",
+      "issuedAt": "2026-12-20T08:51:43Z",
+      "total": 146,
+      "located": 146,
+      "timed": 146,
+      "recent": 135
     }
   },
   "sydney": {
-    "checkedAt": "2026-12-20T08:00:21Z",
-    "lastSuccessAt": "2026-12-20T08:00:21Z",
+    "checkedAt": "2026-12-20T08:51:46Z",
+    "lastSuccessAt": "2026-12-20T08:51:46Z",
     "status": "ok",
     "sample": {
-      "checkedAt": "2026-12-20T08:00:21Z",
-      "issuedAt": "2026-12-20T08:00:22Z",
-      "total": 913,
-      "located": 912,
-      "timed": 912,
-      "recent": 912
+      "checkedAt": "2026-12-20T08:51:46Z",
+      "issuedAt": "2026-12-20T08:51:42Z",
+      "total": 753,
+      "located": 753,
+      "timed": 753,
+      "recent": 753
     }
   }
 }
