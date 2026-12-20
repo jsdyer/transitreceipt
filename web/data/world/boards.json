@@ -1,125 +1,146 @@
 {
   "paris": {
-    "checkedAt": "2026-12-20T11:02:50Z",
-    "lastSuccessAt": "2026-12-20T11:02:50Z",
+    "checkedAt": "2026-12-20T11:55:52Z",
+    "lastSuccessAt": "2026-12-20T11:55:52Z",
     "status": "ok",
     "sample": {
-      "checkedAt": "2026-12-20T11:02:50Z",
-      "issuedAt": "2026-12-20T11:02:50Z",
+      "checkedAt": "2026-12-20T11:55:52Z",
+      "issuedAt": "2026-12-20T11:55:52Z",
       "rows": [
         {
           "line": "M4",
           "destination": "Porte de Clignancourt",
           "scheduled": null,
-          "expected": 1797764871,
+          "expected": 1797767912,
           "realtime": true
         },
         {
           "line": "M4",
           "destination": "Porte de Clignancourt",
           "scheduled": null,
-          "expected": 1797765119,
+          "expected": 1797768141,
           "realtime": true
         },
         {
           "line": "M4",
           "destination": "Porte de Clignancourt",
           "scheduled": null,
-          "expected": 1797765330,
+          "expected": 1797768332,
+          "realtime": true
+        },
+        {
+          "line": "M4",
+          "destination": "Porte de Clignancourt",
+          "scheduled": null,
+          "expected": 1797768632,
           "realtime": true
         }
       ]
     }
   },
   "sweden": {
-    "checkedAt": "2026-12-20T11:02:50Z",
-    "lastSuccessAt": "2026-12-20T11:02:50Z",
+    "checkedAt": "2026-12-20T11:55:52Z",
+    "lastSuccessAt": "2026-12-20T11:55:52Z",
     "status": "ok",
     "sample": {
-      "checkedAt": "2026-12-20T11:02:50Z",
-      "issuedAt": "2026-12-20T11:02:08Z",
+      "checkedAt": "2026-12-20T11:55:52Z",
+      "issuedAt": "2026-12-20T11:55:12Z",
       "rows": [
         {
-          "line": "331",
-          "destination": "Kalmar Central",
-          "scheduled": 1797764640,
+          "line": "13153",
+          "destination": "Varbergs central",
+          "scheduled": 1797768600,
           "expected": null,
           "realtime": false
         },
         {
-          "line": "920",
-          "destination": "Oslo S",
-          "scheduled": 1797764880,
-          "expected": null,
-          "realtime": false
-        },
-        {
-          "line": "434",
+          "line": "436",
           "destination": "Stockholm Central",
-          "scheduled": 1797765060,
+          "scheduled": 1797768660,
           "expected": null,
           "realtime": false
         },
         {
-          "line": "3049",
+          "line": "3964",
+          "destination": "Karlstad Central",
+          "scheduled": 1797768780,
+          "expected": null,
+          "realtime": false
+        },
+        {
+          "line": "71",
+          "destination": "Karlstad",
+          "scheduled": 1797768780,
+          "expected": null,
+          "realtime": false
+        },
+        {
+          "line": "3053",
           "destination": "Kungsbacka",
-          "scheduled": 1797765300,
+          "scheduled": 1797768900,
           "expected": null,
           "realtime": false
         },
         {
-          "line": "3548",
+          "line": "3552",
           "destination": "Alingsås",
-          "scheduled": 1797765360,
+          "scheduled": 1797768960,
           "expected": null,
           "realtime": false
         },
         {
-          "line": "13696",
+          "line": "13600",
           "destination": "Älvängen",
-          "scheduled": 1797765600,
+          "scheduled": 1797769200,
           "expected": null,
           "realtime": false
         },
         {
-          "line": "MTRX",
-          "destination": "Stockholm C",
-          "scheduled": 1797765840,
-          "expected": null,
-          "realtime": false
-        },
-        {
-          "line": "178",
+          "line": "180",
           "destination": "Stockholm Central",
-          "scheduled": 1797766140,
+          "scheduled": 1797769740,
           "expected": null,
           "realtime": false
         },
         {
-          "line": "3550",
+          "line": "13754",
+          "destination": "Strömstad",
+          "scheduled": 1797769920,
+          "expected": null,
+          "realtime": false
+        },
+        {
+          "line": "487",
+          "destination": "Malmö Central",
+          "scheduled": 1797770340,
+          "expected": null,
+          "realtime": false
+        },
+        {
+          "line": "3554",
           "destination": "Floda",
-          "scheduled": 1797766740,
+          "scheduled": 1797770340,
           "expected": null,
           "realtime": false
         },
         {
-          "line": "17352",
+          "line": "17356",
           "destination": "Vänersborg central",
-          "scheduled": 1797766860,
+          "scheduled": 1797770460,
           "expected": null,
           "realtime": false
         },
         {
-          "line": "3051",
+          "line": "3055",
           "destination": "Kungsbacka",
-          "scheduled": 1797767100,
+          "scheduled": 1797770700,
           "expected": null,
           "realtime": false
         },
         {
           "line": "804",
           "destination": "Østerport",
-          "scheduled": 1797767700,
+          "scheduled": 1797771300,
           "expected": null,
           "realtime": false
         }
