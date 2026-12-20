@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vehicle position reports in four networks · Transit Receipt</title>
+<meta name="description" content="Compare how many vehicle position reports were recent in snapshots from Auckland, Prague, Washington, DC and New South Wales. Inspect counts and local feed times.">
+<meta name="coolcode-tool" content="transitreceipt">
+<link rel="canonical" href="https://coolcode.ca/transitreceipt/signals/">
+<link rel="icon" href="../ticket.svg">
+<link rel="stylesheet" href="../gaps/style.css">
+<link rel="stylesheet" href="./style.css">
+<script id="signals-data" type="application/json">{}</script>
+<script type="module" src="./app.mjs"></script>
+<script defer src="/assets/tool-metrics.js" referrerpolicy="no-referrer"></script>
+</head>
+<body data-tool-id="transitreceipt">
+<header>
+  <a href="../"><img src="../ticket.svg" width="36" height="36" alt="">Transit Receipt</a>
+  <a href="https://coolcode.ca/">CoolCode.ca</a>
+</header>
+<main>
+  <section class="intro" aria-labelledby="title">
+    <svg viewBox="0 0 136 106" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M6 94h69l35-35V18M6 72h58l24-24V18" opacity=".45"/>
+      <circle cx="18" cy="94" r="6" fill="#103553"/><circle cx="110" cy="28" r="6" fill="#103553"/>
+      <path d="M16 36a23 23 0 1 1 46 0q0 16-23 40Q16 52 16 36Z" fill="#103553"/>
+      <circle cx="39" cy="36" r="8"/>
+      <g stroke="#ffda86"><circle cx="102" cy="73" r="29" fill="#103553"/><path d="M102 56v17l13 7"/></g>
+    </svg>
+    <div class="eyebrow">Vehicle positions · Hourly snapshots</div>
+    <h1 id="title">How recent were the reports?</h1>
+    <p>See how many positions were at most five minutes old when each feed was issued. For live arrivals, check the local operator.</p>
+  </section>
+  <noscript>Enable JavaScript to compare the saved reports.</noscript>
+  <section class="comparison" aria-label="Compare recent positions">
+    <label for="base">Count recent positions as a share of</label>
+    <select id="base">
+      <option value="all">All reports</option>
+      <option value="timed">Timed positions only</option>
+    </select>
+    <nav id="cities" aria-label="Choose a network to inspect"></nav>
+    <p class="hint">Choose a network for its counts. Each snapshot uses local time. A dash means the share cannot be calculated.</p>
+  </section>
+
+  <article aria-live="polite" aria-labelledby="city-name">
+    <h2 id="city-name">Reading saved counts…</h2>
+    <p id="status"></p>
+    <div id="stages" hidden>
+      <p id="summary"></p>
+      <dl>
+        <div><dt>All reports</dt><dd id="total"></dd></div>
+        <div><dt>With coordinates</dt><dd id="located"></dd></div>
+        <div><dt>Also timed</dt><dd id="timed"></dd></div>
+        <div><dt>Recent</dt><dd id="recent"></dd></div>
+      </dl>
+      <p id="excluded"></p>
+      <div class="times"><span id="issued"></span><span id="collected"></span></div>
+    </div>
+    <a id="source"></a>
+  </article>
+  <details>
+    <summary>How the five-minute window works</summary>
+    <p>Each step keeps a subset of the previous count. CoolCode drops invalid coordinates and the common placeholder (0, 0) when counting usable positions. A timed position also needs a measurement time no more than one minute ahead of the feed time. This allowance accounts for differences between clocks. A timed position is recent if it was measured no earlier than five minutes before the feed was issued.</p>
+    <p>Switch to timed positions to exclude reports without usable coordinates or a timestamp from the denominator. Different networks cover different areas, modes and hours. A low share can reflect how the feed works. It cannot tell you how many vehicles were in service or whether a trip was on time.</p>
+    <p>Checks run roughly hourly. CoolCode rejects feeds missing an issue time, issued more than 20 minutes before collection or dated more than two minutes ahead. These counts can be incomplete or out of date. Check the operator’s own service information before travelling.</p>
+  </details>
+  <details>
+    <summary>Sources, credits and privacy</summary>
+    <p>CoolCode calculates these counts from vehicle position feeds. The agencies do not endorse this comparison. Accuracy and timeliness are not guaranteed.</p>
+    <p>Contains data from <a href="https://at.govt.nz/about-us/at-data-sources/">Auckland Transport</a> and <a href="https://opendata.transport.nsw.gov.au/datalicence">Transport for NSW</a> under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, aggregated into counts and percentages.</p>
+    <p>Other sources include <a href="https://api.golemio.cz/pid/docs/openapi/">Operátor ICT, a.s. · Golemio PID</a> and the <a href="https://developer.wmata.com/">Washington Metropolitan Area Transit Authority</a>.</p>
+    <p>CoolCode saves counts and dates. Your browser calculates the percentages. The selected network appears in the page URL. No location is requested and your choices are never sent to the transit agencies. Following a source link opens that provider’s site.</p>
+  </details>
+  <footer><a href="../networks/">Compare GO Transit and Ottawa trip reports</a> · <a href="../">Transit Receipt</a></footer>
+</main>
+</body>
+</html>

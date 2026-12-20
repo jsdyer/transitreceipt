@@ -71,6 +71,49 @@ def check_facilities(page,base):
         assert page.url.endswith('?station=1071') and len(calls)==3
     page.unroute(api,facilities)
 
+def check_signals(page,base):
+    import re
+    at='2026-12-19T12:00:00Z'
+    good=dict(status='ok',checkedAt=at,lastSuccessAt=at,
+              sample=dict(checkedAt=at,issuedAt=at,total=10,located=9,timed=8,recent=6))
+    data=dict(auckland=good,prague=dict(good,status='rejected',checkedAt='2026-12-19T13:00:00Z'),
+              washington=dict(status='quota',checkedAt=at,lastSuccessAt=None,sample=None),
+              sydney=dict(good,sample=dict(good['sample'],total=0,located=0,timed=0,recent=0)))
+    page.goto(base)
+    expand(page,'more-tools')
+    page.click('a[href="./signals/"]')
+    page.wait_for_selector('#cities [data-city=prague]')
+    assert page.locator('#cities a').count()==4
+    pattern='**/signals/?city=auckland'
+    def sample(route):
+        html=(ROOT/'dist/signals/index.html').read_text()
+        html=re.sub(r'(<script id="signals-data" type="application/json">).*?(</script>)',
+                    lambda m:m[1]+json.dumps(data)+m[2],html,flags=re.S)
+        route.fulfill(status=200,content_type='text/html',body=html)
+    page.route(pattern,sample)
+    try:
+        for width in [320,1280]:
+            page.set_viewport_size({'width':width,'height':900})
+            page.goto(base+'signals/?city=auckland')
+            page.wait_for_selector('#cities [data-city=auckland]')
+            assert '60%' in page.inner_text('#summary')
+            page.select_option('#base','timed')
+            assert '75%' in page.inner_text('#summary')
+            page.locator('#cities a[data-city=prague]').press('Enter')
+            assert 'rejected' in page.inner_text('#status') and page.inner_text('#recent')=='6'
+            assert page.url.endswith('city=prague')
+            assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+            page.click('#cities a[data-city=washington]')
+            assert not page.is_visible('#stages') and 'limit' in page.inner_text('#status')
+            page.click('#cities a[data-city=sydney]')
+            assert 'no position reports' in page.inner_text('#summary')
+            page.go_back()
+            assert 'limit' in page.inner_text('#status')
+            assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+    finally:
+        page.unroute(pattern,sample)
+
+
 def check_sweden(page,base):
     from datetime import datetime
     at='2026-12-19T12:00:00Z'
@@ -659,6 +702,7 @@ def main():
                 browser=p.chromium.launch(executable_path=os.environ.get("CHROME_BIN"));page=browser.new_page(viewport={'width':1280,'height':900});errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
                 base=f'http://127.0.0.1:{server.server_port}/{slug}/'
                 check_facilities(page,base)
+                check_signals(page,base)
                 check_networks(page,base)
                 check_sweden(page,base)
                 check_forecasts(page,base)

@@ -48,7 +48,7 @@ def build_feeds(root, stage):
     body = f'''<p>Search {len(data['records'])} Canadian feed catalogue entries from MobilityData, including historical and inactive entries. The search initially shows the entries marked active.</p><p>Catalogue metadata is CC0. Underlying feeds have their own terms and may require a key. Retrieved {escape(data['retrieved'])}.</p><label for="feed-query">Agency, community or feed type <input id="feed-query" type="search" value="Halifax Transit"></label><label><input id="feed-all" type="checkbox"> Include inactive and deprecated entries</label><p id="feed-status" role="status">Loading the catalogue…</p><ul id="feed-results"></ul><h2>Browse active providers</h2><ul>{''.join(links)}</ul><p><a href="{escape(data['source'], quote=True)}">MobilityData catalogue and licence</a></p><script type="module" src="../feeds.mjs"></script>'''
     (directory / 'index.html').write_text(page('Canadian transit data feeds', BASE + 'feeds/', body, '../'), encoding='utf-8')
     sitemap = ET.Element('urlset', xmlns='http://www.sitemaps.org/schemas/sitemap/0.9')
-    for url in [BASE, BASE + 'feeds/', BASE + 'development-charges/', BASE + 'gaps/', BASE + 'networks/', BASE + 'facilities/', BASE + 'sweden/', BASE + 'forecasts/'] + routes + stop_pages(stage):
+    for url in [BASE, BASE + 'feeds/', BASE + 'development-charges/', BASE + 'gaps/', BASE + 'networks/', BASE + 'facilities/', BASE + 'sweden/', BASE + 'forecasts/', BASE + 'signals/'] + routes + stop_pages(stage):
         ET.SubElement(ET.SubElement(sitemap, 'url'), 'loc').text = url
     ET.ElementTree(sitemap).write(Path(stage) / 'sitemap.xml', encoding='utf-8', xml_declaration=True)
 

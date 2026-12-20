@@ -17,7 +17,25 @@ In More transit tools, compare trip IDs in saved GO Transit or OC Transpo report
 Open German station lifts and escalators. Select Berlin Hauptbahnhof and check status, then filter for lifts. Search for Gleis to find entries that mention a track. A lift with unknown status needs confirmation.
 In Uppsala, Sweden, choose a UL route. Compare each saved departure forecast with the scheduled time at that stop. Select a bar to see which trips account for the biggest differences. These are predictions. Check Gotland separately for a historical timetable comparison.
 In Forecast vs schedule, compare Portland arrivals or departures in Helsinki and Stockholm. Sort by largest difference, select Earlier or Later and save the filtered trips as a CSV.
+In GPS report age, select Auckland, Prague, Washington or New South Wales. Switch from all reports to timed positions to see how missing coordinates and measurement times affect the share from the last five minutes.
 <!-- /coolcode:guide -->
+
+## Vehicle position report age
+
+[Compare the four networks](https://coolcode.ca/transitreceipt/signals/). Each check counts GTFS Realtime position reports in a single full feed. It keeps only check and issue times, status and derived counts. No vehicle identifiers, coordinates, raw feeds or travel histories are saved by this comparison. The build embeds the counts in this page and adds check results to the shared health report.
+
+| Feed | GitHub Actions secret | Coverage |
+|---|---|---|
+| [Auckland Transport](https://at.govt.nz/about-us/at-data-sources/) | `AT_NZ_API_KEY` | [Realtime](https://dev-portal.at.govt.nz/realtime-api) vehicle locations across transport modes |
+| [Golemio PID](https://api.golemio.cz/pid/docs/openapi/) | `GOLEMIO_API_TOKEN` | Prague Integrated Transport, Operátor ICT, a.s. |
+| [WMATA](https://developer.wmata.com/license) | `WMATA_API_KEY` | Washington, DC area Metrobus |
+| [Transport for NSW](https://opendata.transport.nsw.gov.au/datalicence) | `TFNSW_API_KEY` | NSW buses, displayed in Sydney time |
+
+Auckland Transport and Transport for NSW data are used under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). CoolCode calculates the counts and shares. Results are independent and may be delayed or incomplete. The providers do not endorse them. Washington data is used solely within the application.
+
+The hourly workflow sends the four raw secrets as headers to their respective providers. Under **Actions → Receipts → Run workflow**, choose the position-only check to retry without starting the longer collection. Initial publication checks new feeds. A later routine code push uses the saved results. A successful check confirms a usable response to a request with the key included. Prague also offers public access, so this alone cannot prove token validity. A failed check preserves the last successful sample and flags the provider for review. A complete, empty feed is reported as zero and has no percentage.
+
+A usable feed has a header time between 20 minutes before and two minutes after collection. Count entries with coordinates in range other than (0, 0), then those with a positive measurement time no more than a minute ahead of the feed. Recent means measured from 300 seconds before the feed time through 60 seconds after it to allow clock differences. Divide this count by all reports or just timed positions. For example, six recent readings among ten reports with eight timed positions yield 60% or 75%. These are report counts. They cannot establish fleet size or on-time service.
 
 ## Forecast vs schedule
 

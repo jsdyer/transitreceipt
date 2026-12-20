@@ -165,6 +165,7 @@ def build(root=ROOT):
     with tempfile.TemporaryDirectory(prefix="coolcode-tool-") as temporary:
         stage = Path(temporary) / "site"
         shutil.copytree(web, stage)
+        from signals import embed as signal_health
         from networks import health
         from sweden import health as sweden_health
         from forecasts import health as forecast_health
@@ -173,7 +174,7 @@ def build(root=ROOT):
         (stage / 'api-health.json').write_text(json.dumps(
             health(json.loads(networks.read_bytes()) if networks.exists() else None) +
             sweden_health(json.loads(sweden.read_bytes()) if sweden.exists() else None) +
-            forecast_health(stage / 'data/world'))+'\n')
+            forecast_health(stage / 'data/world') + signal_health(stage))+'\n')
         index = stage / "index.html"
         page = index.read_text(encoding="utf-8")
         for token, key in {"TITLE": "title", "DESCRIPTION": "description", "TOOL_ID": "id", "SOURCE_URL": "source"}.items():
