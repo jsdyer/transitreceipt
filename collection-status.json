@@ -1,25 +1,25 @@
 {
-  "checked_at": "2026-12-21T03:11:23Z",
+  "checked_at": "2026-12-21T04:03:13Z",
   "providers": [
     {
       "name": "TransLink \u00b7 Metro Vancouver",
       "status": "collected",
       "gps": {
-        "start": 1797822129,
-        "end": 1797822679,
-        "eligible": 677,
-        "matched": 528
+        "start": 1797825227,
+        "end": 1797825783,
+        "eligible": 626,
+        "matched": 494
       }
     },
     {
       "name": "Halifax",
       "status": "collected",
       "sample": {
-        "vehicle_reports": 571,
-        "with_stop": 571,
-        "monitored_stop": 29,
-        "identifiable_fresh": 29,
-        "encounters": 0
+        "vehicle_reports": 373,
+        "with_stop": 373,
+        "monitored_stop": 42,
+        "identifiable_fresh": 42,
+        "encounters": 2
       }
     }
   ]
