@@ -80,15 +80,6 @@
   .rider,.archive-tools:not([open]),.next-questions,.also { max-width:1100px }
   #original { padding-top:25px }
   .rider h1 { font-size:2.4rem; margin-block:7px 16px }
-  #departures:has(#di-times) { display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); gap:16px }
-  #departures:has(#di-times) .pickers,#departures:has(#di-times) .after-card { grid-column:1/-1; margin:0 }
-  #departures:has(#di-times) #departure-insights { display:contents }
-  #departures:has(#di-times) #di-routes { grid-column:1; grid-row:3 }
-  #departures:has(#di-times) #di-history { grid-column:2; grid-row:3 }
-  #departures:has(#di-times) .answer-card { display:flex; flex-direction:column; justify-content:center; padding:24px }
-  #departures:has(#di-times) .answer-card h2 { font-size:1.84rem }
-  #breakdown { margin:16px 0 0 }
-  #coverage-note { margin-top:15px; padding-top:10px }
   #bus-guide { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.12fr); align-items:start; column-gap:16px }
   #bus-guide>* { grid-column:1/-1 }
   #bus-guide .answer-card { padding:22px; margin-bottom:0 }

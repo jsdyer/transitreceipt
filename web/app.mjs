@@ -1,4 +1,4 @@
-import {start,stopCity,showTrip,savedAnswer,archiveHash,exact} from './rider.mjs?v=express1';
+import {start,stopCity,showTrip,savedAnswer,archiveHash,exact} from './rider.mjs?v=express2';
 import {showErrors} from './errors.mjs';
 import {offerReceipt} from './connection.mjs';
 import {applies} from './alerts.mjs';

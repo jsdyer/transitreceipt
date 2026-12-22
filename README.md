@@ -21,6 +21,16 @@ In GPS report age, select São Paulo, Auckland, Prague, Washington or New South 
 Compare Paris Châtelet with Göteborg Centralstation. Filter departures by whether they have an estimate or only a timetable. A gap requires both times. Check the Swiss feed on demand to see how many trip updates include stop information.
 <!-- /coolcode:guide -->
 
+## Compare departures
+
+[Try a weekday morning comparison in Winnipeg](https://coolcode.ca/transitreceipt/?city=winnipeg&month=2026-10&route=22&against=BLUE&days=0&slot=1). The main receipt covers the whole selected month. The side-by-side view filters both routes by day group and local time. For an all-routes receipt, the initial comparison is the route with the most recorded departures that month. For an individual route, the initial comparison is all routes, including the selected one. Each recorded stop departure counts separately. A blank rate means the selected period has no records.
+
+In Edmonton, choose another published month. Edmonton reports a citywide rate, so the CSV leaves the counts blank. **Copy link** saves the current comparison in the URL. The optional `against` parameter is a route code or an Edmonton month. For Winnipeg, `days` selects Monday through Friday (`0`) or Saturday and Sunday (`1`). The `slot` values from `0` to `4` start at midnight, 6 am, 10 am, 3 pm and 7 pm. Omitting either filter includes all days or all hours.
+
+In Vancouver, Halifax and Laval, use the example buttons below the search box to look up a route or stop. **Copy timetable link** shares the selected service. **More transit tools** filters the directory locally as you type.
+
+Each city loads its own transit illustration. The artwork and the DM Sans, Space Grotesk and IBM Plex Mono fonts load locally. The font licences are in `web/fonts/`.
+
 ## Departure evidence
 
 [Compare Paris and Gothenburg](https://coolcode.ca/transitreceipt/boards/). The hourly sample covers at most the first 80 qualifying departures in the next hour at each selected location. Watch for the original issue time in each city's local time zone. A departure with no scheduled time cannot show a difference. Cancelled trips are excluded. These saved examples are educational and cannot confirm actual travel or passenger counts.

@@ -1,3 +1,5 @@
+import {routeLabel} from './ticket-model.mjs';
+import {mountTicket,stopExamples,toolFinder} from './ticket.mjs';
 import {availableMonths,departureResult,estimatedGap,reportMeaning} from './rider-model.mjs';
 import {byTime,times,baseline,series} from './departure-model.mjs';
 import {renderInsights} from './departure-insights.mjs';
@@ -55,10 +57,12 @@ export async function loadDepartures(){
   set(period,shared.get('month'));
   $('line-field').hidden=!isWin;
   const row=()=>months[period.selectedIndex];
+  const ticket=mountTicket({months,city,shared,share});
   function render(){
     const selected=row(),route=line.value,v=departureResult(selected,city,route);
-    const current=month(selected.month),label=name+(route?' · Route '+route:'')+' · '+current;
+    const current=month(selected.month),label=(isWin?(route?'Route '+route:'All routes'):'Citywide')+' · '+current;
     write('result-label',label);
+    ticket.show(selected,route,v?.rate);
     $('window-rule').hidden=$('rule-example').hidden=!isWin||!v;
     splitBar(v?.split);
     $('compare-more').hidden=!selected.win?.total||!Number.isFinite(selected.edmonton);
@@ -103,7 +107,7 @@ export async function loadDepartures(){
   function routes(preferred){
     if(isWin){
       const items=Object.entries(row().winnipeg.routes).sort(([a],[b])=>a.localeCompare(b,'en',{numeric:true}));
-      line.replaceChildren(new Option('All routes',''),...items.map(([code,[label]])=>new Option(code+(label?' · '+label:''),code)));
+      line.replaceChildren(new Option('All routes',''),...items.map(([code,[label]])=>new Option(routeLabel(code,label),code)));
       if(preferred&&!Object.hasOwn(row().winnipeg.routes,preferred)){
         line.add(new Option('Route '+preferred+' · no records',preferred));
       }
@@ -114,6 +118,7 @@ export async function loadDepartures(){
   function share(){
     const query=new URLSearchParams({city,month:period.value});
     if(line.value)query.set('route',line.value);
+    ticket.addParams(query);
     history.replaceState(null,'','?'+query);
   }
   period.onchange=()=>{routes(line.value);share();};
@@ -169,6 +174,7 @@ export function showTrip({r,point,observation,zone,stop,route,history}){
 }
 
 export function start(){
+  toolFinder();
   const currentPlace=document.querySelector('[data-place="'+city+'"]');
   currentPlace.setAttribute('aria-current','page');
   write('bus-destination',currentPlace.textContent.toUpperCase());
@@ -181,6 +187,7 @@ export function start(){
     return;
   }
   const laval=city==='laval';
+  write('signal-kind','Bus schedules');
   write('question',laval?'Laval bus times and alerts':exact?'Was this bus on time?':'Bus schedules and on-time history');
   $('rider-status').hidden=true;
   $('local-stops').hidden=false;
@@ -193,17 +200,16 @@ export function start(){
     $('laval-intro').hidden=false;
     $('bus-guide').classList.add('stl');
     $('open-alerts').parentElement.hidden=true;
-    $('bus-search').placeholder='Try 151, Cartier or #40151';
     $('route-links').querySelector('a[href="#sample-brief"]').textContent='Saved estimates, GPS and alerts';
     $('sample-brief').setAttribute('aria-label','STL sample for the selected stop');
   }
   if(city==='halifax'){
     if($('halifax-gaps')) $('halifax-gaps').hidden=false;
-    $('bus-search').placeholder='Try 1, Mumford or #6107';
     $('route-links').querySelector('a[href="#sample-brief"]').textContent='Estimates and GPS';
     $('sample-brief').setAttribute('aria-label','Halifax sample for the selected stop');
   }
   if(exact&&!laval)savedAnswer('Checking this trip…','');
+  stopExamples(city);
   mountBoard({city,initial}).catch(()=>{
     write('board-status','The timetable is unavailable. Check the agency’s site for departures.');
   });

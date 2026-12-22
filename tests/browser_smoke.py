@@ -429,6 +429,24 @@ def check_rider(page,base):
         page.wait_for_selector('#headline')
         assert page.input_value('#line')=='22'
         assert page.is_visible('#breakdown') and '76.5%' in page.inner_text('#headline')
+        page.select_option('#versus','BLUE')
+        page.select_option('#commute-days','0')
+        page.select_option('#commute-time','1')
+        assert 'against=BLUE' in page.url and 'days=0' in page.url and 'slot=1' in page.url
+        with page.expect_download() as saved:
+            page.click('#save-result')
+        csv=saved.value.path().read_text()
+        assert '"Route BLUE","Mon-Fri","06:00–09:59"' in csv and '"Route 22"' in csv
+        page.reload()
+        page.wait_for_selector('#side-results .pair-row')
+        assert page.input_value('#versus')=='BLUE' and page.input_value('#commute-days')=='0'
+        assert page.input_value('#commute-time')=='1'
+        assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+        expand(page,'more-tools')
+        page.fill('#tool-filter','GPS')
+        assert page.locator('#world-tabs a:visible').count()==1
+        page.press('#tool-filter','Escape')
+        page.wait_for_selector('#tool-filter',state='hidden')
         menu(page,'compare')
         page.wait_for_selector('#cp-cards article')
         menu(page,'receipts')
@@ -437,6 +455,9 @@ def check_rider(page,base):
         page.wait_for_selector('#headline')
         page.select_option('#period','2026-10')
         assert '84.4%' in page.inner_text('#headline')
+        assert not page.is_visible('#commute-days')
+        page.select_option('#versus','2026-08')
+        assert 'against=2026-08' in page.url and '84.4%' in page.inner_text('#side-results')
         assert page.text_content('#bus-destination') == 'EDMONTON'
         assert not page.is_visible('#window-rule')
         assert not page.is_visible('#line') and not page.is_visible('#breakdown')
@@ -452,6 +473,9 @@ def check_rider(page,base):
         assert page.is_visible('#sample-brief .gps-window')
         assert not page.is_visible('#archive-tools') and not page.is_visible('#open-alerts')
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+        page.get_by_role('button',name='#40151',exact=True).click()
+        assert page.input_value('#bus-search')=='#40151'
+        assert page.is_visible('#copy-service')
         page.fill('#bus-search','40151')
         page.locator('#bus-matches button').filter(has_text='151').first.click()
         page.wait_for_url('**/*agency=laval*line=151*stop=laval%3ACP40151*')
