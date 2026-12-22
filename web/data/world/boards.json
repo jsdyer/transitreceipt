@@ -1,22 +1,72 @@
 {
   "paris": {
-    "checkedAt": "2026-12-22T01:56:29Z",
-    "lastSuccessAt": "2026-12-22T01:56:29Z",
+    "checkedAt": "2026-12-22T02:58:00Z",
+    "lastSuccessAt": "2026-12-22T02:58:00Z",
     "status": "ok",
     "sample": {
-      "checkedAt": "2026-12-22T01:56:29Z",
-      "issuedAt": "2026-12-22T01:56:29Z",
+      "checkedAt": "2026-12-22T02:58:00Z",
+      "issuedAt": "2026-12-22T02:58:00Z",
       "rows": []
     }
   },
   "sweden": {
-    "checkedAt": "2026-12-22T01:56:29Z",
-    "lastSuccessAt": "2026-12-22T01:56:29Z",
+    "checkedAt": "2026-12-22T02:58:00Z",
+    "lastSuccessAt": "2026-12-22T02:58:00Z",
     "status": "ok",
     "sample": {
-      "checkedAt": "2026-12-22T01:56:29Z",
-      "issuedAt": "2026-12-22T01:56:30Z",
-      "rows": []
+      "checkedAt": "2026-12-22T02:58:00Z",
+      "issuedAt": "2026-12-22T02:58:01Z",
+      "rows": [
+        {
+          "line": "3516",
+          "destination": "Floda",
+          "scheduled": 1797909360,
+          "expected": null,
+          "realtime": false
+        },
+        {
+          "line": "3420",
+          "destination": "Örebro central",
+          "scheduled": 1797910200,
+          "expected": null,
+          "realtime": false
+        },
+        {
+          "line": "3616",
+          "destination": "Älvängen",
+          "scheduled": 1797910500,
+          "expected": null,
+          "realtime": false
+        },
+        {
+          "line": "3518",
+          "destination": "Floda",
+          "scheduled": 1797910740,
+          "expected": null,
+          "realtime": false
+        },
+        {
+          "line": "3019",
+          "destination": "Kungsbacka",
+          "scheduled": 1797911100,
+          "expected": null,
+          "realtime": false
+        },
+        {
+          "line": "3220",
+          "destination": "Vänersborg central",
+          "scheduled": 1797911220,
+          "expected": null,
+          "realtime": false
+        },
+        {
+          "line": "804",
+          "destination": "Østerport",
+          "scheduled": 1797911700,
+          "expected": null,
+          "realtime": false
+        }
+      ]
     }
   }
 }
