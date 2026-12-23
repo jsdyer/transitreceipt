@@ -166,7 +166,15 @@ function sourceDetails(data,city,record) {
   if (city === 'halifax') halifaxSources(section,data.halifax,record);
   else translinkSources(section,data.translink);
   const checked = data[city].checked || data.checked;
-  section.append(el('p','Sources checked '+checked+'.','ar-credit'));
+  section.append(el('p','Route sources checked '+checked+'.','ar-credit'));
+  if (city === 'translink') {
+    const related = el('p');
+    related.append('Looking for door-to-door service? ',
+      link('TransLink’s HandyDART trip records (scanned PDF, 2 pages)',
+        'https://www.translink.ca/-/media/translink/documents/about-translink/freedom-of-information/handydart-trips-taxis-and-undelivered-trips.pdf'),
+      ' cover trips, taxi use and undelivered trips. These counts are separate from scheduled bus performance.');
+    section.append(related);
+  }
   return section;
 }
 

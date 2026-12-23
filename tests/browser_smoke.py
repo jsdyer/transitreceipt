@@ -501,6 +501,7 @@ def check_rider(page,base):
             assert page.text_content('#bus-destination') == ('HALIFAX' if agency=='halifax' else 'VANCOUVER')
             assert page.is_visible('#board')
             if agency=='halifax':
+                assert not page.locator('#agency-records a[href*="handydart-trips"]').count()
                 assert '67%' in page.inner_text('#ar-title')
                 assert page.input_value('#bus-route')=='1'
                 assert '6107' in page.inner_text('#board-place')
@@ -622,6 +623,10 @@ def check_rider(page,base):
                 assert '81.3' in page.inner_text('#crowding-result')
                 assert page.locator('#crowding-bars li').count()>1
                 expand(page,'agency-records details')
+                report = page.locator('#agency-records').get_by_role('link', name='TransLink’s HandyDART trip records', exact=False)
+                assert report.is_visible() and report.get_attribute('rel') == 'noreferrer'
+                assert report.get_attribute('href') == ('https://www.translink.ca/-/media/translink/documents/'
+                    'about-translink/freedom-of-information/handydart-trips-taxis-and-undelivered-trips.pdf')
                 page.select_option('#ar-compare','501')
                 assert 'Route 501' in page.inner_text('#ar-comparison')
                 page.select_option('#bus-route','501')
