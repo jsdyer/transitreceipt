@@ -19,7 +19,7 @@ class ServiceTests(unittest.TestCase):
                 continue
             if path=='web/data/world/signals.json':
                 from signals import read
-                if read(source)['saopaulo']['status']=='pending':
+                if any(row['status']=='pending' for row in read(source).values()):
                     with self.assertRaises(ValueError):
                         validate_world(path,read(source))
                     continue

@@ -105,6 +105,8 @@
     "Transport for NSW",
     "vehicle position reports",
     "GPS report age",
+    "Montevideo",
+    "Uruguay",
     "São Paulo",
     "Brazil",
     "SPTrans",
@@ -130,7 +132,7 @@
   },
   "data_info": {
     "mode": "mixed",
-    "detail": "Bus schedules, GPS and alerts in Halifax, Vancouver and Laval. Dated forecasts and departures in six cities, including Paris and Gothenburg. GPS report age across five networks including São Paulo. Swiss trip updates, Finnish trains and German station equipment on request.",
+    "detail": "Bus schedules, GPS and alerts in Halifax, Vancouver and Laval. Dated forecasts and departures in six cities, including Paris and Gothenburg. GPS report age across six networks including Montevideo and São Paulo. Swiss trip updates, Finnish trains and German station equipment on request.",
     "cadence": "Hourly GPS samples and selected departures. Daily stop schedules and Stockholm and Uppsala forecasts. Historical route reports are dated snapshots. Swiss trip updates on request with a 30-second cache. German equipment checks may be cached for three minutes."
   }
 }

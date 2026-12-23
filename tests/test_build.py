@@ -97,6 +97,7 @@ class BuildTests(unittest.TestCase):
                          'TRAFIKLAB_KODA_KEY','OC_TRANSPO_API_KEY','METROLINX_API_KEY','SF511_API_KEY'}<=set(names))
         self.assertTrue({'AT_NZ_API_KEY','GOLEMIO_API_TOKEN','WMATA_API_KEY','TFNSW_API_KEY'} <= set(names))
         self.assertTrue({'SPTRANS_API_TOKEN','TRAFIKLAB_REALTIME_API_KEY','IDFM_PRIM_API_KEY'}<=set(names))
+        self.assertTrue({'MONTEVIDEO_TRANSPORT_CLIENT_ID','MONTEVIDEO_TRANSPORT_CLIENT_SECRET'}<=set(names))
         self.assertIn('/boards/',sitemap)
         self.assertIn('/swiss/',sitemap)
         self.assertIn('/signals/', sitemap)

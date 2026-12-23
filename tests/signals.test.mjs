@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {cities, health, local, share, summary} from '../web/signals/model.mjs'
+import {cities, health, local, recentWindow, share, summary} from '../web/signals/model.mjs'
 
 const checkedAt = '2026-12-19T23:50:00Z'
 const sample = {checkedAt, total:90, located:72, timed:60, recent:45}
@@ -46,9 +46,18 @@ test('saved counts never conceal a rejected or overdue latest check', () => {
 })
 
 test('local dates use the network’s time zone and seasonal clock changes', () => {
+  assert.match(local(checkedAt, cities.montevideo.zone), /19 Dec 2026.*20:50/)
   assert.match(local(checkedAt, cities.auckland.zone), /20 Dec 2026.*12:50/)
   assert.match(local(checkedAt, cities.sydney.zone), /20 Dec 2026.*10:50/)
   assert.match(local(checkedAt, cities.prague.zone), /20 Dec 2026.*00:50/)
   assert.match(local(checkedAt, cities.washington.zone), /19 Dec 2026.*18:50/)
   assert.match(local('2026-06-19T23:50:00Z', cities.washington.zone), /19 Jun 2026.*19:50/)
+})
+
+test('the local reporting window uses the check when the issue time is absent, including midnight', () => {
+  const checkedAt = '2026-12-20T03:01:00Z'
+  assert.match(recentWindow({issuedAt:null, checkedAt}, cities.montevideo.zone),
+    /19 Dec.*23:56:00.*20 Dec.*00:02:00/)
+  assert.match(recentWindow({issuedAt:'2026-12-20T02:55:00Z', checkedAt}, cities.saopaulo.zone),
+    /23:50:00.*23:56:00/)
 })

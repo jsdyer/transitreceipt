@@ -11,7 +11,7 @@ on:
         type: boolean
         required: false
       recheck_signals:
-        description: 'Recheck only the five vehicle position feeds'
+        description: 'Recheck only the six vehicle position feeds'
         default: false
         type: boolean
         required: false
@@ -67,11 +67,13 @@ jobs:
           IDFM_PRIM_API_KEY: ${{ secrets.IDFM_PRIM_API_KEY }}
           RECHECK_BOARDS: ${{ inputs.recheck_boards }}
         run: python3 scripts/boards.py
-      - name: Check Auckland, Prague, Washington, NSW and São Paulo position reports
+      - name: Check Auckland, Prague, Washington, NSW, São Paulo and Montevideo position reports
         id: signals
         if: inputs.recheck_boards != true && inputs.recheck_sweden != true && inputs.recheck_networks != true && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         env:
           SPTRANS_API_TOKEN: ${{ secrets.SPTRANS_API_TOKEN }}
+          MONTEVIDEO_TRANSPORT_CLIENT_ID: ${{ secrets.MONTEVIDEO_TRANSPORT_CLIENT_ID }}
+          MONTEVIDEO_TRANSPORT_CLIENT_SECRET: ${{ secrets.MONTEVIDEO_TRANSPORT_CLIENT_SECRET }}
           AT_NZ_API_KEY: ${{ secrets.AT_NZ_API_KEY }}
           GOLEMIO_API_TOKEN: ${{ secrets.GOLEMIO_API_TOKEN }}
           WMATA_API_KEY: ${{ secrets.WMATA_API_KEY }}

@@ -17,7 +17,7 @@ In More transit tools, compare trip IDs in saved GO Transit or OC Transpo report
 Open German station lifts and escalators. Select Berlin Hauptbahnhof and check status, then filter for lifts. Search for Gleis to find entries that mention a track. A lift with unknown status needs confirmation.
 In Uppsala, Sweden, choose a UL route. Compare each saved departure forecast with the scheduled time at that stop. Select a bar to see which trips account for the biggest differences. These are predictions. Check Gotland separately for a historical timetable comparison.
 In Forecast vs schedule, compare Portland arrivals or departures in Helsinki and Stockholm. Sort by largest difference, select Earlier or Later and save the filtered trips as a CSV.
-In GPS report age, select São Paulo, Auckland, Prague, Washington or New South Wales. Switch from all reports to timed positions to see how missing coordinates and measurement times affect the share from the last five minutes.
+In GPS report age, compare Montevideo with São Paulo, Auckland, Prague, Washington or New South Wales. Switch from all reports to timed positions to see how missing coordinates and measurement times affect the share from the last five minutes. Montevideo uses collection time because the source gives only individual bus timestamps.
 Compare Paris Châtelet with Göteborg Centralstation. Filter departures by whether they have an estimate or only a timetable. A gap requires both times. Check the Swiss feed on demand to see how many trip updates include stop information.
 <!-- /coolcode:guide -->
 
@@ -46,7 +46,7 @@ Select the departures-only recheck in the main GitHub workflow to retry. Each pr
 
 ## Vehicle position report age
 
-[Compare the five networks](https://coolcode.ca/transitreceipt/signals/). Each check counts position reports in a single feed. It keeps only check and issue times, status and derived counts. No vehicle identifiers, coordinates, raw feeds or travel histories are saved by this comparison. The build embeds the counts in this page and adds check results to the shared health report.
+[Compare the six networks](https://coolcode.ca/transitreceipt/signals/). Each check counts position reports in a single feed. It keeps only check and available issue times, status and derived counts. No vehicle identifiers, coordinates, raw feeds or travel histories are saved by this comparison. The build embeds the counts in this page and adds check results to the shared health report.
 
 | Feed | GitHub Actions secret | Coverage |
 |---|---|---|
@@ -55,12 +55,17 @@ Select the departures-only recheck in the main GitHub workflow to retry. Each pr
 | [WMATA](https://developer.wmata.com/license) | `WMATA_API_KEY` | Washington, DC area Metrobus |
 | [Transport for NSW](https://opendata.transport.nsw.gov.au/datalicence) | `TFNSW_API_KEY` | NSW buses, displayed in Sydney time |
 | [SPTrans Olho Vivo](https://www.sptrans.com.br/desenvolvedores/api-do-olho-vivo-guia-de-referencia/documentacao-api/) | `SPTRANS_API_TOKEN` | São Paulo bus positions |
+| [Intendencia de Montevideo · Servicios de Transporte Público](https://api.montevideo.gub.uy/apidocs/publictransport) | `MONTEVIDEO_TRANSPORT_CLIENT_ID` and `MONTEVIDEO_TRANSPORT_CLIENT_SECRET` | [Montevideo bus reports](https://coolcode.ca/transitreceipt/signals/?city=montevideo) |
+
+Montevideo’s **buses** dataset is used under the [Licencia de Datos Abiertos – Uruguay](https://www.gub.uy/agencia-reguladora-compras-estatales/datos-y-estadisticas/datos/licencia-datos-abiertos). CoolCode groups bus reports into counts and percentages and displays local times. The [collector](scripts/montevideo.py) uses one client-credentials exchange and one unfiltered request per check. Both entries in the [health report](https://coolcode.ca/transitreceipt/api-health.json) reflect this paired check. The city limits API requests to ten per minute. The browser never contacts the city.
 
 Auckland Transport and Transport for NSW data are used under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). CoolCode calculates the counts and shares. Results are independent and may be delayed or incomplete. The providers do not endorse them. Washington data is used solely within the application.
 
 The hourly workflow sends each GTFS credential as a header only to its provider. SPTrans requires HTTPS login with an application token followed by a session-scoped position request. São Paulo uses the latest report per vehicle prefix across line groups. Its local feed clock has minute precision and uses the closest local date. Under **Actions → Receipts → Run workflow**, choose the position-only check to retry without starting the longer collection. Initial publication checks new feeds. A later routine code push uses the saved results. A successful check confirms a usable response to a request with the key included. Prague also offers public access, so this alone cannot prove token validity. A failed check preserves the last successful sample and flags the provider for review. A complete, empty feed is reported as zero and has no percentage.
 
-A usable feed has a header time between 20 minutes before and two minutes after collection. Count entries with coordinates in range other than (0, 0), then those with a positive measurement time no more than a minute ahead of the feed. Recent means measured from 300 seconds before the feed time through 60 seconds after it to allow clock differences. Divide this count by all reports or just timed positions. For example, six recent readings among ten reports with eight timed positions yield 60% or 75%. These are report counts. They cannot establish fleet size or on-time service.
+For Montevideo, count each bus report once. The city provides UTC measurement timestamps and no overall issue time. We use the start of the check as the reference and leave the issue time blank. We retain the previous sample if a nonempty response has no usable timed positions or the newest one is older than 20 minutes. Other networks use a feed issue time between 20 minutes before and two minutes after collection.
+
+Count entries with coordinates in range other than (0, 0), then those with a positive measurement time no more than a minute ahead of the reference. Recent means measured from 300 seconds before the reference through 60 seconds after it to allow clock differences. Divide this count by all reports or just timed positions. For example, six recent readings among ten reports with eight timed positions yield 60% or 75%. These are report counts. They cannot establish fleet size or on-time service.
 
 ## Forecast vs schedule
 

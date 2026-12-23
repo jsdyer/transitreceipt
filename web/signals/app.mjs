@@ -1,4 +1,4 @@
-import {cities, health, local, num, share, summary} from './model.mjs'
+import {cities, health, local, num, recentWindow, share, summary} from './model.mjs'
 
 const el = id => document.getElementById(id)
 const data = JSON.parse(el('signals-data').textContent)
@@ -57,7 +57,7 @@ function render() {
     (warning && item?.checkedAt ? ' Latest check ' + local(item.checkedAt, zone) + '.' : '')
   el('stages').hidden = !s
   if (!s) {
-    for (const id of ['summary','total','located','timed','recent','excluded','issued','collected']) el(id).textContent = ''
+    for (const id of ['summary','total','located','timed','recent','excluded','issued','collected','window']) el(id).textContent = ''
     return
   }
   el('summary').textContent = summary(s, base.value)
@@ -72,6 +72,7 @@ function render() {
   ].join(' · ')
   el('issued').textContent = s.issuedAt ? 'Feed issued ' + local(s.issuedAt, zone) : 'No issue time supplied. Using collection time.'
   el('collected').textContent = 'Collected ' + local(s.checkedAt, zone)
+  el('window').textContent = recentWindow(s, zone)
 }
 
 base.addEventListener('change', render)

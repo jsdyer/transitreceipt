@@ -20,9 +20,14 @@ def result(data=COUNTS):
     return signals.collect('prague','test-only',NOW,MISSING,lambda *_: data)
 
 
+def all_cities():
+    return {city:result(COUNTS|{'issuedAt':None} if city=='montevideo' else COUNTS)
+            for city in signals.KEYS}
+
+
 class SignalTests(unittest.TestCase):
     def test_full_receipt_and_publishing_whitelist(self):
-        doc = {city:result() for city in signals.KEYS}
+        doc = all_cities()
         self.assertEqual(validate_world('web/data/world/signals.json', doc), NOW)
         self.assertEqual(doc['auckland']['status'], 'ok')
         for field in ['sample','status','checkedAt']:
@@ -42,10 +47,11 @@ class SignalTests(unittest.TestCase):
             page=stage/'signals/index.html'
             page.write_text('<script id="signals-data" type="application/json">{}</script>')
             path=stage/'data/world/signals.json'
-            data={city:result() for city in signals.KEYS}
+            data=all_cities()
             path.write_text(json.dumps(data))
             health=signals.embed(stage)
-            self.assertEqual({row['key'] for row in health},set(signals.KEYS.values()))
+            self.assertEqual({row['key'] for row in health},{k for keys in signals.KEYS.values() for k in keys})
+            self.assertEqual([r['status'] for r in health if r['key'].startswith('MONTEVIDEO_')],['ok','ok'])
             self.assertEqual(json.loads((stage/'data/signals-status.json').read_text()),dict(checkedAt=ISO))
             self.assertFalse(path.exists())
             self.assertIn('"recent": 3',page.read_text())
@@ -70,7 +76,7 @@ class SignalTests(unittest.TestCase):
             self.assertNotEqual(failed['checkedAt'],failed['lastSuccessAt'])
             self.assertNotIn('unsafe',json.dumps(failed))
             self.assertNotIn('test-only',json.dumps(failed))
-            signals.verify({city:failed for city in signals.KEYS})
+            signals.verify(all_cities()|dict(sydney=failed))
 
     def test_bad_timestamps_or_aggregates_cannot_be_published(self):
         for update in [dict(recent=5),dict(timed=True),dict(total=-1),dict(located=7),

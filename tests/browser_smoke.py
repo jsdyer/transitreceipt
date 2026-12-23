@@ -147,14 +147,15 @@ def check_signals(page,base):
     at='2026-12-19T12:00:00Z'
     good=dict(status='ok',checkedAt=at,lastSuccessAt=at,
               sample=dict(checkedAt=at,issuedAt=at,total=10,located=9,timed=8,recent=6))
-    data=dict(auckland=good,saopaulo=good,prague=dict(good,status='rejected',checkedAt='2026-12-19T13:00:00Z'),
+    data=dict(auckland=good,saopaulo=good,montevideo=dict(good,sample=dict(good['sample'],issuedAt=None)),
+              prague=dict(good,status='rejected',checkedAt='2026-12-19T13:00:00Z'),
               washington=dict(status='quota',checkedAt=at,lastSuccessAt=None,sample=None),
               sydney=dict(good,sample=dict(good['sample'],total=0,located=0,timed=0,recent=0)))
     page.goto(base)
     expand(page,'more-tools')
     page.click('a[href="./signals/"]')
     page.wait_for_selector('#cities [data-city=prague]')
-    assert page.locator('#cities a').count()==5
+    assert page.locator('#cities a').count()==6
     pattern='**/signals/?city=auckland'
     def sample(route):
         html=(ROOT/'dist/signals/index.html').read_text()
@@ -170,8 +171,15 @@ def check_signals(page,base):
             assert '60%' in page.inner_text('#summary')
             page.select_option('#base','timed')
             assert '75%' in page.inner_text('#summary')
+            page.click('#cities a[data-city=montevideo]')
+            assert page.url.endswith('city=montevideo') and 'Montevideo' in page.inner_text('#city-name')
+            assert 'No issue time' in page.inner_text('#issued') and '09:00:00' in page.inner_text('#collected')
+            assert '08:55:00' in page.inner_text('#window') and '09:01:00' in page.inner_text('#window')
+            assert '75%' in page.inner_text('#summary')
+            assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
             page.click('#cities a[data-city=saopaulo]')
             assert 'São Paulo' in page.inner_text('#city-name')
+            assert 'Feed issued' in page.inner_text('#issued')
             page.locator('#cities a[data-city=prague]').press('Enter')
             assert 'rejected' in page.inner_text('#status') and page.inner_text('#recent')=='6'
             assert page.url.endswith('city=prague')
@@ -445,6 +453,8 @@ def check_rider(page,base):
         expand(page,'more-tools')
         page.fill('#tool-filter','GPS')
         assert page.locator('#world-tabs a:visible').count()==1
+        page.fill('#tool-filter','Montevideo')
+        assert page.locator('#world-tabs a:visible').get_attribute('href')=='./signals/'
         page.press('#tool-filter','Escape')
         page.wait_for_selector('#tool-filter',state='hidden')
         menu(page,'compare')

@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Vehicle position reports in five networks · Transit Receipt</title>
-<meta name="description" content="Compare how many vehicle position reports were recent in snapshots from Auckland, Prague, Washington, DC, New South Wales and São Paulo. Inspect counts and local feed times.">
+<title>Vehicle position reports in six networks · Transit Receipt</title>
+<meta name="description" content="Compare the age of GPS reports from Montevideo, Auckland, Prague, Washington, DC, New South Wales and São Paulo. Inspect the counts and each local reporting window.">
 <meta name="coolcode-tool" content="transitreceipt">
 <link rel="canonical" href="https://coolcode.ca/transitreceipt/signals/">
 <link rel="icon" href="../ticket.svg">
@@ -30,7 +30,7 @@
     </svg>
     <div class="eyebrow">Vehicle positions · Hourly snapshots</div>
     <h1 id="title">How recent were the reports?</h1>
-    <p>See how many positions were at most five minutes old when each feed was issued. For live arrivals, check the local operator.</p>
+    <p>See how many positions were at most five minutes old when the feed was issued or, in Montevideo, when we checked it. For live arrivals, check the local operator.</p>
   </section>
   <noscript>Enable JavaScript to compare the saved reports.</noscript>
   <section class="comparison" aria-label="Compare recent positions">
@@ -56,18 +56,21 @@
       </dl>
       <p id="excluded"></p>
       <div class="times"><span id="issued"></span><span id="collected"></span></div>
+      <p id="window"></p>
     </div>
     <a id="source"></a>
   </article>
   <details>
     <summary>How the five-minute window works</summary>
-    <p>Each step keeps a subset of the previous count. CoolCode drops invalid coordinates and the common placeholder (0, 0) when counting usable positions. A timed position also needs a measurement time no more than one minute ahead of the feed time. This allowance accounts for differences between clocks. A timed position is recent if it was measured no earlier than five minutes before the feed was issued.</p>
+    <p>Each step keeps a subset of the previous count. CoolCode drops invalid coordinates and the common placeholder (0, 0) when counting usable positions. We count a timed position as recent from five minutes before the reference time to one minute after it. The extra minute allows for differences between clocks.</p>
+    <p>Montevideo gives each bus report a measurement time but supplies no overall issue time. We use the time our check started. Each row counts once. If the newest usable position is over 20 minutes old or a nonempty response has no timed positions, we flag the check and keep the previous sample.</p>
     <p>Switch to timed positions to exclude reports without usable coordinates or a timestamp from the denominator. Different networks cover different areas, modes and hours. A low share can reflect how the feed works. It cannot tell you how many vehicles were in service or whether a trip was on time.</p>
-    <p>Checks run roughly hourly. CoolCode rejects feeds missing an issue time, issued more than 20 minutes before collection or dated more than two minutes ahead. These counts can be incomplete or out of date. Check the operator’s own service information before travelling.</p>
+    <p>Checks run roughly hourly. The other five networks use the feed’s issue time, which must be within 20 minutes before collection to two minutes ahead. These counts can be incomplete or out of date. Check the operator’s own service information before travelling.</p>
   </details>
   <details>
     <summary>Sources, credits and privacy</summary>
     <p>CoolCode calculates these counts from vehicle position feeds. The agencies do not endorse this comparison. Accuracy and timeliness are not guaranteed.</p>
+    <p>Intendencia de Montevideo · <a href="https://api.montevideo.gub.uy/apidocs/publictransport">Servicios de Transporte Público · buses</a> · <a href="https://www.gub.uy/agencia-reguladora-compras-estatales/datos-y-estadisticas/datos/licencia-datos-abiertos">Licencia de Datos Abiertos – Uruguay</a>. CoolCode converts the UTC timestamps to local time and groups reports into counts and percentages.</p>
     <p>Contains data from <a href="https://at.govt.nz/about-us/at-data-sources/">Auckland Transport</a> and <a href="https://opendata.transport.nsw.gov.au/datalicence">Transport for NSW</a> under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, aggregated into counts and percentages.</p>
     <p>For <a href="https://www.sptrans.com.br/desenvolvedores/api-do-olho-vivo-guia-de-referencia/documentacao-api/">São Paulo · SPTrans Olho Vivo</a>, CoolCode uses the newest report for each vehicle prefix across lines. The feed gives a local hour and minute. We use the start of that minute on the closest local date.</p>
     <p>Other sources include <a href="https://api.golemio.cz/pid/docs/openapi/">Operátor ICT, a.s. · Golemio PID</a> and the <a href="https://developer.wmata.com/">Washington Metropolitan Area Transit Authority</a>.</p>

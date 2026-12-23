@@ -1,4 +1,6 @@
 export const cities = {
+  montevideo: {name:'Montevideo', scope:'Bus reports', zone:'America/Montevideo',
+    provider:'Intendencia de Montevideo · Servicios de Transporte Público', url:'https://api.montevideo.gub.uy/apidocs/publictransport'},
   saopaulo: {name:'São Paulo', scope:'SPTrans buses', zone:'America/Sao_Paulo',
     provider:'SPTrans · Olho Vivo', url:'https://www.sptrans.com.br/desenvolvedores/api-do-olho-vivo-guia-de-referencia/documentacao-api/'},
 
@@ -18,6 +20,15 @@ export function local(iso, zone, brief = false) {
     timeZone:zone, month:'short', day:'numeric', hour:'2-digit', minute:'2-digit',
     ...(brief ? {} : {year:'numeric', second:'2-digit', timeZoneName:'shortOffset'})
   }).format(new Date(iso))
+}
+
+export function recentWindow(sample, zone) {
+  const reference = Date.parse(sample.issuedAt ?? sample.checkedAt)
+  const clock = new Intl.DateTimeFormat('en-GB', {
+    timeZone:zone, day:'numeric', month:'short', hour:'2-digit', minute:'2-digit', second:'2-digit'
+  })
+  return 'Recent readings · ' + clock.formatRange(reference - 300000, reference + 60000) +
+    ' local time, including one minute for clock differences.'
 }
 
 export function share(sample, base) {

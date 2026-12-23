@@ -128,7 +128,8 @@ export function toolFinder(){
   }
   filter.oninput=find;
   $('more-tools').addEventListener('toggle',()=>{
-    filter.value='';
+    // Opening can dispatch its toggle after the first input event.
+    if (!$('more-tools').open) filter.value='';
     find();
     $('world-tabs').scrollTop=0;
   });
