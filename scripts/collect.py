@@ -9,16 +9,29 @@ from timetable import Timetable
 from stop_schedule import refresh as refresh_stop_schedule
 from alerts import capture
 from network_samples import Window as NetworkWindow
-from common import ROOT,download,now,iso,date,digest,record,save,status
+from common import ROOT,download,now,iso,date,digest,record,save,status,DownloadTooLarge
 
 from bus_positions import PositionWindow, distance
 from position_history import save as save_positions
 from halifax import Window as HalifaxWindow
 
+# TransLink's December 2026 static feed grew to 39,960,560 bytes.
+STATIC_LIMITS = {'translink': 64_000_000}
+
+class ScheduleUnavailable(RuntimeError):
+    """A static feed failed before sampling began. No partial receipts to publish."""
+
 def stop_metadata(agency,config):
     cache=ROOT/'.cache'/f'{agency}.zip';cache.parent.mkdir(exist_ok=True)
     if not cache.exists() or time.time()-cache.stat().st_mtime>7*86400:
-        raw=download(config['static']);cache.write_bytes(raw)
+        limit = STATIC_LIMITS.get(agency, 30_000_000)
+        try:
+            raw = download(config['static'], limit=limit)
+        except DownloadTooLarge:
+            raise ScheduleUnavailable(f'{agency} timetable exceeds {limit:,} bytes') from None
+        except RuntimeError:
+            raise ScheduleUnavailable(f'{agency} timetable download failed') from None
+        cache.write_bytes(raw)
     with zipfile.ZipFile(cache) as z:
         routes = list(csv.DictReader(io.TextIOWrapper(z.open('routes.txt'), encoding='utf-8-sig')))
         config['routes'] = {r['route_id']:r.get('route_short_name','') for r in routes}
@@ -102,7 +115,18 @@ def main():
         key=os.environ.get(config.get('key_env',''),'')
         if config.get('key_env') and not key:
             states.append({'name':config['name'],'status':'awaiting API key'});continue
-        metadata[agency]=stop_metadata(agency,config);active[agency]=(config,key)
+        try:
+            metadata[agency]=stop_metadata(agency,config)
+        except ScheduleUnavailable as error:
+            # Only this pre-sampling failure can be isolated. Schema, disk and
+            # validation failures must still stop the build.
+            if not os.getenv('GITHUB_OUTPUT'):
+                raise
+            with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as out:
+                print('failed=true', file=out)
+            print(f'::error::{error}. Keeping the previous dated stop receipts.')
+            return
+        active[agency]=(config,key)
     if not active:raise ValueError('No transit sources configured')
     counts = {a:dict(vehicle_reports=0, with_stop=0, monitored_stop=0, identifiable_fresh=0, encounters=0) for a in active}
     alerts = {a:capture(a,c,k) for a,(c,k) in active.items()}

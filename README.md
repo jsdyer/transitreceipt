@@ -65,6 +65,8 @@ The hourly workflow sends each GTFS credential as a header only to its provider.
 
 For Montevideo, count each bus report once. The city provides UTC measurement timestamps and no overall issue time. We use the start of the check as the reference and leave the issue time blank. We retain the previous sample if a nonempty response has no usable timed positions or the newest one is older than 20 minutes. Other networks use a feed issue time between 20 minutes before and two minutes after collection.
 
+The Canadian stop sampler needs static timetables. TransLink’s ZIP exceeded 30 MB in December 2026, so this download alone has a 64 MB limit. If a timetable download fails before sampling, the previous stop receipts keep their dates. The workflow reports a failed collection and still tests and publishes the independently checked position feeds. A failed validation still blocks publication.
+
 Count entries with coordinates in range other than (0, 0), then those with a positive measurement time no more than a minute ahead of the reference. Recent means measured from 300 seconds before the reference through 60 seconds after it to allow clock differences. Divide this count by all reports or just timed positions. For example, six recent readings among ten reports with eight timed positions yield 60% or 75%. These are report counts. They cannot establish fleet size or on-time service.
 
 ## Forecast vs schedule

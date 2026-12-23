@@ -37,6 +37,7 @@ jobs:
     outputs:
       boards_failed: ${{ steps.boards.outputs.failed }}
       signals_failed: ${{ steps.signals.outputs.failed }}
+      receipts_failed: ${{ steps.receipts.outputs.failed }}
       forecasts_failed: ${{ steps.forecasts.outputs.failed }}
       sweden_failed: ${{ steps.sweden.outputs.failed }}
     runs-on: ubuntu-latest
@@ -134,6 +135,7 @@ jobs:
           STO_GTFS_RT_SECRET: ${{ secrets.STO_GTFS_RT_SECRET }}
         run: python3 scripts/world.py
       - name: Collect and preserve source receipts
+        id: receipts
         if: inputs.recheck_boards != true && inputs.recheck_signals != true && inputs.recheck_networks != true && inputs.recheck_sweden != true && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
         env:
           TRANSLINK_API_KEY: ${{ secrets.TRANSLINK_API_KEY }}
@@ -181,7 +183,7 @@ jobs:
         if: inputs.recheck_boards != true && inputs.recheck_signals != true && always() && inputs.recheck_networks != true && inputs.recheck_sweden != true && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
         env:
           HC: ${{ secrets.HEALTHCHECKS_PING_URL }}
-          JOB_STATUS: ${{ job.status }}
+          JOB_STATUS: ${{ steps.receipts.outputs.failed == 'true' && 'failure' || job.status }}
         run: |
           if [ -n "$HC" ]; then
             suffix=''
@@ -207,6 +209,17 @@ jobs:
     steps:
       - uses: actions/deploy-pages@v5
         id: publish
+
+  receipts-health:
+    needs: build
+    if: needs.build.outputs.receipts_failed == 'true'
+    permissions: {}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Report unavailable stop timetables independently of position checks
+        run: |
+          echo "::error::A static timetable download failed. Check the collection step for the affected network. The dated stop receipts were retained."
+          exit 1
 
   forecasts-health:
     needs: build

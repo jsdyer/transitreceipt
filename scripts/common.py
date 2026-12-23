@@ -17,14 +17,20 @@ def now(): return datetime.now(UTC).replace(microsecond=0)
 def iso(value): return value.astimezone(UTC).isoformat().replace('+00:00','Z')
 def date(value): return datetime.fromisoformat(value.replace('Z','+00:00')).astimezone(UTC)
 def digest(raw): return hashlib.sha256(raw).hexdigest()
+
+class DownloadTooLarge(RuntimeError):
+    """Do not retry an oversized response or include a request URL in the error."""
+
 def download(url, limit=30_000_000, attempts=3):
     # Exceptions deliberately omit URLs: a provider URL may contain an API key.
     for attempt in range(attempts):
         try:
             req=Request(url,headers={'User-Agent':'CoolCode-Receipts/1.0 (+https://coolcode.ca/)','Cache-Control':'no-cache'})
             with urlopen(req,timeout=45) as response: raw=response.read(limit+1)
-            if len(raw)>limit: raise ValueError('Source exceeded download limit')
+            if len(raw)>limit: raise DownloadTooLarge('Source exceeded download limit')
             return raw
+        except DownloadTooLarge:
+            raise
         except Exception:
             if attempt+1==attempts: raise RuntimeError("Source download failed") from None
             time.sleep(2*(attempt+1))

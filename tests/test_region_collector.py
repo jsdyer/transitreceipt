@@ -1,5 +1,7 @@
 """Both agencies use the same polling round, but publish different evidence."""
+import io
 import os
+import tempfile
 from pathlib import Path
 import sys
 import unittest
@@ -8,9 +10,50 @@ from unittest.mock import patch,MagicMock,call
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
 import collect
+import common
 
 
 class CollectorTests(unittest.TestCase):
+    def test_larger_download_only_for_translink_static_zip(self):
+        with (tempfile.TemporaryDirectory() as folder,
+              patch.object(collect,'ROOT',Path(folder)),
+              patch.object(collect,'download',side_effect=common.DownloadTooLarge('internal')) as get):
+            for agency,cap in [('translink',64_000_000),('halifax',30_000_000)]:
+                with self.assertRaisesRegex(collect.ScheduleUnavailable,f'{agency} timetable exceeds {cap:,}'):
+                    collect.stop_metadata(agency,{'static':'fixture'})
+                get.assert_called_with('fixture',limit=cap)
+                self.assertFalse((Path(folder)/'.cache'/f'{agency}.zip').exists())
+
+    def test_oversize_stops_after_one_bounded_read(self):
+        with patch.object(common,'urlopen',return_value=io.BytesIO(b'12345')) as get:
+            with self.assertRaisesRegex(common.DownloadTooLarge,'^Source exceeded download limit$'):
+                common.download('https://example.invalid/',limit=4)
+            get.assert_called_once()
+        with patch.object(common,'urlopen',return_value=io.BytesIO(b'1234')):
+            self.assertEqual(common.download('https://example.invalid/',limit=4),b'1234')
+
+    def test_failed_download_preserves_stop_receipts_and_reports_failure(self):
+        with (tempfile.TemporaryDirectory() as folder,
+              patch.dict(os.environ,{'GITHUB_OUTPUT':str(Path(folder)/'out')}),
+              patch.object(sys,'argv',['collect']),
+              patch('laval.refresh'),
+              patch.object(collect,'stop_metadata',side_effect=collect.ScheduleUnavailable('halifax timetable download failed')) as load,
+              patch.object(collect,'save') as save,
+              patch.object(collect,'status') as status,
+              patch('sys.stdout',new_callable=io.StringIO) as log):
+            collect.main()
+            self.assertEqual((Path(folder)/'out').read_text(),'failed=true\n')
+            self.assertIn('::error::halifax timetable',log.getvalue())
+            save.assert_not_called()
+            status.assert_not_called()
+            load.side_effect=ValueError('invalid stops')
+            with self.assertRaises(ValueError):
+                collect.main()
+            os.environ.pop('GITHUB_OUTPUT')
+            load.side_effect=collect.ScheduleUnavailable('offline')
+            with self.assertRaises(collect.ScheduleUnavailable):
+                collect.main()
+
     def test_network_gps_and_halifax_sightings_stay_separate(self):
         raw = MagicMock()
         raw.entity = []
