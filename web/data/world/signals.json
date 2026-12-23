@@ -63,5 +63,18 @@
       "timed": 8849,
       "recent": 8845
     }
+  },
+  "montevideo": {
+    "checkedAt": "2026-12-23T06:51:24Z",
+    "lastSuccessAt": "2026-12-23T06:51:24Z",
+    "status": "ok",
+    "sample": {
+      "checkedAt": "2026-12-23T06:51:24Z",
+      "issuedAt": null,
+      "total": 87,
+      "located": 82,
+      "timed": 82,
+      "recent": 82
+    }
   }
 }
