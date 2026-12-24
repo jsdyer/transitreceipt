@@ -69,6 +69,20 @@ class SaoPauloTests(unittest.TestCase):
                 sp.fetch('prague', TEST_KEY, NOW)
             build.assert_not_called()
 
+    def test_slow_session_shares_one_deadline_without_repeating_login(self):
+        for elapsed, allowed in ((54, True), (71, False)):
+            with self.subTest(elapsed=elapsed), patch('saopaulo.build_opener') as build, patch('saopaulo.time') as clock:
+                clock.monotonic.side_effect = [0, 0, 18, 18, elapsed]
+                session = build.return_value
+                session.open.side_effect = [response(b'true'), response(json.dumps(sample(report(1))).encode())]
+                if allowed:
+                    self.assertEqual(sp.fetch('saopaulo', TEST_KEY, NOW)['total'], 1)
+                else:
+                    with self.assertRaisesRegex(Failure, '^upstream$'):
+                        sp.fetch('saopaulo', TEST_KEY, NOW)
+                self.assertEqual(session.open.call_count, 2)
+                self.assertEqual([c.kwargs['timeout'] for c in session.open.call_args_list], [70, 52])
+
     def test_network_errors_and_rejection_remain_redacted(self):
         for code, state in [(302,'upstream'), (401,'rejected'), (403,'rejected'), (429,'quota'), (503,'upstream')]:
             http = HTTPError('https://example.invalid/'+TEST_KEY, code, 'private', {}, BytesIO())

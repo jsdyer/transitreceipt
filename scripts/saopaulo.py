@@ -17,6 +17,7 @@ from networks import CLOCK, Failure, NoRedirect, classify_text, http_state, requ
 BASE = 'https://api.olhovivo.sptrans.com.br/v2.1'
 ZONE = ZoneInfo('America/Sao_Paulo')
 MAX_BYTES = 12 * 1024 * 1024
+SESSION_SECONDS = 70  # One login plus one citywide read, within the 120 s clock check.
 
 
 def issued_at(hour, now):
@@ -128,7 +129,7 @@ def fetch(city, key, now):
         # The API mandates a query token only on login. Discard the private
         # session after its single fixed-host lookup, including on errors.
         session = build_opener(NoRedirect(), HTTPCookieProcessor(CookieJar()))
-        deadline = time.monotonic() + 35
+        deadline = time.monotonic() + SESSION_SECONDS
         request(session, '/Login/Autenticar?' + urlencode({'token':key}), deadline, login=True)
         data = request(session, '/Posicao', deadline)
     except Failure:

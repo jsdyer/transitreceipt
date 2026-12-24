@@ -48,6 +48,26 @@ class NetworkScheduleTests(unittest.TestCase):
         self.assertEqual(book['bases']['night'][0],book['bounds'][0]-86400)
         self.assertEqual(validate_world(str(PATH),book),date(book['checked']))
 
+    def test_merged_schedule_without_feed_metadata(self):
+        path = self.root / 'merged.zip'
+        with ZipFile(self.root/'feed.zip') as original, ZipFile(path, 'w') as merged:
+            for name in original.namelist():
+                if name != 'feed_info.txt':
+                    merged.writestr(name, original.read(name))
+            merged.writestr('calendar.txt',
+                            'service_id,start_date,end_date,monday,tuesday,wednesday,thursday,friday,saturday,sunday\n'
+                            'day,20261210,20261211,1,1,1,1,1,1,1\n'
+                            'winter,20261212,20270103,1,1,1,1,1,1,1\n')
+        config = json.loads((ROOT/'config.json').read_bytes())['translink']
+        table = Timetable(path, config, set())
+        self.assertEqual((table.first, table.last), ('20261209', '20270103'))
+        board = dict(self.board, sha256=table.source['sha256'], version=table.source['version'])
+        book = pack(path, table, board)
+        self.assertEqual(book['version'], 'unversioned')
+        self.assertNotEqual(book['sha256'], self.book['sha256'])
+        self.assertEqual(book['bases']['night'][0], book['bounds'][0] - 86400)
+        self.assertEqual(validate_world(str(PATH), book), date(book['checked']))
+
     def test_validate_and_split(self):
         save(self.book,self.root)
         stage=self.root/'web'

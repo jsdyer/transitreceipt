@@ -27,13 +27,21 @@ class Timetable:
                     with z.open(name+'.txt') as f:
                         yield from csv.DictReader(io.TextIOWrapper(f, encoding='utf-8-sig'))
             info = next(rows('feed_info'), {})
-            self.source = dict(version=info.get('feed_version',''), url=config['static'],
+            # Merged TransLink feeds can omit feed_info. The archive digest
+            # still identifies the exact edition used for every comparison.
+            self.source = dict(version=(info.get('feed_version') or '').strip() or 'unversioned', url=config['static'],
                                sha256=hashlib.sha256(path.read_bytes()).hexdigest())
-            self.first = info.get('feed_start_date') or '00000000'
-            self.last = info.get('feed_end_date') or '99999999'
             self.calendar = {r['service_id']:r for r in rows('calendar')}
             self.exceptions = {(r['service_id'],r['date']):r['exception_type']=='1'
                                for r in rows('calendar_dates')}
+            additions = [day for (_,day), active in self.exceptions.items() if active]
+            self.first = info.get('feed_start_date') or min([r['start_date'] for r in self.calendar.values()] + additions)
+            self.last = info.get('feed_end_date') or max([r['end_date'] for r in self.calendar.values()] + additions)
+            for bound in (self.first, self.last):
+                if datetime.strptime(bound,'%Y%m%d').strftime('%Y%m%d') != bound:
+                    raise ValueError('Invalid GTFS date')
+            if self.first > self.last:
+                raise ValueError('Invalid GTFS date range')
             flexible = {r['trip_id'] for r in rows('frequencies')}
             self.trips = {r['trip_id']:(r['route_id'],r['service_id']) for r in rows('trips')
                           if r['trip_id'] not in flexible}
