@@ -1,0 +1,42 @@
+name: Archive VIA Rail operating results
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '43 14 9 * *'
+permissions:
+  contents: write
+concurrency:
+  group: receipts-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  via:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Check PDF reader
+        run: |
+          if ! command -v pdftotext; then
+            sudo apt-get update
+            sudo apt-get install -y poppler-utils
+          fi
+      - name: Collect VIA Rail operating reports
+        run: python3 scripts/via.py
+      - name: Check saved editions and comparisons
+        run: |
+          PYTHONPATH=tests python3 -m unittest test_via
+          node --test tests/via.test.mjs
+      - name: Preserve successful checks and changed editions
+        run: |
+          git add -- web/via/status.json web/via/archive
+          git diff --cached --quiet && exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Archive VIA Rail operating report check'
+          git push origin HEAD:main

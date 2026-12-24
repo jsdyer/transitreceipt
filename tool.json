@@ -1,7 +1,7 @@
 {
   "id": "transitreceipt",
   "title": "Transit Receipt",
-  "description": "Search Halifax, TransLink and Laval buses by route, stop or street. Compare schedules, saved estimates and GPS readings. Explore Winnipeg and Edmonton on-time results.",
+  "description": "Compare VIA Rail passenger totals and punctuality. Search local bus schedules, saved estimates and GPS readings or explore on-time results in Winnipeg and Edmonton.",
   "category": "places",
   "tags": [
     "transit",
@@ -119,7 +119,11 @@
     "Göteborg",
     "Swiss trip updates",
     "Switzerland",
-    "Trafiklab Realtime"
+    "Trafiklab Realtime",
+    "VIA Rail",
+    "on-time performance",
+    "passenger trains",
+    "rail ridership"
   ],
   "icon": "history",
   "url": "/transitreceipt/",
@@ -132,7 +136,22 @@
   },
   "data_info": {
     "mode": "mixed",
-    "detail": "Bus schedules, GPS and alerts in Halifax, Vancouver and Laval. Dated forecasts and departures in six cities, including Paris and Gothenburg. GPS report age across six networks including Montevideo and São Paulo. Swiss trip updates, Finnish trains and German station equipment on request.",
-    "cadence": "Hourly GPS samples and selected departures. Daily stop schedules and Stockholm and Uppsala forecasts. Historical route reports are dated snapshots. Swiss trip updates on request with a 30-second cache. German equipment checks may be cached for three minutes."
+    "detail": "Bus schedules, GPS and alerts in Halifax, Vancouver and Laval. Dated forecasts and departures in six cities, including Paris and Gothenburg. GPS report age across six networks including Montevideo and São Paulo. Swiss trip updates, Finnish trains and German station equipment on request. VIA Rail publishes national operating figures in quarterly and annual reports.",
+    "cadence": "Hourly GPS samples and selected departures. Daily stop schedules and Stockholm and Uppsala forecasts. Historical route reports are dated snapshots. Swiss trip updates on request with a 30-second cache. German equipment checks may be cached for three minutes. Monthly VIA Rail directory check.",
+    "probes": [
+      {
+        "label": "VIA Rail reports checked",
+        "url": "https://coolcode.ca/transitreceipt/via/status.json",
+        "path": [
+          "checked_at"
+        ],
+        "count_at": {
+          "path": [
+            "count"
+          ],
+          "unit": "reporting periods"
+        }
+      }
+    ]
   }
 }

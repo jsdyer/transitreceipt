@@ -1,0 +1,11 @@
+{
+  "index": "https://corpo.viarail.ca/en/annual-and-quarterly-reports",
+  "first_report_year": 2016,
+  "recheck_reports": 5,
+  "full_recheck_months": [1,7],
+  "undated_folder_years": {
+    "first-quarter-report": 2021,
+    "second-quarter-report": 2021,
+    "third-quarter-report": 2021
+  }
+}

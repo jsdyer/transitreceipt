@@ -17,6 +17,38 @@ def expand(page,*ids):
         if not page.locator('#'+name).evaluate('n=>n.open'):
             page.click('#'+name+'>summary')
 
+def check_via(page,base,shots):
+    start=json.loads((ROOT/'web/via/status.json').read_text())['history'][0]['sha256']
+    page.goto(base+'via/?year=2026&vs=2025&q=3&edition='+start)
+    page.wait_for_selector('#app:not([hidden])')
+    assert page.inner_text('#passengers')=='1,303.3'
+    assert '3.7%' in page.inner_text('#reading')
+    assert '8 percentage points' in page.inner_text('#reading')
+    assert '#page=4' in page.locator('#refs a').first.get_attribute('href')
+    for width in [1280,720,390,320]:
+        page.set_viewport_size({'width':width,'height':900})
+        assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),width
+        if width in [1280,390]:
+            page.screenshot(path=str(shots/f'rail-{width}.png'),full_page=True)
+    page.select_option('#scope','ytd')
+    assert page.inner_text('#ontime')=='31%'
+    page.click('#back')
+    assert page.input_value('#q')=='2'
+    page.click('#next')
+    page.click('[data-year="2021"]')
+    assert page.inner_text('#ontime')=='75%'
+    page.select_option('#year','2018')
+    page.select_option('#q','4')
+    page.select_option('#scope','quarter')
+    page.reload()
+    page.wait_for_selector('#app:not([hidden])')
+    assert page.inner_text('#ontime')=='—'
+    assert page.input_value('#year')=='2018'
+    with page.expect_download() as d:
+        page.click('#csv')
+    assert '#page=4' in d.value.path().read_text()
+
+
 def check_facilities(page,base):
     from datetime import datetime,timezone,timedelta
     api='https://coolcode-mobility-api.jeffdyer.workers.dev/facilities?station=*'
@@ -826,6 +858,7 @@ def main():
                 import os
                 browser=p.chromium.launch(executable_path=os.environ.get("CHROME_BIN"));page=browser.new_page(viewport={'width':1280,'height':900});errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
                 base=f'http://127.0.0.1:{server.server_port}/{slug}/'
+                check_via(page,base,shots)
                 check_facilities(page,base)
                 check_boards(page,base)
                 check_swiss(page,base)

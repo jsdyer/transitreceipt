@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VIA Rail passenger counts and on-time performance · Transit Receipt</title>
+<meta name="description" content="Compare VIA Rail’s network-wide on-time performance and passenger totals. Review matched quarters and year-to-date figures with page references for each report.">
+<meta name="coolcode-tool" content="transitreceipt">
+<link rel="icon" href="./train.svg" type="image/svg+xml">
+<link rel="canonical" href="https://coolcode.ca/transitreceipt/via/">
+<link rel="stylesheet" href="./style.css">
+<script type="module" src="./view.mjs"></script>
+<script defer src="/assets/tool-metrics.js" referrerpolicy="no-referrer"></script>
+</head>
+<body data-tool-id="transitreceipt">
+<a href="#main" class="skip">Skip to comparison</a>
+<header><div class="wrap">
+<nav aria-label="Site"><a href="../">← Transit Receipt</a><a href="https://coolcode.ca/">CoolCode.ca</a></nav>
+<div class="hero"><div><p class="eyebrow">VIA Rail Canada / National network</p>
+<h1>More riders, fewer<br> trains on time?</h1>
+<p>Compare passenger traffic and punctuality for the same part of different years. Choose a quarter or the year so far.</p></div>
+<svg class="train" viewBox="0 0 340 148" aria-hidden="true">
+<circle cx="229" cy="69" r="59" fill="#f0b72f"/>
+<path d="M0 82 67 35l15 17 32-34 80 66 65-46 81 50v38H0Z" fill="#38566b"/>
+<path d="m100 33 14-15 35 29-27-12-8 3-7-8z" fill="#fffcf1"/>
+<path d="M0 125h340M14 137h263M308 137h32" stroke="#90b4bf" stroke-width="3"/>
+<path d="M0 68h207q30 0 47 12l45 25q8 8-8 11H0Z" fill="#fff6dc"/>
+<path d="M0 101h289l10 5q8 8-8 10H0Z" fill="#d05530"/>
+<path d="M0 108h302" stroke="#f7b92b" stroke-width="5"/>
+<path d="M206 75h22q17 1 27 7l19 11h-59zM14 77H0v14h14zm11 0v14h36V77zm47 0v14h36V77zm48 0v14h23V77zm40 0v14h26V77z" fill="#142b3a"/>
+<path d="M151 68v47m47-47v47" stroke="#253c4c" stroke-width="3"/>
+<path d="M316 76v43" stroke="#fffcf1" stroke-width="5"/>
+<rect x="307" y="50" width="18" height="36" rx="8" fill="#142b3a" stroke="#f5eeca"/>
+<circle cx="316" cy="61" r="5" fill="#7bdfbc"/>
+</svg></div></div></header>
+<main class="wrap" id="main">
+<p id="status" role="status">Reading saved reports…</p>
+<div id="app" hidden>
+<section class="controls" aria-label="Comparison settings">
+<label>Period<select id="q"></select></label>
+<label>Figures<select id="scope"><option value="quarter">Quarter alone</option><option value="ytd">Year to date</option></select></label>
+<label>Show<select id="year"></select></label>
+<label>Compare with<select id="vs"></select></label>
+</section>
+<section class="ticket" aria-labelledby="title">
+<div class="ticket-head"><h2 id="title"></h2><span id="reference"></span></div>
+<div class="numbers" aria-live="polite" aria-atomic="true">
+<div><h3>Passengers in thousands</h3><b id="passengers"></b><p id="passengers-change"></p></div>
+<div><h3>On-time performance</h3><b id="ontime"></b><p id="ontime-change"></p></div></div>
+<p id="reading"></p>
+</section>
+<div class="actions"><button type="button" id="back">← Previous quarter</button><button type="button" id="next">Next quarter →</button><a href="./" id="share">Link to comparison</a></div>
+<section aria-labelledby="trend" class="trend"><p class="eyebrow">Compare years</p><h2 id="trend"></h2>
+<p>Choose a column to change the highlighted year. Dashes indicate unavailable observations.</p>
+<div id="axes"><span>Passengers · thousands</span><span id="scale"></span></div>
+<div id="bars"></div>
+<div class="legend"><span>On-time performance · 0 to 100%</span><span>Outlined year = comparison</span></div>
+<div class="tablebox" role="region" aria-label="Figures behind chart" tabindex="0">
+<table><thead><tr><th>Year</th><th>Passengers<br>(thousands)</th><th>On time</th><th>PDF pages</th></tr></thead><tbody id="table"></tbody></table></div>
+<button type="button" id="csv">Save all periods (CSV)</button>
+</section>
+<section class="sources" aria-labelledby="source-title"><h2 id="source-title">Read the reports</h2><p id="checked"></p>
+<label>Saved edition<select id="edition"></select></label>
+<div id="refs"></div>
+<p><a href="https://corpo.viarail.ca/en/annual-and-quarterly-reports">VIA Rail’s reports</a> · <a id="bundle">Download this edition (JSON)</a></p>
+<details open><summary>How to read these numbers</summary>
+<p>The first columns of a quarterly report cover three months. The cumulative columns start in January. Q1 uses the same figures for both. The Q4 report is the annual publication. Select Q4 and year to date for the full year.</p>
+<p>These are network results. They cannot predict whether an individual train will arrive on time. Passenger counts describe trips, so a repeat traveller can count more than once. A rise from 25% to 33% is a change of 8 percentage points.</p>
+<p>Figures retain the precision of the selected table. Rounding or later revisions can affect comparisons. Quarterly passenger totals before 2017 and fourth-quarter punctuality before 2019 are missing in this series. Earlier figures sometimes come from a later report’s comparative column. Follow the PDF pages for the exact edition. We never calculate quarterly punctuality by subtracting percentages.</p>
+<p>Selection and CSV creation happen on your device. This page reads public files from CoolCode. Opening a report visits VIA Rail’s website.</p></details>
+</section>
+</div>
+</main>
+<footer class="wrap"><a href="../">Transit Receipt</a><a href="https://github.com/jsdyer/transitreceipt#via-rail-canada">Source guide</a><a href="https://coolcode.ca/report/?tool=transitreceipt">Report an issue</a></footer>
+</body></html>
