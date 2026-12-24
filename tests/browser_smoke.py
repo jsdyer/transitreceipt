@@ -615,8 +615,15 @@ def check_rider(page,base):
                 page.press('#bus-search','Enter')
                 page.wait_for_selector('#board-place:has-text("Route R1")')
                 page.wait_for_selector('#crowding-result')
-                assert page.input_value('#crowding-direction')=='NORTH'
-                page.select_option('#bus-direction',index=1)
+                # The busiest direction appears first and can change with the timetable.
+                # Match R1 by destination, then check the board and chart in both directions.
+                def toward(destination):
+                    option = page.locator('#bus-direction option').filter(has_text=destination).first
+                    page.select_option('#bus-direction', option.get_attribute('value'))
+                toward('Guildford')
+                page.wait_for_selector('#board-place:has-text("Newton Exchange")')
+                page.wait_for_function("document.getElementById('crowding-direction')?.value === 'NORTH'")
+                toward('Newton')
                 page.wait_for_selector('#board-place:has-text("Guildford Exchange")')
                 page.wait_for_function("document.getElementById('crowding-direction')?.value === 'SOUTH'")
                 page.reload()
