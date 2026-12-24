@@ -1,59 +1,22 @@
 {
   "paris": {
-    "checkedAt": "2026-12-23T23:50:25Z",
-    "lastSuccessAt": "2026-12-23T23:50:25Z",
+    "checkedAt": "2026-12-24T00:50:05Z",
+    "lastSuccessAt": "2026-12-24T00:50:05Z",
     "status": "ok",
     "sample": {
-      "checkedAt": "2026-12-23T23:50:25Z",
-      "issuedAt": "2026-12-23T23:50:25Z",
-      "rows": [
-        {
-          "line": "M4",
-          "destination": "Porte de Clignancourt",
-          "scheduled": null,
-          "expected": 1798069906,
-          "realtime": true
-        },
-        {
-          "line": "M4",
-          "destination": "Porte de Clignancourt",
-          "scheduled": null,
-          "expected": 1798070206,
-          "realtime": true
-        },
-        {
-          "line": "M4",
-          "destination": "Porte de Clignancourt",
-          "scheduled": null,
-          "expected": 1798070500,
-          "realtime": true
-        }
-      ]
+      "checkedAt": "2026-12-24T00:50:05Z",
+      "issuedAt": "2026-12-24T00:50:06Z",
+      "rows": []
     }
   },
   "sweden": {
-    "checkedAt": "2026-12-23T23:50:25Z",
-    "lastSuccessAt": "2026-12-23T23:50:25Z",
+    "checkedAt": "2026-12-24T00:50:05Z",
+    "lastSuccessAt": "2026-12-24T00:50:05Z",
     "status": "ok",
     "sample": {
-      "checkedAt": "2026-12-23T23:50:25Z",
-      "issuedAt": "2026-12-23T23:50:26Z",
-      "rows": [
-        {
-          "line": "20191",
-          "destination": "Halmstads central",
-          "scheduled": 1798070100,
-          "expected": null,
-          "realtime": false
-        },
-        {
-          "line": "3005",
-          "destination": "Kungsbacka",
-          "scheduled": 1798071300,
-          "expected": null,
-          "realtime": false
-        }
-      ]
+      "checkedAt": "2026-12-24T00:50:05Z",
+      "issuedAt": "2026-12-24T00:50:06Z",
+      "rows": []
     }
   }
 }
