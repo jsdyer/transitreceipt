@@ -2,7 +2,7 @@
 from functools import partial
 from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import urlencode
+from urllib.parse import urlencode,urlsplit
 import json,shutil,tempfile,threading
 from playwright.sync_api import sync_playwright
 ROOT=Path(__file__).resolve().parents[1]
@@ -439,12 +439,28 @@ def check_gaps(page,base):
         assert '112,771' in page.inner_text('#count')
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
 
+def initial_requests(page):
+    return {urlsplit(url).path.rsplit('/', 1)[-1] for url in page.evaluate(
+        "performance.getEntriesByType('resource').map(r=>r.name)")}
+
 def check_rider(page,base):
+    page.goto(base+'?view=connection')
+    page.wait_for_selector('#connection')
+    assert not initial_requests(page).intersection({'performance.json','edmonton-months.json'})
+    menu(page,'receipts')
+    page.wait_for_selector('#headline strong')
+    menu(page,'compare')
+    page.wait_for_selector('#cp-cards article')
+    assert page.evaluate("performance.getEntriesByType('resource').filter(e=>e.name.endsWith('/performance.json')).length")==1
     for width in (320,1280):
         page.set_viewport_size({'width':width,'height':850})
         page.goto(base)
         page.wait_for_selector('#headline')
         assert page.locator('#headline').bounding_box()['y']<680
+        requests = initial_requests(page)
+        assert 'performance.json' in requests
+        assert not requests.intersection({'index.json','archive.json','index.json.gz','archive.json.gz',
+                                          'browse.json','archive.mjs','board.mjs','edmonton-months.json'}), requests
         assert page.text_content('#bus-destination') == 'WINNIPEG'
         assert page.locator('#headline strong').count() == 1
         assert page.locator('.city-choice a:visible').count() == 5
@@ -495,6 +511,8 @@ def check_rider(page,base):
         assert 'route=22' in page.url and page.input_value('#line')=='22'
         page.click('[data-place=edmonton]')
         page.wait_for_selector('#headline')
+        requests = initial_requests(page)
+        assert 'edmonton-months.json' in requests and 'performance.json' not in requests, requests
         page.select_option('#period','2026-10')
         assert '84.4%' in page.inner_text('#headline')
         assert not page.is_visible('#commute-days')

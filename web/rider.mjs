@@ -1,9 +1,9 @@
+import {panels,read} from './world-data.mjs';
 import {routeLabel} from './ticket-model.mjs';
 import {mountTicket,stopExamples,toolFinder} from './ticket.mjs';
 import {availableMonths,departureResult,estimatedGap,reportMeaning} from './rider-model.mjs';
 import {byTime,times,baseline,series} from './departure-model.mjs';
 import {renderInsights} from './departure-insights.mjs';
-import {mountBoard,useTrip} from './board.mjs?v=20261218-1';
 import {percent} from './compare-model.mjs';
 
 const $=id=>document.getElementById(id);
@@ -25,6 +25,7 @@ export const stopCity=['halifax','translink'].includes(requested)?requested:arch
 const city=requested==='laval'?'laval':stopCity||(initial.get('city')==='edmonton'?'edmonton':'winnipeg');
 const [name,source,action,locationName]=places[city];
 const isWin=city==='winnipeg';
+let board;
 const dayExample=initial.has('entity') && initial.has('day') && !initial.has('receipt') && location.hash==='#explorer';
 export const exact=dayExample||initial.has('receipt')||initial.has('target');
 
@@ -46,9 +47,8 @@ function splitBar(split){
   box.append(bar,key);
 }
 export async function loadDepartures(){
-  const response=await fetch('./data/world/performance.json');
-  if(!response.ok)throw Error('Monthly performance is unavailable');
-  const data=await response.json(),months=availableMonths(data,city);
+  const data=await read(isWin?'performance':'edmonton-months');
+  const months=availableMonths(data,city);
   if(!months.length)throw Error('No departure data');
   const period=$('period'),line=$('line');
   const set=(el,id)=>{if([...el.options].some(o=>o.value===id))el.value=id;};
@@ -155,7 +155,7 @@ export function showTrip({r,point,observation,zone,stop,route,history}){
     status==='near'?'GPS put the bus near this stop at '+clock(observation.value)+'. It may have been waiting or passing nearby.':
     'We only have an estimate from '+name+'. We don’t know when the bus arrived or left.';
   savedAnswer(status==='stopped'?'The bus was at the stop.':'Actual arrival time unknown',expected+position,place);
-  useTrip({entity:r.entity,route:point.public_route || String(point.route),scheduled:plan?.value});
+  board?.then(module=>module.useTrip({entity:r.entity,route:point.public_route || String(point.route),scheduled:plan?.value}),()=>{});
   if(history.length>1){
     const first=history[0].p.value,last=history.at(-1).p.value;
     const same=history.every(h=>h.p.value===first);
@@ -179,11 +179,14 @@ export function start(){
   currentPlace.setAttribute('aria-current','page');
   write('bus-destination',currentPlace.textContent.toUpperCase());
   if(!stopCity&&city!=='laval'){
-    loadDepartures().catch(()=>{
+    const load=()=>loadDepartures().catch(()=>{
       write('rider-status','We couldn’t load the monthly departure records. ');
       const retry=create('button','Try again');
       retry.onclick=()=>location.reload();$('rider-status').append(retry);
     });
+    // Links to the other tools should not load the hidden dashboard.
+    if(panels.includes(initial.get('view')))$('original').addEventListener('show-rider',load,{once:true});
+    else load();
     return;
   }
   const laval=city==='laval';
@@ -210,7 +213,8 @@ export function start(){
   }
   if(exact&&!laval)savedAnswer('Checking this trip…','');
   stopExamples(city);
-  mountBoard({city,initial}).catch(()=>{
+  board=import('./board.mjs?v=20261218-1');
+  board.then(module=>module.mountBoard({city,initial})).catch(()=>{
     write('board-status','The timetable is unavailable. Check the agency’s site for departures.');
   });
 }

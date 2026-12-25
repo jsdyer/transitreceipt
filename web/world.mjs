@@ -1,3 +1,4 @@
+import {panels,read} from './world-data.mjs';
 import {mountFinland} from './finland.mjs';
 import {fold,routes,byName,series,feedLabels,feeds,country,regionalCounts,nearest,files,sum,busCounts} from './world-model.mjs';
 const $=id=>document.getElementById(id), val=id=>$(id).value;
@@ -14,13 +15,6 @@ const pick=rows=>rows[Math.floor(Math.random()*rows.length)];
 const opts=(id,values)=>$(id).replaceChildren(...values.map(([k,l])=>new Option(l,k)));
 const date=(s,zone='UTC')=>new Date(s).toLocaleString('en-CA',{timeZone:zone,month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'});
 const time=(s,zone)=>new Date(s).toLocaleTimeString('en-CA',{timeZone:zone,hour:'numeric',minute:'2-digit'});
-const saved=new Map();
-async function read(name){
-  if(!saved.has(name))saved.set(name,fetch('./data/world/'+name+'.json').then(async r=>{
-    if(!r.ok)throw Error('Unavailable');return r.json();
-  }).catch(e=>{saved.delete(name);throw e;}));
-  return saved.get(name);
-}
 const transitland=()=>a('Transitland','https://www.transit.land/terms');
 function meter(box,name,n,max,color=''){
   const line=el('div',null,'meter'),rail=el('div',null,'rail'),bar=el('span',null,color);
@@ -320,7 +314,6 @@ function showUK(d,requested){
   render(requested);
 }
 const tabs=[...document.querySelectorAll('#world-tabs a[data-view]')];
-const panels=['compare','connection','routes','networks','england','finland'];
 const loaded=new Set();
 let originalURL=location.pathname;
 let current;
@@ -334,7 +327,11 @@ async function open(id,p=new URLSearchParams()){
     if(n.dataset.view===current)n.setAttribute('aria-current','page');else n.removeAttribute('aria-current');
   }
   for(const panel of panels)$(panel).hidden=panel!==current;
-  if(current==='receipts'||current==='connection'||loaded.has(current))return;
+  if(current==='receipts'){
+    $('original').dispatchEvent(new Event('show-rider'));
+    return;
+  }
+  if(current==='connection'||loaded.has(current))return;
   if(current==='compare'){
     const status=$('cp-status');
     try{

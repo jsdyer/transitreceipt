@@ -309,7 +309,11 @@ The default build is offline. Collectors validate before saving; failed collecti
 
 For monitoring, `data/status.json` publishes the collector’s check time and provider results, the latest capture time, and the total saved receipt count from the same build as the dashboard.
 
-The dashboard loads the most recent 14 days of captures. Older receipts remain downloadable through `data/archive.json` and retained in Git history. The archive is the durable record; Actions artifact retention is unrelated. Observation revisions remain in their dated source receipts; the dashboard uses the latest reading (or earliest stop encounter for transit). CSV export covers the selected receipt and filter. JSON and individual compressed receipt downloads preserve source links.
+The Winnipeg dashboard starts with monthly performance and route data. Edmonton opens with just the monthly percentages and corresponding Winnipeg reporting days. The dashboard and city comparison share a single download. A direct link to another tool such as the connection calculator leaves that data unloaded. Historical stop searches load the browse list and selected day on demand. The timetable and stop archive scripts load only on the screens that need them.
+
+Download the archive index, one UTC month of that index or the latest 14 days of forecast and observation data from the method section. Extracting `data/archive.json.gz` or `data/index.json.gz` gives the corresponding plain JSON file byte for byte. Existing links and individual receipts stay available. Each build records sizes in `data/sizes.json` and warns on growth beyond the budgets in `scripts/delivery.py`. Browser checks keep the bulk downloads out of the first visit.
+
+Older receipts remain downloadable through `data/archive.json` and retained in Git history. The archive is the durable record; Actions artifact retention is unrelated. Observation revisions remain in their dated source receipts; the dashboard uses the latest reading (or earliest stop encounter for transit). CSV export covers the selected receipt and filter. JSON and individual compressed receipt downloads preserve source links.
 
 ## Interpretation
 

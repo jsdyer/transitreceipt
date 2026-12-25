@@ -200,6 +200,8 @@ def build(root=ROOT):
             raise ValueError("Unresolved template placeholder in web/index.html")
         from build_data import assemble
         data = assemble(root, stage)
+        from delivery import publish_options
+        page = page.replace("<!-- receipt-downloads -->", publish_options(stage))
         from forecast_changes import write_changes
         write_changes(stage / 'data')
         from laval import split as split_laval

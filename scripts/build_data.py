@@ -51,6 +51,8 @@ def assemble(root,output):
     status = {key: data[key] for key in ('archive_count', 'last_capture', 'collection')}
     (output/'data/status.json').write_text(json.dumps(status, ensure_ascii=False) + '\n', encoding='utf-8')
     (output/'data/archive.json').write_text(json.dumps(manifest,ensure_ascii=False,separators=(',',':'))+'\n')
+    from delivery import archive_options
+    archive_options(output / "data", manifest)
     browse(receipts, json.loads((root/"config.json").read_text()), output/"data", dict(status, archive_began=data["archive_began"]), root/"timetables")
     return data
 

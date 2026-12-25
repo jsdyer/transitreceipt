@@ -47,6 +47,27 @@ class BuildTests(unittest.TestCase):
         status = json.loads((self.root / "dist/data/status.json").read_text())
         dashboard = json.loads((self.root / "dist/data/index.json").read_text())
         catalog = json.loads((self.root / "dist/data/browse.json").read_text())
+        data = self.root / "dist/data"
+        sizes = json.loads((data / "sizes.json").read_text())
+        for file, n in sizes.items():
+            self.assertEqual(n, (data / file).stat().st_size)
+        for name in ('archive.json', 'index.json'):
+            self.assertIn('href="./data/'+name+'.gz"', page)
+            self.assertEqual(gzip.decompress((data / (name+'.gz')).read_bytes()), (data / name).read_bytes())
+        monthly = []
+        for file in sorted((data / 'months').glob('*.json.gz')):
+            self.assertIn('href="./data/months/'+file.name+'"', page)
+            entries = json.loads(gzip.decompress(file.read_bytes()))
+            self.assertTrue(all(r['captured_at'].startswith(file.name[:7]) for r in entries))
+            monthly.extend(entries)
+        self.assertEqual(monthly, json.loads((data / "archive.json").read_text()))
+        perf = json.loads((data / "world/performance.json").read_text())
+        ed = json.loads((data / "world/edmonton-months.json").read_text())
+        self.assertEqual(ed['checked'], perf['checked'])
+        self.assertEqual([(r['month'], r['edmonton'], r.get('winnipeg',{}).get('days')) for r in ed['rows']],
+                         [(r['month'], r['edmonton'], r.get('winnipeg',{}).get('days'))
+                          for r in perf['rows'] if r.get('edmonton') is not None])
+        self.assertLess(sizes['world/edmonton-months.json'], sizes['world/performance.json'])
         sitemap = (self.root / "dist/sitemap.xml").read_text()
         for entity in ("halifax-6107", "translink-11810"):
             self.assertIn("/stops/"+entity+"/", sitemap)
