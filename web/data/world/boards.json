@@ -1,22 +1,37 @@
 {
   "paris": {
-    "checkedAt": "2026-12-26T02:50:41Z",
-    "lastSuccessAt": "2026-12-26T02:50:41Z",
+    "checkedAt": "2026-12-26T03:51:54Z",
+    "lastSuccessAt": "2026-12-26T03:51:54Z",
     "status": "ok",
     "sample": {
-      "checkedAt": "2026-12-26T02:50:41Z",
-      "issuedAt": "2026-12-26T02:50:42Z",
+      "checkedAt": "2026-12-26T03:51:54Z",
+      "issuedAt": "2026-12-26T03:51:54Z",
       "rows": []
     }
   },
   "sweden": {
-    "checkedAt": "2026-12-26T02:50:41Z",
-    "lastSuccessAt": "2026-12-26T02:50:41Z",
+    "checkedAt": "2026-12-26T03:51:54Z",
+    "lastSuccessAt": "2026-12-26T03:51:54Z",
     "status": "ok",
     "sample": {
-      "checkedAt": "2026-12-26T02:50:41Z",
-      "issuedAt": "2026-12-26T02:50:20Z",
-      "rows": []
+      "checkedAt": "2026-12-26T03:51:54Z",
+      "issuedAt": "2026-12-26T03:51:30Z",
+      "rows": [
+        {
+          "line": "3021",
+          "destination": "Kungsbacka",
+          "scheduled": 1798258500,
+          "expected": null,
+          "realtime": false
+        },
+        {
+          "line": "17324",
+          "destination": "Vänersborg central",
+          "scheduled": 1798260060,
+          "expected": null,
+          "realtime": false
+        }
+      ]
     }
   }
 }
