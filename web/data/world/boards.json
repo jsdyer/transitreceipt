@@ -1,21 +1,21 @@
 {
   "paris": {
-    "checkedAt": "2026-12-28T00:51:07Z",
-    "lastSuccessAt": "2026-12-28T00:51:07Z",
+    "checkedAt": "2026-12-28T01:48:54Z",
+    "lastSuccessAt": "2026-12-28T01:48:54Z",
     "status": "ok",
     "sample": {
-      "checkedAt": "2026-12-28T00:51:07Z",
-      "issuedAt": "2026-12-28T00:51:07Z",
+      "checkedAt": "2026-12-28T01:48:54Z",
+      "issuedAt": "2026-12-28T01:48:55Z",
       "rows": []
     }
   },
   "sweden": {
-    "checkedAt": "2026-12-28T00:51:07Z",
-    "lastSuccessAt": "2026-12-28T00:51:07Z",
+    "checkedAt": "2026-12-28T01:48:54Z",
+    "lastSuccessAt": "2026-12-28T01:48:54Z",
     "status": "ok",
     "sample": {
-      "checkedAt": "2026-12-28T00:51:07Z",
-      "issuedAt": "2026-12-28T00:51:03Z",
+      "checkedAt": "2026-12-28T01:48:54Z",
+      "issuedAt": "2026-12-28T01:48:07Z",
       "rows": []
     }
   }
