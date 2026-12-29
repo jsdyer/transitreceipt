@@ -1,22 +1,65 @@
 {
   "paris": {
-    "checkedAt": "2026-12-29T01:53:02Z",
-    "lastSuccessAt": "2026-12-29T01:53:02Z",
+    "checkedAt": "2026-12-29T02:51:23Z",
+    "lastSuccessAt": "2026-12-29T02:51:23Z",
     "status": "ok",
     "sample": {
-      "checkedAt": "2026-12-29T01:53:02Z",
-      "issuedAt": "2026-12-29T01:53:03Z",
+      "checkedAt": "2026-12-29T02:51:23Z",
+      "issuedAt": "2026-12-29T02:51:23Z",
       "rows": []
     }
   },
   "sweden": {
-    "checkedAt": "2026-12-29T01:53:02Z",
-    "lastSuccessAt": "2026-12-29T01:53:02Z",
+    "checkedAt": "2026-12-29T02:51:23Z",
+    "lastSuccessAt": "2026-12-29T02:51:23Z",
     "status": "ok",
     "sample": {
-      "checkedAt": "2026-12-29T01:53:02Z",
-      "issuedAt": "2026-12-29T01:53:00Z",
-      "rows": []
+      "checkedAt": "2026-12-29T02:51:23Z",
+      "issuedAt": "2026-12-29T02:51:10Z",
+      "rows": [
+        {
+          "line": "3516",
+          "destination": "Floda",
+          "scheduled": 1798514160,
+          "expected": null,
+          "realtime": false
+        },
+        {
+          "line": "3420",
+          "destination": "Örebro central",
+          "scheduled": 1798515000,
+          "expected": null,
+          "realtime": false
+        },
+        {
+          "line": "3616",
+          "destination": "Älvängen",
+          "scheduled": 1798515300,
+          "expected": null,
+          "realtime": false
+        },
+        {
+          "line": "3518",
+          "destination": "Floda",
+          "scheduled": 1798515540,
+          "expected": null,
+          "realtime": false
+        },
+        {
+          "line": "3019",
+          "destination": "Kungsbacka",
+          "scheduled": 1798515900,
+          "expected": null,
+          "realtime": false
+        },
+        {
+          "line": "3220",
+          "destination": "Vänersborg central",
+          "scheduled": 1798516020,
+          "expected": null,
+          "realtime": false
+        }
+      ]
     }
   }
 }
