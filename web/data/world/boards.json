@@ -1,52 +1,22 @@
 {
   "paris": {
-    "checkedAt": "2026-12-30T23:51:58Z",
-    "lastSuccessAt": "2026-12-30T23:51:58Z",
+    "checkedAt": "2026-12-31T00:52:21Z",
+    "lastSuccessAt": "2026-12-31T00:52:21Z",
     "status": "ok",
     "sample": {
-      "checkedAt": "2026-12-30T23:51:58Z",
-      "issuedAt": "2026-12-30T23:51:58Z",
-      "rows": [
-        {
-          "line": "M4",
-          "destination": "Porte de Clignancourt",
-          "scheduled": null,
-          "expected": 1798674983,
-          "realtime": true
-        },
-        {
-          "line": "M4",
-          "destination": "Porte de Clignancourt",
-          "scheduled": null,
-          "expected": 1798675290,
-          "realtime": true
-        }
-      ]
+      "checkedAt": "2026-12-31T00:52:21Z",
+      "issuedAt": "2026-12-31T00:52:21Z",
+      "rows": []
     }
   },
   "sweden": {
-    "checkedAt": "2026-12-30T23:51:58Z",
-    "lastSuccessAt": "2026-12-30T23:51:58Z",
+    "checkedAt": "2026-12-31T00:52:21Z",
+    "lastSuccessAt": "2026-12-31T00:52:21Z",
     "status": "ok",
     "sample": {
-      "checkedAt": "2026-12-30T23:51:58Z",
-      "issuedAt": "2026-12-30T23:51:12Z",
-      "rows": [
-        {
-          "line": "20191",
-          "destination": "Halmstads central",
-          "scheduled": 1798674900,
-          "expected": null,
-          "realtime": false
-        },
-        {
-          "line": "3005",
-          "destination": "Kungsbacka",
-          "scheduled": 1798676100,
-          "expected": null,
-          "realtime": false
-        }
-      ]
+      "checkedAt": "2026-12-31T00:52:21Z",
+      "issuedAt": "2026-12-31T00:52:22Z",
+      "rows": []
     }
   }
 }
