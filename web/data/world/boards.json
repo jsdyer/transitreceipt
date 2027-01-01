@@ -1,44 +1,59 @@
 {
   "paris": {
-    "checkedAt": "2027-01-01T03:07:08Z",
-    "lastSuccessAt": "2027-01-01T03:07:08Z",
+    "checkedAt": "2027-01-01T04:08:02Z",
+    "lastSuccessAt": "2027-01-01T04:08:02Z",
     "status": "ok",
     "sample": {
-      "checkedAt": "2027-01-01T03:07:08Z",
-      "issuedAt": "2027-01-01T03:07:09Z",
+      "checkedAt": "2027-01-01T04:08:02Z",
+      "issuedAt": "2027-01-01T04:08:02Z",
       "rows": [
         {
           "line": "M4",
           "destination": "Porte de Clignancourt",
           "scheduled": null,
-          "expected": 1798773211,
+          "expected": 1798776864,
           "realtime": true
         },
         {
           "line": "M4",
           "destination": "Porte de Clignancourt",
           "scheduled": null,
-          "expected": 1798773661,
+          "expected": 1798777240,
           "realtime": true
         },
         {
           "line": "M4",
           "destination": "Porte de Clignancourt",
           "scheduled": null,
-          "expected": 1798774002,
+          "expected": 1798777609,
           "realtime": true
         }
       ]
     }
   },
   "sweden": {
-    "checkedAt": "2027-01-01T03:07:08Z",
-    "lastSuccessAt": "2027-01-01T03:07:08Z",
+    "checkedAt": "2027-01-01T04:08:02Z",
+    "lastSuccessAt": "2027-01-01T04:08:02Z",
     "status": "ok",
     "sample": {
-      "checkedAt": "2027-01-01T03:07:08Z",
-      "issuedAt": "2027-01-01T03:07:09Z",
-      "rows": []
+      "checkedAt": "2027-01-01T04:08:02Z",
+      "issuedAt": "2027-01-01T04:08:03Z",
+      "rows": [
+        {
+          "line": "3021",
+          "destination": "Kungsbacka",
+          "scheduled": 1798776900,
+          "expected": null,
+          "realtime": false
+        },
+        {
+          "line": "17324",
+          "destination": "Vänersborg central",
+          "scheduled": 1798778460,
+          "expected": null,
+          "realtime": false
+        }
+      ]
     }
   }
 }
