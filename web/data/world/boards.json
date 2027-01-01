@@ -1,66 +1,44 @@
 {
   "paris": {
-    "checkedAt": "2027-01-01T02:05:59Z",
-    "lastSuccessAt": "2027-01-01T02:05:59Z",
+    "checkedAt": "2027-01-01T03:07:08Z",
+    "lastSuccessAt": "2027-01-01T03:07:08Z",
     "status": "ok",
     "sample": {
-      "checkedAt": "2027-01-01T02:05:59Z",
-      "issuedAt": "2027-01-01T02:06:00Z",
+      "checkedAt": "2027-01-01T03:07:08Z",
+      "issuedAt": "2027-01-01T03:07:09Z",
       "rows": [
         {
           "line": "M4",
           "destination": "Porte de Clignancourt",
           "scheduled": null,
-          "expected": 1798769258,
+          "expected": 1798773211,
           "realtime": true
         },
         {
           "line": "M4",
           "destination": "Porte de Clignancourt",
           "scheduled": null,
-          "expected": 1798769624,
+          "expected": 1798773661,
           "realtime": true
         },
         {
           "line": "M4",
           "destination": "Porte de Clignancourt",
           "scheduled": null,
-          "expected": 1798769988,
+          "expected": 1798774002,
           "realtime": true
         }
       ]
     }
   },
   "sweden": {
-    "checkedAt": "2027-01-01T02:05:59Z",
-    "lastSuccessAt": "2027-01-01T02:05:59Z",
+    "checkedAt": "2027-01-01T03:07:08Z",
+    "lastSuccessAt": "2027-01-01T03:07:08Z",
     "status": "ok",
     "sample": {
-      "checkedAt": "2027-01-01T02:05:59Z",
-      "issuedAt": "2027-01-01T02:06:00Z",
-      "rows": [
-        {
-          "line": "3512",
-          "destination": "Alingsås",
-          "scheduled": 1798769760,
-          "expected": null,
-          "realtime": false
-        },
-        {
-          "line": "13660",
-          "destination": "Älvängen",
-          "scheduled": 1798770000,
-          "expected": null,
-          "realtime": false
-        },
-        {
-          "line": "3013",
-          "destination": "Kungsbacka",
-          "scheduled": 1798770000,
-          "expected": null,
-          "realtime": false
-        }
-      ]
+      "checkedAt": "2027-01-01T03:07:08Z",
+      "issuedAt": "2027-01-01T03:07:09Z",
+      "rows": []
     }
   }
 }
