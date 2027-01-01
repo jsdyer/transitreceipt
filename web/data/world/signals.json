@@ -1,71 +1,71 @@
 {
   "auckland": {
-    "checkedAt": "2027-01-01T05:08:57Z",
-    "lastSuccessAt": "2027-01-01T05:08:57Z",
+    "checkedAt": "2027-01-01T06:09:29Z",
+    "lastSuccessAt": "2027-01-01T06:09:29Z",
     "status": "ok",
     "sample": {
-      "checkedAt": "2027-01-01T05:08:57Z",
-      "issuedAt": "2027-01-01T05:08:57Z",
-      "total": 1506,
-      "located": 1506,
-      "timed": 1506,
-      "recent": 1424
+      "checkedAt": "2027-01-01T06:09:29Z",
+      "issuedAt": "2027-01-01T06:09:30Z",
+      "total": 1442,
+      "located": 1442,
+      "timed": 1442,
+      "recent": 1355
     }
   },
   "prague": {
-    "checkedAt": "2027-01-01T05:08:57Z",
-    "lastSuccessAt": "2027-01-01T05:08:57Z",
+    "checkedAt": "2027-01-01T06:09:29Z",
+    "lastSuccessAt": "2027-01-01T06:09:29Z",
     "status": "ok",
     "sample": {
-      "checkedAt": "2027-01-01T05:08:57Z",
-      "issuedAt": "2027-01-01T05:08:56Z",
-      "total": 410,
-      "located": 410,
-      "timed": 410,
-      "recent": 374
+      "checkedAt": "2027-01-01T06:09:29Z",
+      "issuedAt": "2027-01-01T06:09:29Z",
+      "total": 785,
+      "located": 785,
+      "timed": 785,
+      "recent": 748
     }
   },
   "washington": {
-    "checkedAt": "2027-01-01T05:08:57Z",
-    "lastSuccessAt": "2027-01-01T05:08:57Z",
+    "checkedAt": "2027-01-01T06:09:29Z",
+    "lastSuccessAt": "2027-01-01T06:09:29Z",
     "status": "ok",
     "sample": {
-      "checkedAt": "2027-01-01T05:08:57Z",
-      "issuedAt": "2027-01-01T05:08:52Z",
-      "total": 436,
-      "located": 436,
-      "timed": 436,
-      "recent": 422
+      "checkedAt": "2027-01-01T06:09:29Z",
+      "issuedAt": "2027-01-01T06:09:27Z",
+      "total": 383,
+      "located": 383,
+      "timed": 383,
+      "recent": 370
     }
   },
   "sydney": {
-    "checkedAt": "2027-01-01T05:08:57Z",
-    "lastSuccessAt": "2027-01-01T05:08:57Z",
+    "checkedAt": "2027-01-01T06:09:29Z",
+    "lastSuccessAt": "2027-01-01T06:09:29Z",
     "status": "ok",
     "sample": {
-      "checkedAt": "2027-01-01T05:08:57Z",
-      "issuedAt": "2027-01-01T05:08:53Z",
-      "total": 1129,
-      "located": 1129,
-      "timed": 1129,
-      "recent": 1129
+      "checkedAt": "2027-01-01T06:09:29Z",
+      "issuedAt": "2027-01-01T06:09:27Z",
+      "total": 1068,
+      "located": 1066,
+      "timed": 1066,
+      "recent": 1066
     }
   },
   "saopaulo": {
-    "checkedAt": "2027-01-01T05:08:57Z",
-    "lastSuccessAt": "2027-01-01T05:08:57Z",
+    "checkedAt": "2027-01-01T06:09:29Z",
+    "lastSuccessAt": "2027-01-01T06:09:29Z",
     "status": "ok",
     "sample": {
-      "checkedAt": "2027-01-01T05:08:57Z",
-      "issuedAt": "2027-01-01T05:08:00Z",
-      "total": 956,
-      "located": 956,
-      "timed": 956,
-      "recent": 955
+      "checkedAt": "2027-01-01T06:09:29Z",
+      "issuedAt": "2027-01-01T06:09:00Z",
+      "total": 936,
+      "located": 936,
+      "timed": 936,
+      "recent": 936
     }
   },
   "montevideo": {
-    "checkedAt": "2027-01-01T05:08:57Z",
+    "checkedAt": "2027-01-01T06:09:30Z",
     "lastSuccessAt": "2026-12-31T15:55:14Z",
     "status": "upstream",
     "sample": {
