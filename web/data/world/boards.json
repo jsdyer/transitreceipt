@@ -1,44 +1,22 @@
 {
   "paris": {
-    "checkedAt": "2027-01-02T01:33:52Z",
-    "lastSuccessAt": "2027-01-02T01:33:52Z",
+    "checkedAt": "2027-01-02T02:34:48Z",
+    "lastSuccessAt": "2027-01-02T02:34:48Z",
     "status": "ok",
     "sample": {
-      "checkedAt": "2027-01-02T01:33:52Z",
-      "issuedAt": "2027-01-02T01:33:39Z",
+      "checkedAt": "2027-01-02T02:34:48Z",
+      "issuedAt": "2027-01-02T02:34:49Z",
       "rows": []
     }
   },
   "sweden": {
-    "checkedAt": "2027-01-02T01:33:52Z",
-    "lastSuccessAt": "2027-01-02T01:33:52Z",
+    "checkedAt": "2027-01-02T02:34:48Z",
+    "lastSuccessAt": "2027-01-02T02:34:48Z",
     "status": "ok",
     "sample": {
-      "checkedAt": "2027-01-02T01:33:52Z",
-      "issuedAt": "2027-01-02T01:33:53Z",
-      "rows": [
-        {
-          "line": "3512",
-          "destination": "Alingsås",
-          "scheduled": 1798856160,
-          "expected": null,
-          "realtime": false
-        },
-        {
-          "line": "13660",
-          "destination": "Älvängen",
-          "scheduled": 1798856400,
-          "expected": null,
-          "realtime": false
-        },
-        {
-          "line": "3013",
-          "destination": "Kungsbacka",
-          "scheduled": 1798856400,
-          "expected": null,
-          "realtime": false
-        }
-      ]
+      "checkedAt": "2027-01-02T02:34:48Z",
+      "issuedAt": "2027-01-02T02:34:38Z",
+      "rows": []
     }
   }
 }
