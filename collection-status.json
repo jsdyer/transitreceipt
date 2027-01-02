@@ -1,14 +1,14 @@
 {
-  "checked_at": "2027-01-02T06:49:51Z",
+  "checked_at": "2027-01-02T07:50:38Z",
   "providers": [
     {
       "name": "TransLink \u00b7 Metro Vancouver",
       "status": "collected",
       "gps": {
-        "start": 1798872040,
-        "end": 1798872585,
-        "eligible": 352,
-        "matched": 261
+        "start": 1798875685,
+        "end": 1798876233,
+        "eligible": 221,
+        "matched": 145
       }
     },
     {
